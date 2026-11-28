@@ -1,0 +1,309 @@
+package Compute.Tests
+
+use Libraries.Compute.Matrix
+use Libraries.Compute.Random
+use Libraries.Containers.Array
+use Libraries.System.File
+use Libraries.Game.GameStateManager
+use Libraries.Game.Graphics.Vulkan.VulkanGraphics
+
+/*
+MatrixTestValues sets up the matrices for the double precision tests, as
+ColumnCalculationTest sets up data for the Science tests. It is not a test
+itself.
+
+With e = 2^-20, f = 2^-25 and g = 2^-40 (all exact in doubles):
+
+    A = | 1 + e   2         |      B = | 1 - e   5 |
+        | 3       1 + f + g |          | 6       7 |
+
+    A x B = | 13 - g                 19 + 5e         |
+            | 9 - 3e + 6f + 6g       22 + 7f + 7g    |
+
+Each answer is exact in doubles and fits in double-float's 48 bits, so a
+correct GPU answer equals the CPU's exactly. Each one tests a different
+part of the double-float arithmetic:
+
+    13 - g: the inputs are exact floats; the -g is the rounding error of
+            (1 + e)(1 - e), kept only if the product keeps its error. A
+            float-only (or reordered) multiply gives exactly 13.
+    19 + 5e: needs 25 bits, more than a float holds: tests the sums.
+    9 - 3e + 6f + 6g and 22 + 7f + 7g: 1 + f + g needs more than a float,
+            and its f sits where a split meant for doubles (2^27 + 1)
+            differs from rounding to a float: tests filling the buffer.
+*/
+class MatrixTestValues
+    number e = 1.0 / 1048576.0           // 2^-20
+    number f = 1.0 / 33554432.0          // 2^-25
+    number g = 1.0 / 1099511627776.0     // 2^-40
+
+    action GetLeft returns Matrix
+        Matrix a
+        a:SetSize(2, 2)
+        a:Set(0, 0, 1 + e)
+        a:Set(0, 1, 2)
+        a:Set(1, 0, 3)
+        a:Set(1, 1, 1 + f + g)
+        return a
+    end
+
+    action GetRight returns Matrix
+        Matrix b
+        b:SetSize(2, 2)
+        b:Set(0, 0, 1 - e)
+        b:Set(0, 1, 5)
+        b:Set(1, 0, 6)
+        b:Set(1, 1, 7)
+        return b
+    end
+
+    /* The answer worked out by hand. */
+    action GetExpected returns Matrix
+        Matrix c
+        c:SetSize(2, 2)
+        c:Set(0, 0, 13 - g)
+        c:Set(0, 1, 19 + 5 * e)
+        c:Set(1, 0, 9 - 3 * e + 6 * f + 6 * g)
+        c:Set(1, 1, 22 + 7 * f + 7 * g)
+        return c
+    end
+
+    /* left x right, by the textbook loop, in doubles. */
+    action CpuMultiply(Matrix left, Matrix right) returns Matrix
+        Matrix result
+        result:SetSize(left:GetRows(), right:GetColumns())
+        integer row = 0
+        repeat while row < left:GetRows()
+            integer column = 0
+            repeat while column < right:GetColumns()
+                number sum = 0
+                integer k = 0
+                repeat while k < left:GetColumns()
+                    sum = sum + left:Get(row, k) * right:Get(k, column)
+                    k = k + 1
+                end
+                result:Set(row, column, sum)
+                column = column + 1
+            end
+            row = row + 1
+        end
+        return result
+    end
+
+    /* True if this computer has a graphics card that can compute, with or without a game. */
+    action HasComputeDevice returns boolean
+        GameStateManager manager
+        return manager:GetComputeDevice() not= undefined
+    end
+
+    /* True if the game is running and drawing with Vulkan. */
+    action IsVulkanAvailable returns boolean
+        GameStateManager manager
+        return manager:GetGameGraphics() is VulkanGraphics
+    end
+
+    /* Each element of a matrix, with its distance from another, for the report. */
+    action Compare(text name, Matrix got, Matrix want) returns text
+        text result = name + ":"
+        integer row = 0
+        repeat while row < got:GetRows()
+            integer column = 0
+            repeat while column < got:GetColumns()
+                number value = got:Get(row, column)
+                number off = value - want:Get(row, column)
+                result = result + " [" + row + "][" + column + "] = " + value + " (off by " + off + ")"
+                column = column + 1
+            end
+            row = row + 1
+        end
+        return result
+    end
+
+    /*
+    Reads a matrix from a CSV file: one row per line, numbers separated by
+    commas, no header. The path is from the folder the program runs in.
+    */
+    action LoadCsv(text path) returns Matrix
+        File file
+        file:SetPath(path)
+        if not file:Exists()
+            alert("The test could not find " + path + ".")
+        end
+        Array<text> lines = file:Read():SplitIntoLines()
+        Array<Array<number>> rows
+        integer i = 0
+        repeat while i < lines:GetSize()
+            text line = lines:Get(i):Trim()
+            if not line:IsEmpty()
+                Array<text> cells = line:Split(",")
+                Array<number> row
+                integer k = 0
+                repeat while k < cells:GetSize()
+                    text cell = cells:Get(k):Trim()
+                    row:Add(cell:ParseNumber())
+                    k = k + 1
+                end
+                rows:Add(row)
+            end
+            i = i + 1
+        end
+        Matrix result
+        result:SetSize(rows:GetSize(), rows:Get(0):GetSize())
+        integer r = 0
+        repeat while r < rows:GetSize()
+            Array<number> row = rows:Get(r)
+            integer c = 0
+            repeat while c < row:GetSize()
+                result:Set(r, c, row:Get(c))
+                c = c + 1
+            end
+            r = r + 1
+        end
+        return result
+    end
+
+    /* How many elements of two same-sized matrices are not exactly equal. */
+    action CountDifferences(Matrix got, Matrix want) returns integer
+        if got:GetRows() not= want:GetRows() or got:GetColumns() not= want:GetColumns()
+            return got:GetSize() + want:GetSize()
+        end
+        integer count = 0
+        integer row = 0
+        repeat while row < got:GetRows()
+            integer column = 0
+            repeat while column < got:GetColumns()
+                if got:Get(row, column) not= want:Get(row, column)
+                    count = count + 1
+                end
+                column = column + 1
+            end
+            row = row + 1
+        end
+        return count
+    end
+
+    /* The largest difference between two same-sized matrices. */
+    action LargestDifference(Matrix got, Matrix want) returns number
+        number largest = 0
+        integer row = 0
+        repeat while row < got:GetRows()
+            integer column = 0
+            repeat while column < got:GetColumns()
+                number off = got:Get(row, column) - want:Get(row, column)
+                if off < 0
+                    off = -off
+                end
+                if off > largest
+                    largest = off
+                end
+                column = column + 1
+            end
+            row = row + 1
+        end
+        return largest
+    end
+
+    /*
+    A matrix of whole numbers from -99,999 to 99,999, the same every time
+    for the same size and seed, spread so neighbors differ. Products need
+    up to 34 bits, so double-float precision matters; sums of up to
+    1,000 products stay below 2^48, so answers are exact.
+    */
+    action Generate(integer rows, integer columns, integer seed) returns Matrix
+        Matrix result
+        result:SetSize(rows, columns)
+        integer row = 0
+        repeat while row < rows
+            integer column = 0
+            repeat while column < columns
+                integer mixed = (row * 7919 + column * 104729 + seed * 31337) mod 199999
+                result:Set(row, column, mixed - 99999)
+                column = column + 1
+            end
+            row = row + 1
+        end
+        return result
+    end
+
+    /* rows x columns of random numbers from 0 to 1, the same every time for the same seed. */
+    action RandomMatrix(integer rows, integer columns, integer seed) returns Matrix
+        Random random
+        random:SetSeed(seed)
+        Matrix result
+        result:SetSize(rows, columns)
+        integer row = 0
+        repeat while row < rows
+            integer column = 0
+            repeat while column < columns
+                result:Set(row, column, random:RandomNumber())
+                column = column + 1
+            end
+            row = row + 1
+        end
+        return result
+    end
+
+    /*
+    A size x size matrix whose rows each add up to 1, like a Markov chain's
+    transition probabilities, the same every time for the same seed.
+    Multiplying by one keeps each row's total of the matrix on the left,
+    so numbers stay the same size however long a chain of them runs.
+    */
+    action StochasticMatrix(integer size, integer seed) returns Matrix
+        Matrix result = RandomMatrix(size, size, seed)
+        integer row = 0
+        repeat while row < size
+            number total = 0
+            integer column = 0
+            repeat while column < size
+                total = total + result:Get(row, column)
+                column = column + 1
+            end
+            column = 0
+            repeat while column < size
+                result:Set(row, column, result:Get(row, column) / total)
+                column = column + 1
+            end
+            row = row + 1
+        end
+        return result
+    end
+
+    /*
+    The largest difference between two same-sized matrices, as a fraction
+    of the largest number in want: 0 when they are equal.
+    */
+    action LargestRelativeDifference(Matrix got, Matrix want) returns number
+        if got:GetRows() not= want:GetRows() or got:GetColumns() not= want:GetColumns()
+            return 1
+        end
+        number largestDifference = 0
+        number largestValue = 0
+        integer row = 0
+        repeat while row < want:GetRows()
+            integer column = 0
+            repeat while column < want:GetColumns()
+                number difference = got:Get(row, column) - want:Get(row, column)
+                if difference < 0
+                    difference = -difference
+                end
+                if difference > largestDifference
+                    largestDifference = difference
+                end
+                number value = want:Get(row, column)
+                if value < 0
+                    value = -value
+                end
+                if value > largestValue
+                    largestValue = value
+                end
+                column = column + 1
+            end
+            row = row + 1
+        end
+        if largestValue = 0
+            return largestDifference
+        end
+        return largestDifference / largestValue
+    end
+end

@@ -7,6 +7,11 @@ use Libraries.Testing.ScriptCheck
 Every action of Plane, Ray and Frustum, with hand-checkable values (an
 orthographic box for the frustum). They are written in Quorum on top of
 Vector3 and Matrix4, so they run on all three back ends.
+
+FrustumLeftHanded is the Frustum script's box mirrored to a left-handed
+matrix, the kind Quorum's cameras make, so it runs everywhere too.
+FrustumCamera uses a real PerspectiveCamera, a game class, so it runs on
+bytecode only.
 */
 class GeometryTester
     QuorumTest suite = undefined
@@ -18,6 +23,8 @@ class GeometryTester
         scripts:CheckEverywhere(path + "Plane")
         scripts:CheckEverywhere(path + "Ray")
         scripts:CheckEverywhere(path + "Frustum")
+        scripts:CheckEverywhere(path + "FrustumLeftHanded")
+        scripts:Check(path + "FrustumCamera", false, false)
         scripts:CheckEverywhere(path + "TriangulationFolds")
     end
 

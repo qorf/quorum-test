@@ -1,0 +1,45 @@
+package Compute.Tests
+
+use Libraries.Testing.Test
+use Libraries.Compute.Matrix
+use Libraries.Compute.MatrixTransform.Multiply
+
+/*
+    This class tests that Multiply's graphics card objects can be let go
+    and made again: a multiply, Release, a second multiply on the same
+    Multiply, and a third on a new Multiply in the same program, all
+    exact. They all share the program's one compute device. Without a
+    graphics card that can compute, it passes and says skipped.
+*/
+class HardwareMultiplyReleaseTest is Test
+    MatrixTestValues values
+
+    on create
+        SetName("Multiply on the graphics card: Release, then multiply again")
+    end
+
+    action Run
+        if not values:HasComputeDevice()
+            SetMessage("skipped: no graphics card can compute")
+            SetPassed(true)
+            return now
+        end
+        Matrix left = values:Generate(20, 30, 3)
+        Matrix right = values:Generate(30, 10, 4)
+
+        Multiply first
+        first:SetValue(right)
+        Matrix expected = first:TransformInSoftware(left)
+        Check(values:CountDifferences(first:TransformInHardware(left), expected), 0)
+        first:Release()
+        Check(values:CountDifferences(first:TransformInHardware(left), expected), 0)
+        Check(first:RanInHardware(), true)
+        first:Release()
+
+        Multiply second
+        second:SetValue(right)
+        Check(values:CountDifferences(second:TransformInHardware(left), expected), 0)
+        Check(second:RanInHardware(), true)
+        second:Release()
+    end
+end

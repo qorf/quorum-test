@@ -1,0 +1,195 @@
+package Compute.Tests
+
+use Libraries.Testing.Test
+use Libraries.Compute.Matrix
+use Libraries.Compute.MatrixTransform.Multiply
+use Libraries.Game.GameStateManager
+use Libraries.Compute.Hardware.HardwareComputeDevice
+use Libraries.Compute.Hardware.HardwareComputeLimits
+
+/*
+LibraryExactMultiplyTest checks the standard library's Multiply in its
+exact 64-bit modes: TransformInHardware must equal Transform, the CPU's
+answer, bit for bit.
+
+    - AUTOMATIC (the default) picks the mode by card: NUMBER_64 with 64-bit
+      numbers, else EMULATED_NUMBER_64 with 64-bit integers, else
+      EMULATED_32_NUMBER_64. GetNumberModeUsed must say the one expected.
+    - Random numbers (all 53 bits used), plain and tiled, in AUTOMATIC and
+      in every exact mode the card can run: 0 differences.
+    - A mode the card can't run, when there is one (NUMBER_64 on Apple's
+      cards): the CPU is used (RanInHardware false), with the CPU's answer.
+    - Numbers past what DOUBLE_NUMBER_32 can hold (1e150, 1e-150): they
+      stay on the card in AUTOMATIC, and are exact.
+    - A 50-step chain of 64 x 64 stochastic matrices, one
+      TransformInHardware per step: the last answer equals the CPU's chain
+      exactly, in AUTOMATIC and in EMULATED_32_NUMBER_64.
+    - DOUBLE_NUMBER_32, set by hand: still on the card, and still slightly
+      different from the CPU on random numbers, as before.
+
+One Multiply is used throughout, so changing modes on a kept computation
+is checked too.
+*/
+class LibraryExactMultiplyTest is Test
+    MatrixTestValues values
+    text notes = ""
+
+    on create
+        SetName("Library Multiply: exact 64-bit modes equal Transform bit for bit")
+    end
+
+    action Run
+        if not values:HasComputeDevice()
+            SetMessage("skipped: no graphics card can compute")
+            SetPassed(true)
+            return now
+        end
+        GameStateManager manager
+        HardwareComputeDevice device = manager:GetComputeDevice()
+        HardwareComputeLimits limits = device:GetLimits()
+        Multiply multiply
+
+        // what AUTOMATIC should pick on this card
+        integer expected = multiply:EMULATED_32_NUMBER_64
+        if limits:HasNumber64()
+            expected = multiply:NUMBER_64
+        elseif limits:HasInteger64()
+            expected = multiply:EMULATED_NUMBER_64
+        end
+        Check(multiply:GetNumberMode(), multiply:AUTOMATIC)
+
+        Matrix left = values:RandomMatrix(37, 53, 5)
+        Matrix right = values:RandomMatrix(53, 41, 6)
+
+        // the default
+        TryMode(multiply, multiply:AUTOMATIC, expected, "AUTOMATIC", left, right)
+
+        // every exact mode this card can run
+        TryMode(multiply, multiply:EMULATED_32_NUMBER_64, multiply:EMULATED_32_NUMBER_64, "EMULATED_32_NUMBER_64", left, right)
+        if limits:HasInteger64()
+            TryMode(multiply, multiply:EMULATED_NUMBER_64, multiply:EMULATED_NUMBER_64, "EMULATED_NUMBER_64", left, right)
+        else
+            NoCard(multiply, multiply:EMULATED_NUMBER_64, "EMULATED_NUMBER_64", left, right)
+        end
+        if limits:HasNumber64()
+            TryMode(multiply, multiply:NUMBER_64, multiply:NUMBER_64, "NUMBER_64", left, right)
+        else
+            NoCard(multiply, multiply:NUMBER_64, "NUMBER_64", left, right)
+        end
+
+        // beyond DOUBLE_NUMBER_32's range: on the card, and exact
+        multiply:SetNumberMode(multiply:AUTOMATIC)
+        multiply:SetTiled(false)
+        integer farWrong = 0
+        farWrong = farWrong + OnCard(multiply, Scaled(values:RandomMatrix(9, 11, 7), 1.0e150), Scaled(values:RandomMatrix(11, 13, 8), 1.0e150))
+        farWrong = farWrong + OnCard(multiply, Scaled(values:RandomMatrix(9, 11, 9), 1.0e-150), Scaled(values:RandomMatrix(11, 13, 10), 1.0e-150))
+        Note("1e150 and 1e-150: on the card, " + farWrong + " differ")
+        Check(farWrong, 0)
+
+        // a chain, one multiply per step
+        Chain(multiply, multiply:AUTOMATIC, "AUTOMATIC")
+        Chain(multiply, multiply:EMULATED_32_NUMBER_64, "EMULATED_32_NUMBER_64")
+
+        // DOUBLE_NUMBER_32, set by hand: on the card, about 14 digits
+        multiply:SetNumberMode(multiply:DOUBLE_NUMBER_32)
+        multiply:SetValue(right)
+        Matrix pairs = multiply:TransformInHardware(left)
+        Check(multiply:RanInHardware(), true)
+        Check(multiply:GetNumberModeUsed(), multiply:DOUBLE_NUMBER_32)
+        integer pairsWrong = values:CountDifferences(pairs, multiply:Transform(left))
+        Note("DOUBLE_NUMBER_32: " + pairsWrong + " of 1517 differ, largest relative difference " + values:LargestRelativeDifference(pairs, multiply:Transform(left)))
+        Check(pairsWrong > 0, true)
+        Check(values:LargestRelativeDifference(pairs, multiply:Transform(left)) < 1.0e-12, true)
+
+        multiply:Release()
+        SetMessage("AUTOMATIC chose mode " + expected + " here; " + notes)
+    end
+
+    // One mode, plain and tiled: on the card, the mode used as expected, exact.
+    private action TryMode(Multiply multiply, integer mode, integer expectedUsed, text label, Matrix left, Matrix right)
+        multiply:SetNumberMode(mode)
+        multiply:SetValue(right)
+        Matrix cpu = multiply:Transform(left)
+
+        multiply:SetTiled(false)
+        Matrix plain = multiply:TransformInHardware(left)
+        Check(multiply:RanInHardware(), true)
+        Check(multiply:GetNumberModeUsed(), expectedUsed)
+        integer wrong = values:CountDifferences(plain, cpu)
+
+        multiply:SetTiled(true)
+        Matrix tiled = multiply:TransformInHardware(left)
+        Check(multiply:RanInHardware(), true)
+        Check(multiply:GetNumberModeUsed(), expectedUsed)
+        wrong = wrong + values:CountDifferences(tiled, cpu)
+        multiply:SetTiled(false)
+
+        Note(label + ": " + wrong + " differ, plain and tiled")
+        Check(wrong, 0)
+    end
+
+    // A mode this card can't run: the CPU is used, with the CPU's answer.
+    private action NoCard(Multiply multiply, integer mode, text label, Matrix left, Matrix right)
+        multiply:SetNumberMode(mode)
+        multiply:SetValue(right)
+        Matrix answer = multiply:TransformInHardware(left)
+        Check(multiply:RanInHardware(), false)
+        integer wrong = values:CountDifferences(answer, multiply:Transform(left))
+        Note(label + ": this card can't run it, so the CPU was used (" + wrong + " differ)")
+        Check(wrong, 0)
+    end
+
+    // left x right on the card: must not fall back; how many differ from Transform.
+    private action OnCard(Multiply multiply, Matrix left, Matrix right) returns integer
+        multiply:SetValue(right)
+        Matrix answer = multiply:TransformInHardware(left)
+        Check(multiply:RanInHardware(), true)
+        return values:CountDifferences(answer, multiply:Transform(left))
+    end
+
+    // 50 steps of 64 x 64 stochastic matrices, each step on the card and on the CPU.
+    private action Chain(Multiply multiply, integer mode, text label)
+        multiply:SetNumberMode(mode)
+        multiply:SetTiled(false)
+        Matrix card = values:RandomMatrix(64, 64, 64)
+        Matrix cpu = card
+        boolean allOnCard = true
+        integer i = 0
+        repeat while i < 50
+            multiply:SetValue(values:StochasticMatrix(64, 64000 + i))
+            card = multiply:TransformInHardware(card)
+            if not multiply:RanInHardware()
+                allOnCard = false
+            end
+            cpu = multiply:Transform(cpu)
+            i = i + 1
+        end
+        integer wrong = values:CountDifferences(card, cpu)
+        Note(label + " chain, 50 steps: " + wrong + " of 4096 differ")
+        Check(allOnCard, true)
+        Check(wrong, 0)
+    end
+
+    private action Scaled(Matrix matrix, number factor) returns Matrix
+        Matrix result
+        result:SetSize(matrix:GetRows(), matrix:GetColumns())
+        integer row = 0
+        repeat while row < matrix:GetRows()
+            integer column = 0
+            repeat while column < matrix:GetColumns()
+                result:Set(row, column, matrix:Get(row, column) * factor)
+                column = column + 1
+            end
+            row = row + 1
+        end
+        return result
+    end
+
+    private action Note(text line)
+        if notes = ""
+            notes = line
+        else
+            notes = notes + "; " + line
+        end
+    end
+end

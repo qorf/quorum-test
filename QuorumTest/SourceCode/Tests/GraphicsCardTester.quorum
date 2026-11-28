@@ -1,0 +1,96 @@
+package Libraries.Language.Compile.Test
+
+use Libraries.Testing.Tester
+use Compute.Tests.HandWorkedHardwareMultiplyTest
+use Compute.Tests.LibraryShaderMultiplyTest
+use Compute.Tests.LibraryExactMultiplyTest
+use Compute.Tests.HardwareMultiplyShapesTest
+use Compute.Tests.TileShapesTest
+use Compute.Tests.LargeHardwareMultiplyTest
+use Compute.Tests.CsvMultiplyTest
+use Compute.Tests.HardwareMultiplyReleaseTest
+use Compute.Tests.HardwareNumbersTest
+use Compute.Tests.Number64StorageTest
+use Compute.Tests.Number64ArithmeticTest
+use Compute.Tests.Number64MultiplyTest
+use Compute.Tests.Number64BulkReadTest
+
+/*
+GraphicsCardTester runs the graphics card compute tests, in the same way
+ScienceTester runs the statistics tests: Test classes compiled into the
+runner (Tests/Compute, one test to a file), on bytecode only. They test
+Multiply:TransformInHardware and how 64-bit numbers are held and worked
+out on the card. ComputeTester's scripts cover the CPU's multiply on
+every back end.
+
+Each test asks GameStateManager:GetComputeDevice for the card. The runner
+window doesn't run tests itself: it starts -shard processes, and neither
+those nor -console start a game, so the card is found the same way in
+both, as a Vulkan device with no window (headless). Without a graphics
+card that can compute, each test passes and its message says skipped.
+
+Copied from the Compute project (ComputeShaders/Compute, SourceCode/Tests).
+Its tests of that project's stand-in shader, Number64ChainTest (it uses
+the stand-in's Chain), and the timing tests stay there.
+*/
+class GraphicsCardTester
+    Tester tester = undefined
+
+    action GetName returns text
+        return "Graphics Card Compute Tests"
+    end
+
+    action SetTester(Tester tester)
+        me:tester = tester
+    end
+
+    action Test
+        TestMultiply()
+        TestNumbers()
+    end
+
+    // Multiply:TransformInHardware against the CPU and worked answers.
+    action TestMultiply
+        HandWorkedHardwareMultiplyTest test1
+        tester:Run(test1)
+
+        LibraryShaderMultiplyTest test2
+        tester:Run(test2)
+
+        LibraryExactMultiplyTest test3
+        tester:Run(test3)
+
+        HardwareMultiplyShapesTest test4
+        tester:Run(test4)
+
+        TileShapesTest test5
+        tester:Run(test5)
+
+        LargeHardwareMultiplyTest test6
+        tester:Run(test6)
+
+        CsvMultiplyTest test7
+        tester:Run(test7)
+
+        HardwareMultiplyReleaseTest test8
+        tester:Run(test8)
+    end
+
+    // How Quorum's 64-bit numbers are held and worked out on the card.
+    action TestNumbers
+        HardwareNumbersTest test1
+        tester:Run(test1)
+
+        Number64StorageTest test2
+        tester:Run(test2)
+
+        Number64ArithmeticTest test3
+        tester:Run(test3)
+
+        Number64MultiplyTest test4
+        tester:Run(test4)
+
+        Number64BulkReadTest test5
+        tester:Run(test5)
+    end
+end

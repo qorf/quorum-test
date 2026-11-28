@@ -1,0 +1,46 @@
+package Compute.Tests
+
+use Libraries.Testing.Test
+use Libraries.Compute.Matrix
+use Libraries.Compute.MatrixTransform.Multiply
+
+/*
+    This class tests Multiply:TransformInHardware on the hand-worked 2 x 2
+    matrices (see MatrixTestValues): every element must equal the CPU's
+    and the hand-worked answer exactly, which shows the graphics card keeps
+    each product's rounding error and adds without losing the low parts.
+    Without a graphics card that can compute, it passes and says skipped.
+*/
+class HandWorkedHardwareMultiplyTest is Test
+    MatrixTestValues values
+
+    on create
+        SetName("Multiply on the graphics card: hand-worked 2 x 2, exact")
+    end
+
+    action Run
+        if not values:HasComputeDevice()
+            SetMessage("skipped: no graphics card can compute")
+            SetPassed(true)
+            return now
+        end
+        Matrix left = values:GetLeft()
+        Matrix right = values:GetRight()
+        Matrix expected = values:GetExpected()
+        Multiply multiply
+        multiply:SetValue(right)
+        Matrix cpu = multiply:TransformInSoftware(left)
+        Matrix gpu = multiply:TransformInHardware(left)
+        Check(multiply:RanInHardware(), true)
+        multiply:Release()
+
+        Check(values:CountDifferences(cpu, expected), 0)
+        // 13 - 2^-40: the product's rounding error kept
+        Check(gpu:Get(0, 0) = expected:Get(0, 0), true)
+        // 19 + 5 * 2^-20: sums kept past 32 bits
+        Check(gpu:Get(0, 1) = expected:Get(0, 1), true)
+        // the bottom row: 1 + 2^-25 + 2^-40 split into two 32-bit numbers
+        Check(gpu:Get(1, 0) = expected:Get(1, 0), true)
+        Check(gpu:Get(1, 1) = expected:Get(1, 1), true)
+    end
+end

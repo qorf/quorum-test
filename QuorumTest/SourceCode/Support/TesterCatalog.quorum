@@ -100,6 +100,7 @@ class TesterCatalog
         Add("Worlds", "Worlds", GAME, 22)
         Add("ObjReader", "OBJ reader", GAME, 6)
         Add("Compute", "Compute", COMPUTE, 5)
+        Add("GraphicsCard", "Graphics card compute", COMPUTE, 13)
         Add("Statistics", "Statistics", SCIENCE, 31)
     end
 

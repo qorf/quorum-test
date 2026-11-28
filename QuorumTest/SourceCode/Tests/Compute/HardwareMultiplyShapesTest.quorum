@@ -1,0 +1,72 @@
+package Compute.Tests
+
+use Libraries.Testing.Test
+use Libraries.Compute.Matrix
+use Libraries.Compute.MatrixTransform.Multiply
+
+/*
+    This class tests Multiply:TransformInHardware on 16 shapes, each three
+    ways (16 x 16 work groups, 16 x 16 tiles, 8 x 8 tiles), against the
+    CPU, exactly: one number, dot and outer products, single rows and
+    columns, sizes just under, at and over a work group's edge, and
+    lopsided ones. The numbers are whole and their sums stay below 2^48, so
+    every answer must be exact. Without a graphics card that can compute,
+    it passes and says skipped.
+*/
+class HardwareMultiplyShapesTest is Test
+    MatrixTestValues values
+    integer checked = 0
+
+    on create
+        SetName("Multiply on the graphics card: 16 shapes, three ways, exact")
+    end
+
+    action Run
+        if not values:HasComputeDevice()
+            SetMessage("skipped: no graphics card can compute")
+            SetPassed(true)
+            return now
+        end
+        Multiply multiply
+        multiply:SetTiled(false)
+        multiply:SetTileSize(16)
+        AllShapes(multiply)
+        multiply:SetTiled(true)
+        AllShapes(multiply)
+        multiply:SetTileSize(8)
+        AllShapes(multiply)
+        multiply:Release()
+        SetMessage("checked " + checked + " shape and way pairs")
+    end
+
+    // rows x inner times inner x columns, for each shape
+    private action AllShapes(Multiply multiply)
+        Shape(multiply, 1, 1, 1)
+        Shape(multiply, 1, 17, 1)
+        Shape(multiply, 17, 1, 17)
+        Shape(multiply, 1, 1, 40)
+        Shape(multiply, 40, 1, 1)
+        Shape(multiply, 7, 7, 7)
+        Shape(multiply, 15, 15, 15)
+        Shape(multiply, 16, 16, 16)
+        Shape(multiply, 17, 17, 17)
+        Shape(multiply, 31, 33, 35)
+        Shape(multiply, 5, 40, 3)
+        Shape(multiply, 40, 3, 5)
+        Shape(multiply, 2, 100, 2)
+        Shape(multiply, 33, 16, 1)
+        Shape(multiply, 64, 64, 64)
+        Shape(multiply, 65, 15, 63)
+    end
+
+    private action Shape(Multiply multiply, integer rows, integer inner, integer columns)
+        Matrix left = values:Generate(rows, inner, rows + inner)
+        Matrix right = values:Generate(inner, columns, inner + columns + 1)
+        multiply:SetValue(right)
+        Matrix expected = multiply:TransformInSoftware(left)
+        Matrix result = multiply:TransformInHardware(left)
+        Check(multiply:RanInHardware(), true)
+        Check(values:CountDifferences(result, expected), 0)
+        checked = checked + 1
+    end
+end

@@ -1,0 +1,247 @@
+package Compute.Tests
+
+use Libraries.Testing.Test
+use Libraries.Game.GameStateManager
+use Libraries.Compute.Hardware.HardwareComputeDevice
+use Libraries.Compute.Hardware.HardwareCompute
+use Libraries.Containers.Array
+use Libraries.Containers.Number64BitArray
+use Libraries.Compute.Math
+use Libraries.Compute.Random
+use Libraries.Compute.Hardware.Shaders.Number64ShaderCode
+
+/*
+Number64ArithmeticTest checks the 64-bit add and multiply themselves, on
+the graphics card, against the CPU's: for every pair a, b, the card's
+a + b and a * b must equal the CPU's exactly. Both emulated arithmetics
+(with 64-bit integers, and with 32-bit integers) run
+on every card; the native (GLSL double) only where the card has 64-bit
+numbers.
+
+The pairs: every pair from a list of hard numbers (the largest and
+smallest, subnormals, 0.1, 1/3, 1 + 2^-52, numbers near overflow); 20,000
+random pairs over the whole exponent range and over a narrow one; pairs
+that nearly cancel (b = -a nudged by a few units in the last place); and
+sums and products past the largest number (infinity). NaN is left out,
+since NaN never equals itself. Zero's sign isn't seen by =, so -0 and +0
+count as equal.
+*/
+class Number64ArithmeticTest is Test
+    Math math
+    text notes = ""
+    // the pairs, collected here, then copied into 64-bit arrays once
+    Array<number> lefts
+    Array<number> rights
+
+    on create
+        SetName("64-bit add and multiply on the graphics card equal the CPU's exactly")
+    end
+
+    action Run
+        GameStateManager manager
+        HardwareComputeDevice device = manager:GetComputeDevice()
+        if device = undefined
+            SetMessage("skipped: no graphics card can compute")
+            SetPassed(true)
+            return now
+        end
+        MakePairs()
+        Number64BitArray left
+        Number64BitArray right
+        left:SetSize(lefts:GetSize())
+        right:SetSize(rights:GetSize())
+        integer i = 0
+        repeat while i < lefts:GetSize()
+            left:Set(i, lefts:Get(i))
+            right:Set(i, rights:Get(i))
+            i = i + 1
+        end
+
+        Number64ShaderCode kinds
+        TryWay(device, kinds:WITH_INTEGER_64, left, right)
+        TryWay(device, kinds:WITH_INTEGER_32, left, right)
+        if device:GetLimits():HasNumber64()
+            TryWay(device, kinds:NATIVE, left, right)
+        else
+            Note("native: skipped, this card has no 64-bit numbers")
+        end
+        SetMessage(left:GetSize() + " pairs; " + notes)
+    end
+
+    // Runs every pair one way, on the card, and compares with the CPU.
+    private action TryWay(HardwareComputeDevice device, integer arithmetic, Number64BitArray left, Number64BitArray right)
+        integer count = left:GetSize()
+        // the library's computation, which holds NUMBER_64
+        HardwareCompute compute = device:CreateCompute()
+        Check(compute not= undefined, true)
+        compute:SetNumberFormat(compute:NUMBER_64)
+        compute:SetRunIntegerCount(1)
+        compute:SetProgram("Number64Arithmetic" + arithmetic, GetCode(arithmetic))
+
+        Number64BitArray numbers
+        numbers:SetSize(4 * count)
+        integer i = 0
+        repeat while i < count
+            numbers:Set(i, left:Get(i))
+            numbers:Set(count + i, right:Get(i))
+            i = i + 1
+        end
+        compute:SetData(numbers)
+        Array<integer> settings
+        settings:Add(count)
+        compute:BeginRuns()
+        compute:AddRun((count + 63) / 64, 1, 1, settings)
+        compute:FinishRuns()
+
+        Number64BitArray sums
+        sums:SetSize(count)
+        compute:GetValues(2 * count, sums)
+        Number64BitArray products
+        products:SetSize(count)
+        compute:GetValues(3 * count, products)
+        compute:Dispose()
+
+        integer wrong = 0
+        text first = ""
+        i = 0
+        repeat while i < count
+            number a = left:Get(i)
+            number b = right:Get(i)
+            if sums:Get(i) not= a + b
+                wrong = wrong + 1
+                if wrong <= 3
+                    first = first + " [" + a + " + " + b + ": card " + sums:Get(i) + ", CPU " + (a + b) + "]"
+                end
+            end
+            if products:Get(i) not= a * b
+                wrong = wrong + 1
+                if wrong <= 3
+                    first = first + " [" + a + " * " + b + ": card " + products:Get(i) + ", CPU " + (a * b) + "]"
+                end
+            end
+            i = i + 1
+        end
+        text way = WayName(arithmetic)
+        Note(way + ": " + wrong + " differ" + first)
+        Check(wrong, 0)
+    end
+
+    // native, emulated with 64-bit integers, or with 32-bit integers
+    private action WayName(integer arithmetic) returns text
+        Number64ShaderCode kinds
+        if arithmetic = kinds:WITH_INTEGER_64
+            return "emulated, 64-bit integers"
+        elseif arithmetic = kinds:WITH_INTEGER_32
+            return "emulated, 32-bit integers"
+        end
+        return "native"
+    end
+
+    private action GetCode(integer arithmetic) returns text
+        Number64ShaderCode numbers
+        numbers:SetArithmetic(arithmetic)
+        text kind = numbers:GetNumberType()
+        return "#version 450
+" + numbers:GetHeader() + numbers:GetBufferDeclaration(0) + "
+// how many pairs: a at 0, b at count, a + b at 2 * count, a * b at 3 * count
+layout (push_constant) uniform PairCount {
+    uint count;
+} pairCount;
+
+layout (local_size_x = 64) in;
+" + numbers:GetLoadAndStore() + numbers:GetArithmetic() + "
+void main()
+{
+    uint i = gl_GlobalInvocationID.x;
+    uint count = pairCount.count;
+    if (i < count) {
+        " + kind + " a = loadNumber(i);
+        " + kind + " b = loadNumber(count + i);
+        storeNumber(2u * count + i, addNumbers(a, b));
+        storeNumber(3u * count + i, multiplyNumbers(a, b));
+    }
+}
+"
+    end
+
+    private action MakePairs
+        Array<number> hard
+        hard:Add(1)
+        hard:Add(-1)
+        hard:Add(0.5)
+        hard:Add(3)
+        hard:Add(0)
+        hard:Add(0.1)
+        hard:Add(0.2)
+        hard:Add(1.0 / 3.0)
+        hard:Add(2.0 / 3.0)
+        hard:Add(1.0e16)
+        hard:Add(1 + math:RaiseToPower(2, -52))
+        hard:Add(1 - math:RaiseToPower(2, -53))
+        hard:Add(1.0e308)
+        hard:Add(-1.0e308)
+        hard:Add(1.7976931348623157e308)
+        hard:Add(2.2250738585072014e-308)
+        hard:Add(4.9e-324)
+        hard:Add(-4.9e-324)
+        hard:Add(1.0e-310)
+        hard:Add(-2.5e-320)
+        integer i = 0
+        repeat while i < hard:GetSize()
+            integer j = 0
+            repeat while j < hard:GetSize()
+                AddPair(hard:Get(i), hard:Get(j))
+                j = j + 1
+            end
+            i = i + 1
+        end
+
+        Random random
+        random:SetSeed(20261121)
+        i = 0
+        repeat while i < 20000
+            number a = RandomNumber(random, i mod 2 = 0)
+            number b = RandomNumber(random, i mod 2 = 0)
+            if i mod 5 = 0
+                // nearly cancelling: -a nudged by a few units in the last place
+                integer nudge = random:RandomIntegerBetween(-3, 3)
+                b = -a * (1 + nudge * math:RaiseToPower(2, -52))
+            end
+            AddPair(a, b)
+            i = i + 1
+        end
+
+        // past the largest number: infinities (but never infinity minus
+        // infinity or infinity times zero, which are NaN)
+        number large = 1.0e308
+        number infinity = large * 10
+        AddPair(large, large)
+        AddPair(infinity, 1)
+        AddPair(-infinity, 3)
+        AddPair(infinity, infinity)
+    end
+
+    // A random number, sign included: over the whole exponent range, or a narrow one.
+    private action RandomNumber(Random random, boolean wide) returns number
+        integer power = 0
+        if wide
+            power = random:RandomIntegerBetween(-1074, 1023)
+        else
+            power = random:RandomIntegerBetween(-30, 30)
+        end
+        return (random:RandomNumber() * 2 - 1) * math:RaiseToPower(2, power)
+    end
+
+    private action AddPair(number a, number b)
+        lefts:Add(a)
+        rights:Add(b)
+    end
+
+    private action Note(text line)
+        if notes = ""
+            notes = line
+        else
+            notes = notes + "; " + line
+        end
+    end
+end

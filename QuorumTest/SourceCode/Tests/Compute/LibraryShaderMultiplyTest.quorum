@@ -1,0 +1,42 @@
+package Compute.Tests
+
+use Libraries.Testing.Test
+use Libraries.Compute.Matrix
+use Libraries.Compute.MatrixTransform.Multiply
+
+/*
+The standard library's shader, through Multiply:TransformInHardware. It
+failed before the library was fixed (13 - 2^-40 came back as 13, and the
+bottom row was off by about 2e-7); with the fix, it must equal the CPU
+exactly. It now runs with or without a game, on the program's compute
+device (GameStateManager:GetComputeDevice); without a graphics card that
+can compute, it passes with a message saying it was skipped.
+*/
+class LibraryShaderMultiplyTest is Test
+    MatrixTestValues values
+
+    on create
+        SetName("Library shader (fixed) matches the CPU exactly")
+    end
+
+    action Run
+        if not values:HasComputeDevice()
+            SetMessage("skipped: no graphics card can compute")
+            Check(true, true)
+            return now
+        end
+        Matrix left = values:GetLeft()
+        Matrix right = values:GetRight()
+        Matrix cpu = values:CpuMultiply(left, right)
+        Multiply multiply
+        multiply:SetValue(right)
+        Matrix gpu = multiply:TransformInHardware(left)
+        Check(multiply:RanInHardware(), true)
+        multiply:Release()
+        Check(gpu:Get(0, 0) = cpu:Get(0, 0), true)
+        Check(gpu:Get(0, 1) = cpu:Get(0, 1), true)
+        Check(gpu:Get(1, 0) = cpu:Get(1, 0), true)
+        Check(gpu:Get(1, 1) = cpu:Get(1, 1), true)
+        SetMessage(values:Compare("library GPU", gpu, cpu))
+    end
+end

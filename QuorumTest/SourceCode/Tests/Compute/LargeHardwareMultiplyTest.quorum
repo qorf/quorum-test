@@ -1,0 +1,44 @@
+package Compute.Tests
+
+use Libraries.Testing.Test
+use Libraries.Compute.Matrix
+use Libraries.Compute.MatrixTransform.Multiply
+
+/*
+    This class tests Multiply:TransformInHardware on a 256 x 256 times
+    256 x 256 multiply of whole numbers from -99,999 to 99,999, without and
+    with tiles: products need up to 34 bits and sums up to 42, more than a
+    32-bit number holds, but below the 48 bits the graphics card keeps, so
+    all 65,536 answers must equal the CPU's exactly. Without a graphics
+    card that can compute, it passes and says skipped.
+*/
+class LargeHardwareMultiplyTest is Test
+    MatrixTestValues values
+
+    on create
+        SetName("Multiply on the graphics card: 256 x 256, exact, with and without tiles")
+    end
+
+    action Run
+        if not values:HasComputeDevice()
+            SetMessage("skipped: no graphics card can compute")
+            SetPassed(true)
+            return now
+        end
+        Matrix left = values:Generate(256, 256, 1)
+        Matrix right = values:Generate(256, 256, 2)
+        Multiply multiply
+        multiply:SetValue(right)
+        Matrix expected = multiply:TransformInSoftware(left)
+
+        Matrix plain = multiply:TransformInHardware(left)
+        Check(multiply:RanInHardware(), true)
+        Check(values:CountDifferences(plain, expected), 0)
+
+        multiply:SetTiled(true)
+        Matrix tiled = multiply:TransformInHardware(left)
+        Check(multiply:RanInHardware(), true)
+        Check(values:CountDifferences(tiled, expected), 0)
+        multiply:Release()
+    end
+end

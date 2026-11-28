@@ -1,0 +1,243 @@
+package Compute.Tests
+
+use Libraries.Testing.Test
+use Libraries.Game.GameStateManager
+use Libraries.Compute.Hardware.HardwareComputeDevice
+use Libraries.Compute.Hardware.HardwareCompute
+use Libraries.Compute.Hardware.Vulkan.VulkanComputeDevice
+use Libraries.Game.Graphics.Vulkan.VulkanBuffer
+use Libraries.Game.Graphics.Vulkan.VulkanConstants
+use Libraries.Game.Graphics.Vulkan.VulkanNumber64BitMappedMemory
+use Libraries.Containers.Number64BitArray
+use Libraries.System.DateTime
+
+/*
+Number64BulkReadTest checks the bulk 64-bit read,
+VulkanNumber64BitMappedMemory:Get(index, array) and
+Get(index, array, arrayOffset, arrayItems): one native copy out of mapped
+memory, the reading partner of the bulk Set. Every number must come back
+exactly as it went in.
+
+On the mapped memory itself (a host-visible buffer, as VulkanCompute
+makes):
+    - the whole buffer, from 0;
+    - a part starting in the middle (137, 50 numbers);
+    - the last numbers, put in the middle of a bigger array (arrayOffset 5,
+      10 numbers), with the rest of the array left alone;
+    - a single Get, then a bulk Get, then a bulk Set, then a bulk Get
+      again, so the reads and writes don't trip over each other's position;
+    - every number read one at a time equal to the bulk read.
+
+Through HardwareCompute's NUMBER_64 format (VulkanCompute:GetValues, which
+now uses the bulk read): the whole buffer, and a part from 250.
+
+Then 4,194,304 numbers (a 2,048 x 2,048 matrix) read both ways, timed:
+one bulk Get against one Get per number.
+*/
+class Number64BulkReadTest is Test
+    VulkanConstants constants
+    DateTime clock
+    text notes = ""
+
+    on create
+        SetName("64-bit numbers: the bulk read copies them back exactly")
+    end
+
+    action Run
+        GameStateManager manager
+        HardwareComputeDevice device = manager:GetComputeDevice()
+        if device = undefined
+            SetMessage("skipped: no graphics card can compute")
+            SetPassed(true)
+            return now
+        end
+        VulkanComputeDevice vulkanDevice = cast(VulkanComputeDevice, device)
+
+        Number64BitArray numbers = MakeNumbers(1000)
+        OnMemory(vulkanDevice, numbers)
+        OnCompute(device, numbers)
+        Timed(vulkanDevice)
+        SetMessage(notes)
+    end
+
+    // The mapped memory itself: whole, part, offset, mixed with single reads and writes.
+    private action OnMemory(VulkanComputeDevice device, Number64BitArray numbers)
+        integer count = numbers:GetSize()
+        VulkanBuffer buffer = MakeBuffer(device, count)
+        VulkanNumber64BitMappedMemory memory = buffer:MapToNumber64BitMemory()
+        memory:Set(numbers)
+
+        // the whole buffer
+        Number64BitArray whole
+        whole:SetSize(count)
+        memory:Get(0, whole)
+        integer wrong = Differences(whole, 0, numbers, 0, count)
+
+        // a part from the middle
+        Number64BitArray part
+        part:SetSize(50)
+        memory:Get(137, part)
+        wrong = wrong + Differences(part, 0, numbers, 137, 50)
+
+        // the last 10, into the middle of a bigger array; the rest untouched
+        Number64BitArray tail
+        tail:SetSize(20)
+        integer i = 0
+        repeat while i < 20
+            tail:Set(i, -7)
+            i = i + 1
+        end
+        memory:Get(count - 10, tail, 5, 10)
+        wrong = wrong + Differences(tail, 5, numbers, count - 10, 10)
+        integer untouched = 0
+        i = 0
+        repeat while i < 20
+            if (i < 5 or i >= 15) and tail:Get(i) not= -7
+                untouched = untouched + 1
+            end
+            i = i + 1
+        end
+        Check(untouched, 0)
+
+        // single and bulk reads and writes in turn
+        Check(memory:Get(500) = numbers:Get(500), true)
+        Number64BitArray three
+        three:SetSize(3)
+        memory:Get(3, three)
+        wrong = wrong + Differences(three, 0, numbers, 3, 3)
+        Number64BitArray replacement
+        replacement:SetSize(5)
+        i = 0
+        repeat while i < 5
+            replacement:Set(i, 1.0e200 / (i + 1))
+            i = i + 1
+        end
+        memory:Set(200, replacement)
+        Number64BitArray replaced
+        replaced:SetSize(5)
+        memory:Get(200, replaced)
+        wrong = wrong + Differences(replaced, 0, replacement, 0, 5)
+        // and the numbers just past the replaced ones are still the old ones
+        memory:Get(205, three)
+        wrong = wrong + Differences(three, 0, numbers, 205, 3)
+
+        // every number one at a time against the bulk read
+        memory:Get(0, whole)
+        integer singleWrong = 0
+        i = 0
+        repeat while i < count
+            if memory:Get(i) not= whole:Get(i)
+                singleWrong = singleWrong + 1
+            end
+            i = i + 1
+        end
+        buffer:Dispose()
+
+        Note("mapped memory: " + wrong + " differ (whole, part, offset, mixed), " + singleWrong + " differ between single and bulk reads")
+        Check(wrong, 0)
+        Check(singleWrong, 0)
+    end
+
+    // Through HardwareCompute's NUMBER_64 format.
+    private action OnCompute(HardwareComputeDevice device, Number64BitArray numbers)
+        HardwareCompute compute = device:CreateCompute()
+        Check(compute not= undefined, true)
+        compute:SetNumberFormat(compute:NUMBER_64)
+        compute:SetData(numbers)
+        Number64BitArray whole
+        whole:SetSize(numbers:GetSize())
+        compute:GetValues(0, whole)
+        integer wrong = Differences(whole, 0, numbers, 0, numbers:GetSize())
+        Number64BitArray part
+        part:SetSize(100)
+        compute:GetValues(250, part)
+        wrong = wrong + Differences(part, 0, numbers, 250, 100)
+        compute:Dispose()
+        Note("HardwareCompute GetValues (NUMBER_64): " + wrong + " differ")
+        Check(wrong, 0)
+    end
+
+    // 4,194,304 numbers, read in one copy and one at a time.
+    private action Timed(VulkanComputeDevice device)
+        integer count = 2048 * 2048
+        Number64BitArray numbers = MakeNumbers(count)
+        VulkanBuffer buffer = MakeBuffer(device, count)
+        VulkanNumber64BitMappedMemory memory = buffer:MapToNumber64BitMemory()
+        memory:Set(numbers)
+
+        Number64BitArray bulk
+        bulk:SetSize(count)
+        number mark = clock:GetEpochTime()
+        memory:Get(0, bulk)
+        number bulkTime = clock:GetEpochTime() - mark
+
+        Number64BitArray single
+        single:SetSize(count)
+        mark = clock:GetEpochTime()
+        integer i = 0
+        repeat while i < count
+            single:Set(i, memory:Get(i))
+            i = i + 1
+        end
+        number singleTime = clock:GetEpochTime() - mark
+        buffer:Dispose()
+
+        integer wrong = Differences(bulk, 0, numbers, 0, count)
+        Note("4,194,304 numbers: bulk read " + bulkTime + " ms, one at a time " + singleTime + " ms, " + wrong + " differ")
+        Check(wrong, 0)
+        Check(Differences(single, 0, numbers, 0, count), 0)
+    end
+
+    // A host-visible buffer for count 64-bit numbers, made as VulkanCompute makes its own.
+    private action MakeBuffer(VulkanComputeDevice device, integer count) returns VulkanBuffer
+        VulkanBuffer buffer
+        buffer:Create(device:GetDevice(), count * 8, constants:BUFFER_USAGE_STORAGE_BUFFER_BIT + constants:BUFFER_USAGE_TRANSFER_DESTINATION_BIT + constants:BUFFER_USAGE_TRANSFER_SOURCE_BIT,
+            constants:MEMORY_USAGE_AUTO,
+            constants:ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT,
+            constants:MEMORY_PROPERTY_HOST_COHERENT_BIT + constants:MEMORY_PROPERTY_HOST_VISIBLE_BIT,
+            0,
+            false)
+        return buffer
+    end
+
+    // Hard numbers first, then numbers using all 53 bits.
+    private action MakeNumbers(integer count) returns Number64BitArray
+        Number64BitArray numbers
+        numbers:SetSize(count)
+        integer i = 0
+        repeat while i < count
+            numbers:Set(i, (i + 1) / 3.0 - i * 0.1)
+            i = i + 1
+        end
+        numbers:Set(0, 1.7976931348623157e308)
+        numbers:Set(1, 2.2250738585072014e-308)
+        numbers:Set(2, 4.9e-324)
+        numbers:Set(4, -12345.678901234567)
+        numbers:Set(5, 0)
+        numbers:Set(6, 1.0e-310)
+        numbers:Set(7, -1.0e300)
+        numbers:Set(count - 1, 0.1)
+        return numbers
+    end
+
+    // How many of the items differ: got from gotStart against want from wantStart.
+    private action Differences(Number64BitArray got, integer gotStart, Number64BitArray want, integer wantStart, integer items) returns integer
+        integer wrong = 0
+        integer i = 0
+        repeat while i < items
+            if got:Get(gotStart + i) not= want:Get(wantStart + i)
+                wrong = wrong + 1
+            end
+            i = i + 1
+        end
+        return wrong
+    end
+
+    private action Note(text line)
+        if notes = ""
+            notes = line
+        else
+            notes = notes + "; " + line
+        end
+    end
+end

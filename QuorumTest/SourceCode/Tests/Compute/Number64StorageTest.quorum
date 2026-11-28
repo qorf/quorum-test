@@ -1,0 +1,63 @@
+package Compute.Tests
+
+use Libraries.Testing.Test
+use Libraries.Game.GameStateManager
+use Libraries.Compute.Hardware.HardwareComputeDevice
+use Libraries.Compute.Hardware.HardwareCompute
+use Libraries.Containers.Number64BitArray
+
+/*
+Number64StorageTest checks that the library's NUMBER_64 format (the
+device's CreateCompute, a VulkanCompute here)
+holds Quorum's 64-bit numbers on the graphics card exactly as they are: the
+largest and smallest numbers, the smallest subnormal, a negative number,
+zero, and numbers with all 53 bits used must all come back equal. No
+program runs; this is the storage alone, and needs nothing from the card
+but a device.
+*/
+class Number64StorageTest is Test
+    on create
+        SetName("64-bit numbers: stored and read back exactly (NUMBER_64)")
+    end
+
+    action Run
+        GameStateManager manager
+        HardwareComputeDevice device = manager:GetComputeDevice()
+        if device = undefined
+            SetMessage("skipped: no graphics card can compute")
+            SetPassed(true)
+            return now
+        end
+        HardwareCompute compute = device:CreateCompute()
+        Check(compute not= undefined, true)
+        compute:SetNumberFormat(compute:NUMBER_64)
+
+        Number64BitArray numbers
+        numbers:SetSize(9)
+        numbers:Set(0, 1.7976931348623157e308)
+        numbers:Set(1, 2.2250738585072014e-308)
+        numbers:Set(2, 4.9e-324)
+        numbers:Set(3, -12345.678901234567)
+        numbers:Set(4, 0)
+        numbers:Set(5, 1.0 / 3.0)
+        numbers:Set(6, 0.1)
+        numbers:Set(7, 1.0e100)
+        numbers:Set(8, -1.0e-100)
+        compute:SetData(numbers)
+
+        Number64BitArray back
+        back:SetSize(9)
+        compute:GetValues(0, back)
+        integer wrong = 0
+        integer i = 0
+        repeat while i < 9
+            if back:Get(i) not= numbers:Get(i)
+                wrong = wrong + 1
+            end
+            i = i + 1
+        end
+        Check(wrong, 0)
+        compute:Dispose()
+        SetMessage(wrong + " of 9 numbers differ")
+    end
+end

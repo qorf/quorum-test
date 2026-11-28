@@ -1,0 +1,163 @@
+package Compute.Tests
+
+use Libraries.Testing.Test
+use Libraries.Compute.Matrix
+use Libraries.Compute.MatrixTransform.Multiply
+use Libraries.Game.GameStateManager
+use Libraries.Compute.Hardware.HardwareComputeLimits
+
+/*
+Number64MultiplyTest checks that the two 64-bit number modes multiply
+matrices to exactly the CPU's answer, bit for bit, even with numbers that
+don't fit 48 bits, because every step rounds as the CPU's does:
+
+    - the hand-worked 2 x 2;
+    - the 16 test shapes, plain and tiled (16 x 16 and 8 x 8);
+    - random numbers from 0 to 1, 37 x 53 times 53 x 41: every one uses all
+      53 bits, so DOUBLE_NUMBER_32 differs here and the 64-bit modes must
+      not;
+    - numbers far outside a 32-bit number's range (1e150 and 1e-150, whose
+      products are 1e300 and 1e-300).
+
+EMULATED_32_NUMBER_64 (32-bit integers) runs on every card that can
+compute; EMULATED_NUMBER_64 only where the card has 64-bit integers, and
+NUMBER_64 only where it has 64-bit numbers (each says skipped otherwise).
+Every multiply must also run on the card (RanInHardware): the library
+falls back to the CPU when a mode can't run, which would match the CPU
+without testing the card.
+
+Copied from the Compute project (ComputeShaders/Compute), where it used
+that project's stand-in shader, HardwareMultiply; here it uses the
+standard library's Multiply, which now has the same number modes
+(SetNumberMode), grouped and tiled ways (SetTiled) and tile sizes.
+*/
+class Number64MultiplyTest is Test
+    MatrixTestValues values
+    text notes = ""
+    integer checked = 0
+    // differences in the shapes, added up across AllShapes calls
+    integer shapesWrong = 0
+
+    on create
+        SetName("64-bit number modes: matrix multiplies equal the CPU's bit for bit")
+    end
+
+    action Run
+        if not values:HasComputeDevice()
+            SetMessage("skipped: no graphics card can compute")
+            SetPassed(true)
+            return now
+        end
+        GameStateManager manager
+        HardwareComputeLimits limits = manager:GetComputeDevice():GetLimits()
+        Multiply multiply
+        if limits:HasInteger64()
+            TryMode(multiply, multiply:EMULATED_NUMBER_64, "emulated with 64-bit integers")
+        else
+            Note("emulated with 64-bit integers: skipped, this card has no 64-bit integers")
+        end
+        TryMode(multiply, multiply:EMULATED_32_NUMBER_64, "emulated with 32-bit integers")
+        if limits:HasNumber64()
+            TryMode(multiply, multiply:NUMBER_64, "native")
+        else
+            Note("native: skipped, this card has no 64-bit numbers")
+        end
+
+        // for contrast: the default mode on the random numbers
+        multiply:SetNumberMode(multiply:DOUBLE_NUMBER_32)
+        multiply:SetTiled(false)
+        Matrix left = values:RandomMatrix(37, 53, 5)
+        Matrix right = values:RandomMatrix(53, 41, 6)
+        multiply:SetValue(right)
+        integer pairsWrong = values:CountDifferences(multiply:TransformInHardware(left), values:CpuMultiply(left, right))
+        Note("for contrast, DOUBLE_NUMBER_32 on the random numbers: " + pairsWrong + " of 1517 differ from the CPU")
+        multiply:Release()
+        SetMessage("checked " + checked + " multiplies; " + notes)
+    end
+
+    private action TryMode(Multiply multiply, integer numberMode, text label)
+        multiply:SetNumberMode(numberMode)
+        integer wrong = 0
+        shapesWrong = 0
+
+        multiply:SetTiled(false)
+        multiply:SetTileSize(16)
+        wrong = wrong + Compare(multiply, values:GetLeft(), values:GetRight())
+        AllShapes(multiply)
+        wrong = wrong + Compare(multiply, values:RandomMatrix(37, 53, 5), values:RandomMatrix(53, 41, 6))
+        wrong = wrong + Compare(multiply, Scaled(values:RandomMatrix(9, 11, 7), 1.0e150), Scaled(values:RandomMatrix(11, 13, 8), 1.0e150))
+        wrong = wrong + Compare(multiply, Scaled(values:RandomMatrix(9, 11, 9), 1.0e-150), Scaled(values:RandomMatrix(11, 13, 10), 1.0e-150))
+
+        multiply:SetTiled(true)
+        multiply:SetTileSize(16)
+        AllShapes(multiply)
+        wrong = wrong + Compare(multiply, values:RandomMatrix(37, 53, 5), values:RandomMatrix(53, 41, 6))
+        multiply:SetTileSize(8)
+        AllShapes(multiply)
+        wrong = wrong + shapesWrong
+        shapesWrong = 0
+        multiply:Release()
+        Note(label + ": " + wrong + " elements differ from the CPU")
+        Check(wrong, 0)
+    end
+
+    private action AllShapes(Multiply multiply)
+        Shape(multiply, 1, 1, 1)
+        Shape(multiply, 1, 17, 1)
+        Shape(multiply, 17, 1, 17)
+        Shape(multiply, 1, 1, 40)
+        Shape(multiply, 40, 1, 1)
+        Shape(multiply, 7, 7, 7)
+        Shape(multiply, 15, 15, 15)
+        Shape(multiply, 16, 16, 16)
+        Shape(multiply, 17, 17, 17)
+        Shape(multiply, 31, 33, 35)
+        Shape(multiply, 5, 40, 3)
+        Shape(multiply, 40, 3, 5)
+        Shape(multiply, 2, 100, 2)
+        Shape(multiply, 33, 16, 1)
+        Shape(multiply, 64, 64, 64)
+        Shape(multiply, 65, 15, 63)
+    end
+
+    // random numbers, so the 53 bits are used
+    private action Shape(Multiply multiply, integer rows, integer inner, integer columns)
+        shapesWrong = shapesWrong + Compare(multiply, values:RandomMatrix(rows, inner, rows + inner), values:RandomMatrix(inner, columns, inner + columns + 1))
+    end
+
+    // left x right on the card and on the CPU: how many elements differ
+    private action Compare(Multiply multiply, Matrix left, Matrix right) returns integer
+        multiply:SetValue(right)
+        Matrix card = multiply:TransformInHardware(left)
+        checked = checked + 1
+        integer wrong = values:CountDifferences(card, values:CpuMultiply(left, right))
+        if not multiply:RanInHardware()
+            Note(left:GetRows() + " x " + left:GetColumns() + " times " + right:GetRows() + " x " + right:GetColumns() + " ran on the CPU, not the graphics card")
+            wrong = wrong + 1
+        end
+        return wrong
+    end
+
+    private action Scaled(Matrix matrix, number factor) returns Matrix
+        Matrix result
+        result:SetSize(matrix:GetRows(), matrix:GetColumns())
+        integer row = 0
+        repeat while row < matrix:GetRows()
+            integer column = 0
+            repeat while column < matrix:GetColumns()
+                result:Set(row, column, matrix:Get(row, column) * factor)
+                column = column + 1
+            end
+            row = row + 1
+        end
+        return result
+    end
+
+    private action Note(text line)
+        if notes = ""
+            notes = line
+        else
+            notes = notes + "; " + line
+        end
+    end
+end

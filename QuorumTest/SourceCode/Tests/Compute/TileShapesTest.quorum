@@ -1,0 +1,103 @@
+package Compute.Tests
+
+use Libraries.Testing.Test
+use Libraries.Compute.Matrix
+use Libraries.Compute.MatrixTransform.Multiply
+
+/*
+Checks the grouped and tiled multiplies at the shapes where tiles go
+wrong if they are going to: sizes just under, at and just over the tile
+size, matrices smaller than one tile, a single row or column, a dot
+product (1 x n times n x 1), an outer product (n x 1 times 1 x n), and
+a shared dimension shorter than a tile or not a multiple of it. Each
+answer must equal the CPU's exactly. Tiled is tried with tiles of 16 and
+of 8, so each shape falls differently against the tile's edges.
+
+The message lists any shape that went wrong, and how many were checked.
+Without a graphics card that can compute, it passes and says skipped.
+
+Copied from the Compute project (ComputeShaders/Compute), where it used
+that project's stand-in shader, HardwareMultiply; here it uses the
+standard library's Multiply, which now has the same grouped and tiled
+ways (SetTiled) and tile sizes (SetTileSize). Each shape also checks
+that the graphics card did the multiply (RanInHardware).
+*/
+class TileShapesTest is Test
+    MatrixTestValues values
+    text notes = ""
+    integer checked = 0
+
+    on create
+        SetName("Tile shapes: edges, thin and tiny matrices are exact")
+    end
+
+    action Run
+        if not values:HasComputeDevice()
+            SetMessage("skipped: no graphics card can compute")
+            Check(true, true)
+            return now
+        end
+        check
+            RunChecks()
+        detect problem
+            Note("stopped with an error: " + problem:GetErrorMessage())
+            Check(false, true)
+        end
+        SetMessage("checked " + checked + " shape and way pairs" + notes)
+    end
+
+    private action RunChecks
+        Multiply multiply
+        multiply:SetTiled(false)
+        multiply:SetTileSize(16)
+        AllShapes(multiply, "grouped 16")
+        multiply:SetTiled(true)
+        multiply:SetTileSize(16)
+        AllShapes(multiply, "tiled 16")
+        multiply:SetTileSize(8)
+        AllShapes(multiply, "tiled 8")
+        multiply:Release()
+    end
+
+    // rows x shared times shared x columns, for each shape
+    private action AllShapes(Multiply multiply, text way)
+        Shape(multiply, way, 1, 1, 1)
+        Shape(multiply, way, 1, 17, 1)
+        Shape(multiply, way, 17, 1, 17)
+        Shape(multiply, way, 1, 1, 40)
+        Shape(multiply, way, 40, 1, 1)
+        Shape(multiply, way, 7, 7, 7)
+        Shape(multiply, way, 15, 15, 15)
+        Shape(multiply, way, 16, 16, 16)
+        Shape(multiply, way, 17, 17, 17)
+        Shape(multiply, way, 31, 33, 35)
+        Shape(multiply, way, 5, 40, 3)
+        Shape(multiply, way, 40, 3, 5)
+        Shape(multiply, way, 2, 100, 2)
+        Shape(multiply, way, 33, 16, 1)
+        Shape(multiply, way, 64, 64, 64)
+        Shape(multiply, way, 65, 15, 63)
+    end
+
+    private action Shape(Multiply multiply, text way, integer rows, integer inner, integer columns)
+        Matrix left = values:Generate(rows, inner, rows + inner)
+        Matrix right = values:Generate(inner, columns, inner + columns + 1)
+        Matrix expected = values:CpuMultiply(left, right)
+        multiply:SetValue(right)
+        Matrix result = multiply:TransformInHardware(left)
+        integer wrong = values:CountDifferences(result, expected)
+        checked = checked + 1
+        if not multiply:RanInHardware()
+            Note(way + " " + rows + " x " + inner + " x " + columns + ": ran on the CPU, not the graphics card")
+        end
+        Check(multiply:RanInHardware(), true)
+        if wrong not= 0
+            Note(way + " " + rows + " x " + inner + " x " + columns + ": " + wrong + " wrong, largest difference " + values:LargestDifference(result, expected))
+        end
+        Check(wrong = 0, true)
+    end
+
+    private action Note(text line)
+        notes = notes + "; " + line
+    end
+end

@@ -1,0 +1,11 @@
+origin camera, 10 ahead = true
+origin camera, 10 behind = false
+origin camera, 100 to the side = false
+origin camera, past the far plane = false
+origin camera, nearer than the near plane = false
+origin camera, sphere of radius 5 around the camera = true
+editor camera, Chimney = true
+editor camera, Car = true
+editor camera, Barrels on platform = true
+editor camera, Striped Chimney 7 = true
+editor camera, Sphere behind it = false

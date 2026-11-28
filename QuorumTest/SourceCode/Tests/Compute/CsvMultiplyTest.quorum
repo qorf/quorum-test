@@ -1,0 +1,106 @@
+package Compute.Tests
+
+use Libraries.Testing.Test
+use Libraries.Compute.Matrix
+use Libraries.Compute.MatrixTransform.Multiply
+use Libraries.System.DateTime
+
+/*
+Multiplies two larger matrices read from CSV files, on the CPU and on the
+graphics card, and checks every element against an answer worked out
+separately.
+
+    Data/MatrixA.csv     127 x 97, whole numbers from -99,999 to 99,999
+    Data/MatrixB.csv      97 x 161, the same
+    Data/MatrixAxB.csv   127 x 161, A x B worked out exactly with
+                         unlimited-size integers (in Python, not by the
+                         code under test)
+
+Every input is an exact float, but the products need up to 34 bits and the
+answers up to 38, more than a float holds: nearly all of the 20,447
+answers would be wrong on a float-only GPU. Every answer and every partial
+sum is below 2^48, so double-float must get them all exactly, as the CPU's
+doubles do. No size is a multiple of 16, so a shader working in 16 x 16
+tiles is tested at its edges too.
+
+The library's Multiply:TransformInHardware is called twice: the second
+call keeps the device and program. The message gives how long each took.
+Without a graphics card that can compute, only the CPU is checked, and the
+message says the graphics card was skipped. Paths are from the folder the
+program runs in.
+
+Copied from the Compute project (ComputeShaders/Compute), where it also
+checked that project's stand-in shader, HardwareMultiply; that part stays
+there.
+*/
+class CsvMultiplyTest is Test
+    MatrixTestValues values
+    DateTime clock
+    text notes = ""
+
+    on create
+        SetName("CSV matrices: CPU, graphics card and the worked answer all agree")
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            Note("stopped with an error: " + problem:GetErrorMessage())
+            Check(false, true)
+        end
+        SetMessage(notes)
+    end
+
+    private action RunChecks
+        number mark = clock:GetEpochTime()
+        Matrix left = values:LoadCsv("Data/MatrixA.csv")
+        Matrix right = values:LoadCsv("Data/MatrixB.csv")
+        Matrix expected = values:LoadCsv("Data/MatrixAxB.csv")
+        Note("read " + left:GetRows() + " x " + left:GetColumns() + " and " + right:GetRows() + " x " + right:GetColumns() + " in " + Since(mark) + " ms")
+        Check(left:GetColumns() = right:GetRows(), true)
+        Check(expected:GetRows() = left:GetRows() and expected:GetColumns() = right:GetColumns(), true)
+
+        // the CPU against the worked answer
+        mark = clock:GetEpochTime()
+        Matrix cpu = values:CpuMultiply(left, right)
+        number cpuTime = Since(mark)
+        integer cpuWrong = values:CountDifferences(cpu, expected)
+        Note("CPU: " + cpuWrong + " differ from the worked answer, " + cpuTime + " ms")
+        Check(cpuWrong = 0, true)
+
+        // the library's Multiply, on the program's compute device
+        if not values:HasComputeDevice()
+            Note("graphics card: skipped, no graphics card can compute")
+            return now
+        end
+        Multiply multiply
+        multiply:SetValue(right)
+        mark = clock:GetEpochTime()
+        Matrix first = multiply:TransformInHardware(left)
+        number firstTime = Since(mark)
+        Check(multiply:RanInHardware(), true)
+        mark = clock:GetEpochTime()
+        Matrix second = multiply:TransformInHardware(left)
+        number secondTime = Since(mark)
+        Check(multiply:RanInHardware(), true)
+        multiply:Release()
+        integer firstWrong = values:CountDifferences(first, expected)
+        integer secondWrong = values:CountDifferences(second, expected)
+        Note("graphics card (Multiply:TransformInHardware): " + firstWrong + " and " + secondWrong + " differ from the worked answer; largest difference " + values:LargestDifference(second, expected) + "; first call " + firstTime + " ms, second " + secondTime + " ms")
+        Check(firstWrong = 0, true)
+        Check(secondWrong = 0, true)
+    end
+
+    private action Note(text line)
+        if notes = ""
+            notes = line
+        else
+            notes = notes + "; " + line
+        end
+    end
+
+    private action Since(number mark) returns number
+        return clock:GetEpochTime() - mark
+    end
+end

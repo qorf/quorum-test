@@ -1,0 +1,72 @@
+use Libraries.Compute.Frustum
+use Libraries.Compute.Matrix4
+use Libraries.Compute.Vector3
+use Libraries.Game.Graphics.CameraMatrix4
+
+/*
+The frustum a camera builds, made the way PerspectiveCamera:Update makes
+it: a perspective projection times a look-at view, inverted, given to
+Frustum:Update. A Camera itself can't be made without a game's display, so
+the matrices are made here with CameraMatrix4, the camera's own matrix
+class. With no game running, its projection uses DeviceCoordinates'
+default: left-handed, depth from -1 to 1. Field of view 67, a 1600 by 1000
+view, near 1, far 1000. First a camera at the origin looking down +z; then
+the scene editor's camera from a Quincy World log, with the items it was
+looking at (the Chimney is 5 degrees from the middle of the view). The
+answers were worked out from the same matrices.
+*/
+class Main
+    action Main
+        Frustum frustum = MakeFrustum(0, 0, 0, 0, 0, 1)
+        ShowPoint(frustum, "origin camera, 10 ahead", 0, 0, 10)
+        ShowPoint(frustum, "origin camera, 10 behind", 0, 0, -10)
+        ShowPoint(frustum, "origin camera, 100 to the side", 100, 0, 10)
+        ShowPoint(frustum, "origin camera, past the far plane", 0, 0, 2000)
+        ShowPoint(frustum, "origin camera, nearer than the near plane", 0, 0, 0.5)
+        check
+            output "origin camera, sphere of radius 5 around the camera = " + frustum:SphereInFrustum(0, 0, 0, 5)
+        detect e
+            output "origin camera, sphere unexpected error: " + e:GetErrorMessage()
+        end
+
+        Frustum editorFrustum = MakeFrustum(87.99586671239021, 117.37578092673522, -72.97536117037781,
+            -0.8291243914346275, -0.5205134749412539, 0.2040060438632628)
+        ShowPoint(editorFrustum, "editor camera, Chimney", -39, 29.23, -53)
+        ShowPoint(editorFrustum, "editor camera, Car", -9.07, 45.05, 71.42)
+        ShowPoint(editorFrustum, "editor camera, Barrels on platform", -33, 29.26, -67)
+        ShowPoint(editorFrustum, "editor camera, Striped Chimney 7", -131.65, 16.93, -52.35)
+        ShowPoint(editorFrustum, "editor camera, Sphere behind it", 37, 24.87, 94)
+    end
+
+    /*
+    A camera's frustum, as PerspectiveCamera:Update makes it, for a camera at
+    the given place looking the given way, with up along +y.
+    */
+    action MakeFrustum(number x, number y, number z, number directionX, number directionY, number directionZ) returns Frustum
+        CameraMatrix4 projection
+        projection:PerspectiveProjection(1, 1000, 67, 1600.0 / 1000.0)
+        Vector3 position
+        position:Set(x, y, z)
+        Vector3 target
+        target:Set(x + directionX, y + directionY, z + directionZ)
+        Vector3 up
+        up:Set(0, 1, 0)
+        CameraMatrix4 view
+        view:SetToLookAt(position, target, up)
+        Matrix4 inverse
+        inverse:Set(projection)
+        inverse:Multiply(view)
+        inverse:Inverse()
+        Frustum frustum
+        frustum:Update(inverse)
+        return frustum
+    end
+
+    action ShowPoint(Frustum frustum, text label, number x, number y, number z)
+        check
+            output label + " = " + frustum:PointInFrustum(x, y, z)
+        detect e
+            output label + " unexpected error: " + e:GetErrorMessage()
+        end
+    end
+end

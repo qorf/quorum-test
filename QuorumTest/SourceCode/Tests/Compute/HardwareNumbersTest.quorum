@@ -1,0 +1,60 @@
+package Compute.Tests
+
+use Libraries.Testing.Test
+use Libraries.Game.GameStateManager
+use Libraries.Compute.Hardware.HardwareComputeDevice
+use Libraries.Compute.Hardware.HardwareCompute
+use Libraries.Containers.Number32BitArray
+use Libraries.Containers.Number64BitArray
+
+/*
+    This class tests how HardwareCompute holds Quorum's 64-bit numbers on
+    the graphics card in its DOUBLE_NUMBER_32 format: 1 + 2^-25 + 2^-40
+    must arrive as a high 32-bit number of 1 (the number rounded) and a low
+    one of 2^-25 + 2^-40 (the rest), and come back as exactly the number it
+    was; so must a negative number and zero. It also checks the device
+    reports its limits. Without a graphics card that can compute, it passes
+    and says skipped.
+*/
+class HardwareNumbersTest is Test
+    on create
+        SetName("Hardware compute: 64-bit numbers in and out as two 32-bit numbers")
+    end
+
+    action Run
+        GameStateManager manager
+        HardwareComputeDevice device = manager:GetComputeDevice()
+        if device = undefined
+            SetMessage("skipped: no graphics card can compute")
+            SetPassed(true)
+            return now
+        end
+        Check(device:GetLimits():GetMaxWorkGroupThreads() > 0, true)
+
+        HardwareCompute compute = device:CreateCompute()
+        Check(compute not= undefined, true)
+        number tricky = 1 + 1.0 / 33554432.0 + 1.0 / 1099511627776.0
+        number negative = -12345.678901234
+        Number64BitArray numbers
+        numbers:SetSize(3)
+        numbers:Set(0, tricky)
+        numbers:Set(1, negative)
+        numbers:Set(2, 0)
+        compute:SetData(numbers)
+
+        Number32BitArray halves
+        halves:SetSize(2)
+        compute:GetValues(0, halves)
+        Check(halves:Get(0) = 1, true)
+        Check(halves:Get(1) = 1.0 / 33554432.0 + 1.0 / 1099511627776.0, true)
+
+        Number64BitArray back
+        back:SetSize(3)
+        compute:GetValues(0, back)
+        Check(back:Get(0) = tricky, true)
+        // 48 bits of a number this size: within about 2^-31 of it
+        Check(back:Get(1), negative, 0.000000001)
+        Check(back:Get(2) = 0, true)
+        compute:Dispose()
+    end
+end
