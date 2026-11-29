@@ -1,0 +1,328 @@
+package Science.Tests
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Tests.CompareMeans
+use Libraries.Compute.Statistics.Reporting.CompareMeansResult
+
+/*
+    A four-way mixed ANOVA, two between and two within: afex's obk.long
+    (O'Brien and Kaiser 1985: 16 subjects; treatment and gender between,
+    phase and hour within), from afex's aov_car help page. The data are
+    unbalanced (between-subjects cells of 2 to 4 subjects), so these are
+    Type II tests, what Quorum computes (aov_car with type = 2); the help
+    page's table is Type III. Hours are written h1 to h5 so the factor is
+    text. Generalized eta squared treats gender as manipulated, as Quorum
+    does (the help page marks it observed).
+
+    Mauchly's p: for hour (4 contrasts) and phase:hour (8), R's
+    mauchly.test uses 3 times the number of measurements in its w2 term,
+    where the other terms use the number of contrasts (see
+    SphericityCorrectionTest). The other form gives 0.007462920132 and
+    0.447690946617, against R's 0.00759677238327 and 0.449394153218, so
+    those two are checked against R within 2e-4 and 2e-3.
+    References: R 4.6.2, afex 1.5.1 and car 3.1.5 (see
+    MixedDesignReferenceTest).
+*/
+class MixedTwoByTwoReferenceTest is MixedDesignReferenceTest
+    // Mauchly's p for an effect with two contrasts, where R's and the
+    // other form of the correction term agree
+    constant number SPHERICITY_TOLERANCE = 0.000000001
+    // Mauchly's p for hour and phase:hour, where the two forms differ (see above)
+    constant number HOUR_TOLERANCE = 0.0002
+    constant number PHASE_HOUR_TOLERANCE = 0.002
+
+    on create
+        SetName("Mixed ANOVA (2 between, 2 within), against R")
+    end
+
+    action Run
+        // A stop with an error is reported with its message, so a failed run says what went wrong
+        check
+            DataFrame frame
+            frame:LoadFromCommaSeparatedValue(GetData())
+            CompareMeans compare
+            compare:AddSubjectIdentifier("id")
+            compare:AddBetweenSubjectsFactor("treatment")
+            compare:AddBetweenSubjectsFactor("gender")
+            compare:AddWithinSubjectsFactor("phase")
+            compare:AddWithinSubjectsFactor("hour")
+            compare:AddDependentVariable("value")
+            frame:Calculate(compare)
+            CompareMeansResult result = compare:GetResult()
+            Effect(result, "treatment", 2, 10, 4.63234705762, 0.037686812904, 0.311500372611)
+            Effect(result, "gender", 1, 10, 2.55580251963, 0.140973549462, 0.11096134539)
+            Effect(result, "treatment:gender", 2, 10, 2.85547267441, 0.104469234024, 0.218071465382)
+            Effect(result, "phase", 2, 20, 20.8650519031, 1.27447078301e-05, 0.263987391647)
+            Effect(result, "treatment:phase", 4, 20, 4.89972975021, 0.00642594032853, 0.144168065653)
+            Effect(result, "gender:phase", 2, 20, 0.207763998687, 0.814130064861, 0.00355877428649)
+            Effect(result, "treatment:gender:phase", 4, 20, 0.636602429722, 0.642369488905, 0.0214177614892)
+            Effect(result, "hour", 4, 40, 17.0066666667, 3.19110457718e-08, 0.185405916128)
+            Effect(result, "treatment:hour", 8, 40, 0.092895377129, 0.999257492234, 0.00248032565156)
+            Effect(result, "gender:hour", 4, 40, 0.409409801877, 0.800771864365, 0.00544939462398)
+            Effect(result, "treatment:gender:hour", 8, 40, 0.620437956204, 0.755484449904, 0.0163357241146)
+            Effect(result, "phase:hour", 8, 80, 1.15251299827, 0.338316562078, 0.0231828481785)
+            Effect(result, "treatment:phase:hour", 16, 80, 0.325589191514, 0.992814142631, 0.0132319164879)
+            Effect(result, "gender:phase:hour", 8, 80, 0.690049390703, 0.699123644025, 0.0140107072194)
+            Effect(result, "treatment:gender:phase:hour", 16, 80, 0.735935938469, 0.749561639456, 0.0294177882172)
+            Sphericity(result, "phase", 0.27282202608, SPHERICITY_TOLERANCE, 0.799534759051, 7.32309584772e-05, 0.92785940395, 2.3875432872e-05)
+            Sphericity(result, "treatment:phase", 0.27282202608, SPHERICITY_TOLERANCE, 0.799534759051, 0.0122295594897, 0.92785940395, 0.00808976544802)
+            Sphericity(result, "gender:phase", 0.27282202608, SPHERICITY_TOLERANCE, 0.799534759051, 0.766159269155, 0.92785940395, 0.798449536049)
+            Sphericity(result, "treatment:gender:phase", 0.27282202608, SPHERICITY_TOLERANCE, 0.799534759051, 0.611620891734, 0.92785940395, 0.631997531314)
+            Sphericity(result, "hour", 0.00759677238327, HOUR_TOLERANCE, 0.460281502257, 8.7410597525e-05, 0.559280181294, 2.01435703288e-05)
+            Sphericity(result, "treatment:hour", 0.00759677238327, HOUR_TOLERANCE, 0.460281502257, 0.978794116093, 0.559280181294, 0.988771597491)
+            Sphericity(result, "gender:hour", 0.00759677238327, HOUR_TOLERANCE, 0.460281502257, 0.653457111366, 0.559280181294, 0.691152115465)
+            Sphericity(result, "treatment:gender:hour", 0.00759677238327, HOUR_TOLERANCE, 0.460281502257, 0.641362461825, 0.559280181294, 0.669297614466)
+            Sphericity(result, "phase:hour", 0.449394153218, PHASE_HOUR_TOLERANCE, 0.449501257732, 0.345730523629, 0.733060776234, 0.344045977988)
+            Sphericity(result, "treatment:phase:hour", 0.449394153218, PHASE_HOUR_TOLERANCE, 0.449501257732, 0.940185174872, 0.733060776234, 0.980473114227)
+            Sphericity(result, "gender:phase:hour", 0.449394153218, PHASE_HOUR_TOLERANCE, 0.449501257732, 0.589025430327, 0.733060776234, 0.655238210765)
+            Sphericity(result, "treatment:gender:phase:hour", 0.449394153218, PHASE_HOUR_TOLERANCE, 0.449501257732, 0.646344903992, 0.733060776234, 0.708012161619)
+        detect e
+            That(false, "the test stopped with an error: " + e:GetErrorMessage())
+        end
+        Finish()
+    end
+
+    /* afex's obk.long without age: 16 subjects by 3 phases by 5 hours. */
+    action GetData returns text
+        return "id,treatment,gender,age,phase,hour,value
+1,control,M,-4.75,pre,h1,1
+1,control,M,-4.75,pre,h2,2
+1,control,M,-4.75,pre,h3,4
+1,control,M,-4.75,pre,h4,2
+1,control,M,-4.75,pre,h5,1
+1,control,M,-4.75,post,h1,3
+1,control,M,-4.75,post,h2,2
+1,control,M,-4.75,post,h3,5
+1,control,M,-4.75,post,h4,3
+1,control,M,-4.75,post,h5,2
+1,control,M,-4.75,fup,h1,2
+1,control,M,-4.75,fup,h2,3
+1,control,M,-4.75,fup,h3,2
+1,control,M,-4.75,fup,h4,4
+1,control,M,-4.75,fup,h5,4
+2,control,M,-2.75,pre,h1,4
+2,control,M,-2.75,pre,h2,4
+2,control,M,-2.75,pre,h3,5
+2,control,M,-2.75,pre,h4,3
+2,control,M,-2.75,pre,h5,4
+2,control,M,-2.75,post,h1,2
+2,control,M,-2.75,post,h2,2
+2,control,M,-2.75,post,h3,3
+2,control,M,-2.75,post,h4,5
+2,control,M,-2.75,post,h5,3
+2,control,M,-2.75,fup,h1,4
+2,control,M,-2.75,fup,h2,5
+2,control,M,-2.75,fup,h3,6
+2,control,M,-2.75,fup,h4,4
+2,control,M,-2.75,fup,h5,1
+3,control,M,1.25,pre,h1,5
+3,control,M,1.25,pre,h2,6
+3,control,M,1.25,pre,h3,5
+3,control,M,1.25,pre,h4,7
+3,control,M,1.25,pre,h5,7
+3,control,M,1.25,post,h1,4
+3,control,M,1.25,post,h2,5
+3,control,M,1.25,post,h3,7
+3,control,M,1.25,post,h4,5
+3,control,M,1.25,post,h5,4
+3,control,M,1.25,fup,h1,7
+3,control,M,1.25,fup,h2,6
+3,control,M,1.25,fup,h3,9
+3,control,M,1.25,fup,h4,7
+3,control,M,1.25,fup,h5,6
+4,control,F,7.25,pre,h1,5
+4,control,F,7.25,pre,h2,4
+4,control,F,7.25,pre,h3,7
+4,control,F,7.25,pre,h4,5
+4,control,F,7.25,pre,h5,4
+4,control,F,7.25,post,h1,2
+4,control,F,7.25,post,h2,2
+4,control,F,7.25,post,h3,3
+4,control,F,7.25,post,h4,5
+4,control,F,7.25,post,h5,3
+4,control,F,7.25,fup,h1,4
+4,control,F,7.25,fup,h2,4
+4,control,F,7.25,fup,h3,5
+4,control,F,7.25,fup,h4,3
+4,control,F,7.25,fup,h5,4
+5,control,F,-5.75,pre,h1,3
+5,control,F,-5.75,pre,h2,4
+5,control,F,-5.75,pre,h3,6
+5,control,F,-5.75,pre,h4,4
+5,control,F,-5.75,pre,h5,3
+5,control,F,-5.75,post,h1,6
+5,control,F,-5.75,post,h2,7
+5,control,F,-5.75,post,h3,8
+5,control,F,-5.75,post,h4,6
+5,control,F,-5.75,post,h5,3
+5,control,F,-5.75,fup,h1,4
+5,control,F,-5.75,fup,h2,3
+5,control,F,-5.75,fup,h3,6
+5,control,F,-5.75,fup,h4,4
+5,control,F,-5.75,fup,h5,3
+6,A,M,7.25,pre,h1,7
+6,A,M,7.25,pre,h2,8
+6,A,M,7.25,pre,h3,7
+6,A,M,7.25,pre,h4,9
+6,A,M,7.25,pre,h5,9
+6,A,M,7.25,post,h1,9
+6,A,M,7.25,post,h2,9
+6,A,M,7.25,post,h3,10
+6,A,M,7.25,post,h4,8
+6,A,M,7.25,post,h5,9
+6,A,M,7.25,fup,h1,9
+6,A,M,7.25,fup,h2,10
+6,A,M,7.25,fup,h3,11
+6,A,M,7.25,fup,h4,9
+6,A,M,7.25,fup,h5,6
+7,A,M,8.25,pre,h1,5
+7,A,M,8.25,pre,h2,5
+7,A,M,8.25,pre,h3,6
+7,A,M,8.25,pre,h4,4
+7,A,M,8.25,pre,h5,5
+7,A,M,8.25,post,h1,7
+7,A,M,8.25,post,h2,7
+7,A,M,8.25,post,h3,8
+7,A,M,8.25,post,h4,10
+7,A,M,8.25,post,h5,8
+7,A,M,8.25,fup,h1,8
+7,A,M,8.25,fup,h2,9
+7,A,M,8.25,fup,h3,11
+7,A,M,8.25,fup,h4,9
+7,A,M,8.25,fup,h5,8
+8,A,F,2.25,pre,h1,2
+8,A,F,2.25,pre,h2,3
+8,A,F,2.25,pre,h3,5
+8,A,F,2.25,pre,h4,3
+8,A,F,2.25,pre,h5,2
+8,A,F,2.25,post,h1,2
+8,A,F,2.25,post,h2,4
+8,A,F,2.25,post,h3,8
+8,A,F,2.25,post,h4,6
+8,A,F,2.25,post,h5,5
+8,A,F,2.25,fup,h1,6
+8,A,F,2.25,fup,h2,6
+8,A,F,2.25,fup,h3,7
+8,A,F,2.25,fup,h4,5
+8,A,F,2.25,fup,h5,6
+9,A,F,2.25,pre,h1,3
+9,A,F,2.25,pre,h2,3
+9,A,F,2.25,pre,h3,4
+9,A,F,2.25,pre,h4,6
+9,A,F,2.25,pre,h5,4
+9,A,F,2.25,post,h1,4
+9,A,F,2.25,post,h2,5
+9,A,F,2.25,post,h3,6
+9,A,F,2.25,post,h4,4
+9,A,F,2.25,post,h5,1
+9,A,F,2.25,fup,h1,5
+9,A,F,2.25,fup,h2,4
+9,A,F,2.25,fup,h3,7
+9,A,F,2.25,fup,h4,5
+9,A,F,2.25,fup,h5,4
+10,B,M,-7.75,pre,h1,4
+10,B,M,-7.75,pre,h2,4
+10,B,M,-7.75,pre,h3,5
+10,B,M,-7.75,pre,h4,3
+10,B,M,-7.75,pre,h5,4
+10,B,M,-7.75,post,h1,6
+10,B,M,-7.75,post,h2,7
+10,B,M,-7.75,post,h3,6
+10,B,M,-7.75,post,h4,8
+10,B,M,-7.75,post,h5,8
+10,B,M,-7.75,fup,h1,8
+10,B,M,-7.75,fup,h2,8
+10,B,M,-7.75,fup,h3,9
+10,B,M,-7.75,fup,h4,7
+10,B,M,-7.75,fup,h5,8
+11,B,M,-5.75,pre,h1,3
+11,B,M,-5.75,pre,h2,3
+11,B,M,-5.75,pre,h3,4
+11,B,M,-5.75,pre,h4,2
+11,B,M,-5.75,pre,h5,3
+11,B,M,-5.75,post,h1,5
+11,B,M,-5.75,post,h2,4
+11,B,M,-5.75,post,h3,7
+11,B,M,-5.75,post,h4,5
+11,B,M,-5.75,post,h5,4
+11,B,M,-5.75,fup,h1,5
+11,B,M,-5.75,fup,h2,6
+11,B,M,-5.75,fup,h3,8
+11,B,M,-5.75,fup,h4,6
+11,B,M,-5.75,fup,h5,5
+12,B,M,-5.75,pre,h1,6
+12,B,M,-5.75,pre,h2,7
+12,B,M,-5.75,pre,h3,8
+12,B,M,-5.75,pre,h4,6
+12,B,M,-5.75,pre,h5,3
+12,B,M,-5.75,post,h1,9
+12,B,M,-5.75,post,h2,10
+12,B,M,-5.75,post,h3,11
+12,B,M,-5.75,post,h4,9
+12,B,M,-5.75,post,h5,6
+12,B,M,-5.75,fup,h1,8
+12,B,M,-5.75,fup,h2,7
+12,B,M,-5.75,fup,h3,10
+12,B,M,-5.75,fup,h4,8
+12,B,M,-5.75,fup,h5,7
+13,B,F,3.25,pre,h1,5
+13,B,F,3.25,pre,h2,5
+13,B,F,3.25,pre,h3,6
+13,B,F,3.25,pre,h4,8
+13,B,F,3.25,pre,h5,6
+13,B,F,3.25,post,h1,4
+13,B,F,3.25,post,h2,6
+13,B,F,3.25,post,h3,6
+13,B,F,3.25,post,h4,8
+13,B,F,3.25,post,h5,6
+13,B,F,3.25,fup,h1,7
+13,B,F,3.25,fup,h2,7
+13,B,F,3.25,fup,h3,8
+13,B,F,3.25,fup,h4,10
+13,B,F,3.25,fup,h5,8
+14,B,F,-2.75,pre,h1,2
+14,B,F,-2.75,pre,h2,2
+14,B,F,-2.75,pre,h3,3
+14,B,F,-2.75,pre,h4,1
+14,B,F,-2.75,pre,h5,2
+14,B,F,-2.75,post,h1,5
+14,B,F,-2.75,post,h2,6
+14,B,F,-2.75,post,h3,7
+14,B,F,-2.75,post,h4,5
+14,B,F,-2.75,post,h5,2
+14,B,F,-2.75,fup,h1,6
+14,B,F,-2.75,fup,h2,7
+14,B,F,-2.75,fup,h3,8
+14,B,F,-2.75,fup,h4,6
+14,B,F,-2.75,fup,h5,3
+15,B,F,4.25,pre,h1,2
+15,B,F,4.25,pre,h2,2
+15,B,F,4.25,pre,h3,3
+15,B,F,4.25,pre,h4,4
+15,B,F,4.25,pre,h5,4
+15,B,F,4.25,post,h1,6
+15,B,F,4.25,post,h2,6
+15,B,F,4.25,post,h3,7
+15,B,F,4.25,post,h4,9
+15,B,F,4.25,post,h5,7
+15,B,F,4.25,fup,h1,7
+15,B,F,4.25,fup,h2,7
+15,B,F,4.25,fup,h3,8
+15,B,F,4.25,fup,h4,6
+15,B,F,4.25,fup,h5,7
+16,B,F,-0.75,pre,h1,4
+16,B,F,-0.75,pre,h2,5
+16,B,F,-0.75,pre,h3,7
+16,B,F,-0.75,pre,h4,5
+16,B,F,-0.75,pre,h5,4
+16,B,F,-0.75,post,h1,7
+16,B,F,-0.75,post,h2,7
+16,B,F,-0.75,post,h3,8
+16,B,F,-0.75,post,h4,6
+16,B,F,-0.75,post,h5,7
+16,B,F,-0.75,fup,h1,7
+16,B,F,-0.75,fup,h2,8
+16,B,F,-0.75,fup,h3,10
+16,B,F,-0.75,fup,h4,8
+16,B,F,-0.75,fup,h5,7"
+    end
+end

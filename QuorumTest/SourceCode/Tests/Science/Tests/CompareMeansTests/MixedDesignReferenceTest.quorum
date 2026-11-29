@@ -1,0 +1,102 @@
+package Science.Tests
+use Libraries.Containers.Array
+use Libraries.Containers.HashTable
+use Libraries.Compute.Statistics.Reporting.CompareMeansResult
+
+/*
+    What the mixed-design (between- and within-subjects factors) reference
+    tests share: checks of one row of the ANOVA table and of one row's
+    sphericity corrections, by source name ("group", "time", "group:time").
+    A missing source is a failure that lists the sources the result has.
+
+    The reference values are from R 4.6.2 with afex 1.5.1 and car 3.1.5:
+    ComputeShaders' Compute/References/RepeatedMeasures/quorum_test_values.R,
+    with the data and the published tables in the same folder (README.md).
+    The datarium and pingouin designs are balanced, so afex's Type III tests
+    equal the Type II tests Quorum computes; obk.long is unbalanced, so its
+    values are Type II (aov_car with type = 2). Generalized eta squared
+    treats every factor as manipulated, as Quorum does.
+*/
+class MixedDesignReferenceTest is ReferenceValueTest
+    // F, generalized eta squared and the epsilons to one part in a million
+    constant number VALUE_FRACTION = 0.000001
+
+    /*
+        Checks one row of the ANOVA table: its degrees of freedom, F, p and
+        generalized eta squared.
+
+        Attribute: Parameter result The test's result.
+        Attribute: Parameter source The row, such as "group:time".
+        Attribute: Parameter dfn The effect's degrees of freedom.
+        Attribute: Parameter dfd The error degrees of freedom.
+        Attribute: Parameter f The F statistic.
+        Attribute: Parameter p The p-value.
+        Attribute: Parameter ges The generalized eta squared.
+    */
+    action Effect(CompareMeansResult result, text source, number dfn, number dfd, number f, number p, number ges)
+        if HasSource(result, source)
+            HashTable<text, number> info = result:GetInformation():GetValue(source)
+            Relative(info:GetValue("df"), dfn, VALUE_FRACTION, source + " df")
+            Relative(info:GetValue("error df"), dfd, VALUE_FRACTION, source + " error df")
+            Relative(info:GetValue("F"), f, VALUE_FRACTION, source + " F")
+            Probability(info:GetValue("p"), p, source + " p")
+            Relative(info:GetValue("generalized-eta-squared"), ges, VALUE_FRACTION, source + " generalized eta squared")
+        end
+    end
+
+    /*
+        Checks one within-subjects row's sphericity information: Mauchly's
+        p, the Greenhouse-Geisser and Huynh-Feldt epsilons and the corrected
+        p-values. Every Huynh-Feldt epsilon checked here is below 1.
+
+        Attribute: Parameter result The test's result.
+        Attribute: Parameter source The row, such as "time".
+        Attribute: Parameter sphericityP Mauchly's p.
+        Attribute: Parameter sphericityTolerance How far Mauchly's p may be from R's.
+        Attribute: Parameter gg The Greenhouse-Geisser epsilon.
+        Attribute: Parameter ggP The Greenhouse-Geisser corrected p.
+        Attribute: Parameter hf The Huynh-Feldt epsilon.
+        Attribute: Parameter hfP The Huynh-Feldt corrected p.
+    */
+    action Sphericity(CompareMeansResult result, text source, number sphericityP, number sphericityTolerance, number gg, number ggP, number hf, number hfP)
+        if HasSource(result, source)
+            HashTable<text, number> info = result:GetInformation():GetValue(source)
+            if not info:HasKey("sphericity p")
+                That(false, source + " has no sphericity information")
+            else
+                Near(info:GetValue("sphericity p"), sphericityP, sphericityTolerance, source + " Mauchly's p")
+                Relative(info:GetValue("gg"), gg, VALUE_FRACTION, source + " Greenhouse-Geisser epsilon")
+                Probability(info:GetValue("gg p"), ggP, source + " Greenhouse-Geisser corrected p")
+                Relative(info:GetValue("hf"), hf, VALUE_FRACTION, source + " Huynh-Feldt epsilon")
+                Probability(info:GetValue("hf p"), hfP, source + " Huynh-Feldt corrected p")
+            end
+        end
+    end
+
+    /*
+        Checks that the result has a source, adding a failure that lists
+        the sources it has if it doesn't.
+
+        Attribute: Parameter result The test's result.
+        Attribute: Parameter source The source.
+        Attribute: Returns whether the result has it.
+    */
+    action HasSource(CompareMeansResult result, text source) returns boolean
+        if result:GetInformation():HasKey(source)
+            return true
+        end
+        Array<text> sources = result:GetSources()
+        text names = ""
+        integer i = 0
+        repeat while i < sources:GetSize()
+            if names = ""
+                names = sources:Get(i)
+            else
+                names = names + ", " + sources:Get(i)
+            end
+            i = i + 1
+        end
+        That(false, source + " is missing; the sources are " + names)
+        return false
+    end
+end

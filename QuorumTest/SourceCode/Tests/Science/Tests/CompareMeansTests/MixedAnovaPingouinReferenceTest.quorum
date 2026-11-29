@@ -1,0 +1,236 @@
+package Science.Tests
+use Libraries.Containers.HashTable
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Tests.CompareMeans
+use Libraries.Compute.Statistics.Reporting.CompareMeansResult
+
+/*
+    A two-way mixed ANOVA on pingouin's mixed_anova data (60 subjects;
+    Group between, Time within with three levels), from pingouin's
+    mixed_anova page, whose table this matches. The Huynh-Feldt estimate
+    here is above 1 (car prints 1.03366446352), so Quorum sets it to 1, as
+    Huynh and Feldt (1976, p. 75) do; its corrected p is checked in
+    HuynhFeldtCapTest. References: R 4.6.2, afex 1.5.1 and car 3.1.5 (see
+    MixedDesignReferenceTest).
+*/
+class MixedAnovaPingouinReferenceTest is MixedDesignReferenceTest
+    // Mauchly's p for an effect with two contrasts, where R's and the
+    // other form of the correction term agree
+    constant number SPHERICITY_TOLERANCE = 0.000000001
+    constant number FRACTION = 0.000001
+
+    on create
+        SetName("Mixed ANOVA on pingouin's mixed_anova data, against R")
+    end
+
+    action Run
+        DataFrame frame
+        frame:LoadFromCommaSeparatedValue(GetData())
+        CompareMeans compare
+        compare:AddSubjectIdentifier("Subject")
+        compare:AddBetweenSubjectsFactor("Group")
+        compare:AddWithinSubjectsFactor("Time")
+        compare:AddDependentVariable("Scores")
+        frame:Calculate(compare)
+        CompareMeansResult result = compare:GetResult()
+        Effect(result, "Group", 1, 58, 5.05170878609, 0.0284197760075, 0.0306727324673)
+        Effect(result, "Time", 2, 116, 4.02739419113, 0.0203694126128, 0.0423388684958)
+        Effect(result, "Group:Time", 2, 116, 2.72799558685, 0.069544807436, 0.0290758366179)
+        if HasSource(result, "Time")
+            HashTable<text, number> info = result:GetInformation():GetValue("Time")
+            That(info:HasKey("sphericity p"), "Time has no sphericity information")
+            if info:HasKey("sphericity p")
+                Near(info:GetValue("sphericity p"), 0.947693844218, SPHERICITY_TOLERANCE, "Time Mauchly's p")
+                Relative(info:GetValue("gg"), 0.998120270774, FRACTION, "Time Greenhouse-Geisser epsilon")
+                Probability(info:GetValue("gg p"), 0.0204376569648, "Time Greenhouse-Geisser corrected p")
+                Relative(info:GetValue("hf"), 1.0, FRACTION, "Time Huynh-Feldt epsilon, capped at 1")
+            end
+        end
+        Finish()
+    end
+
+    /* pingouin's mixed_anova: 60 subjects by 3 times. */
+    action GetData returns text
+        return "Subject,Group,Time,Scores
+0,Control,August,5.971435163732493
+1,Control,August,4.309024305293535
+2,Control,August,6.932706968426097
+3,Control,August,5.187348103908287
+4,Control,August,4.779411266634988
+5,Control,August,6.387162940307738
+6,Control,August,6.359588413717416
+7,Control,August,4.863476495582651
+8,Control,August,5.515696372114429
+9,Control,August,3.2573150458145945
+10,Control,August,6.650035724719818
+11,Control,August,6.4919460223426775
+12,Control,August,6.45332412811243
+13,Control,August,3.4787451798050295
+14,Control,August,5.165922634191903
+15,Control,August,5.502118364683486
+16,Control,August,5.905453411570191
+17,Control,August,5.789091940980035
+18,Control,August,6.821158192129386
+19,Control,August,3.95309444677076
+20,Control,August,5.297353675370818
+21,Control,August,4.844030655861066
+22,Control,August,5.693421376470358
+23,Control,August,6.053438910956742
+24,Control,August,6.818151554180137
+25,Control,August,5.0306947152941
+26,Control,August,6.175554085122381
+27,Control,August,3.6829727734098032
+28,Control,August,5.316891459821001
+29,Control,August,6.558969187571151
+0,Control,January,5.102159771800008
+1,Control,January,5.837437653613972
+2,Control,January,6.547578572892721
+3,Control,January,6.545938255627665
+4,Control,January,6.363717291684838
+5,Control,January,5.3779084251523255
+6,Control,January,5.624712953768216
+7,Control,January,5.177205194391704
+8,Control,January,6.3416747129961415
+9,Control,January,7.890960515463033
+10,Control,January,5.576199587837237
+11,Control,January,4.9335540695350435
+12,Control,January,5.536141936684072
+13,Control,January,3.4250223993099707
+14,Control,January,5.747792199748547
+15,Control,January,4.602843215560301
+16,Control,January,5.363205166738653
+17,Control,January,5.518289191349219
+18,Control,January,6.255413982398135
+19,Control,January,5.715268580969443
+20,Control,January,6.341008794931391
+21,Control,January,4.054189922955693
+22,Control,January,4.098026718499156
+23,Control,January,5.3990818000510865
+24,Control,January,4.951757550813145
+25,Control,January,5.355380491630616
+26,Control,January,5.854020332199238
+27,Control,January,5.46448697472186
+28,Control,January,6.065738306062595
+29,Control,January,7.045658804625558
+0,Control,June,4.525763666232685
+1,Control,June,5.429655122895897
+2,Control,June,5.807968855216034
+3,Control,June,5.2915012368941206
+4,Control,June,6.533800732555499
+5,Control,June,3.0995463661877043
+6,Control,June,7.5306036208388
+7,Control,June,4.357368710977236
+8,Control,June,5.711883386777701
+9,Control,June,6.204720624317109
+10,Control,June,4.714564788236803
+11,Control,June,5.962059737162049
+12,Control,June,6.204228225462174
+13,Control,June,6.023507967893809
+14,Control,June,4.573745686469774
+15,Control,June,7.5078429507780005
+16,Control,June,5.726962541870895
+17,Control,June,4.347340890749048
+18,Control,June,6.1319794458091295
+19,Control,June,5.539512686693366
+20,Control,June,5.964392325050896
+21,Control,June,1.9364833393752647
+22,Control,June,6.821105615470206
+23,Control,June,5.652630552204535
+24,Control,June,5.6645295429323985
+25,Control,June,5.069904309123513
+26,Control,June,6.267368735752411
+27,Control,June,6.484919841909897
+28,Control,June,5.770835848826804
+29,Control,June,6.8919861934464075
+30,Meditation,August,5.579842313008629
+31,Meditation,August,5.100035419303477
+32,Meditation,August,4.472149441318094
+33,Meditation,August,4.915281788739212
+34,Meditation,August,6.316593926547842
+35,Meditation,August,5.418052948173335
+36,Meditation,August,5.1552339857453555
+37,Meditation,August,6.028288145297394
+38,Meditation,August,4.431011216519868
+39,Meditation,August,4.9881186908731845
+40,Meditation,August,5.7912053597430635
+41,Meditation,August,6.066533696353573
+42,Meditation,August,6.003591759111203
+43,Meditation,August,5.7852956847818575
+44,Meditation,August,5.98428811274975
+45,Meditation,August,6.863481512426146
+46,Meditation,August,4.718894716374608
+47,Meditation,August,5.031982333662515
+48,Meditation,August,6.724574355126174
+49,Meditation,August,4.218891724855958
+50,Meditation,August,6.375475504274324
+51,Meditation,August,3.789284675970471
+52,Meditation,August,5.049234896863726
+53,Meditation,August,6.249163805919065
+54,Meditation,August,5.296067133898749
+55,Meditation,August,5.317824588334266
+56,Meditation,August,6.180656004381456
+57,Meditation,August,3.681501009608386
+58,Meditation,August,5.547071635325711
+59,Meditation,August,5.894844209327204
+30,Meditation,January,5.551567945619153
+31,Meditation,January,5.182293352002983
+32,Meditation,January,5.117116003550666
+33,Meditation,January,6.236257604340917
+34,Meditation,January,4.096987225886762
+35,Meditation,January,6.193710599138665
+36,Meditation,January,5.3206759964245025
+37,Meditation,January,5.500983707033919
+38,Meditation,January,6.494103287678764
+39,Meditation,January,6.4786296737098565
+40,Meditation,January,6.039555995003897
+41,Meditation,January,5.95122662929445
+42,Meditation,January,6.616127233360041
+43,Meditation,January,7.6935344675962005
+44,Meditation,January,6.4396327631937025
+45,Meditation,January,4.837971168094809
+46,Meditation,January,3.71473435787989
+47,Meditation,January,7.730246767465576
+48,Meditation,January,4.064651125529608
+49,Meditation,January,7.010383704904514
+50,Meditation,January,6.597435419427874
+51,Meditation,January,5.420189215952621
+52,Meditation,January,6.5025622240016006
+53,Meditation,January,4.9496537283448845
+54,Meditation,January,6.976812450104928
+55,Meditation,January,5.275663897367544
+56,Meditation,January,6.500907730915604
+57,Meditation,January,6.784188070722415
+58,Meditation,January,5.678271591333179
+59,Meditation,January,8.165768628840038
+30,Meditation,June,6.896142926247595
+31,Meditation,June,7.196594866664952
+32,Meditation,June,5.925979109874315
+33,Meditation,June,6.343304283509071
+34,Meditation,June,7.7577972581070584
+35,Meditation,June,5.5951662758332965
+36,Meditation,June,4.27637975090707
+37,Meditation,June,6.066497559566753
+38,Meditation,June,5.513280647514622
+39,Meditation,June,6.734197930899009
+40,Meditation,June,6.936783824902751
+41,Meditation,June,5.656169632063799
+42,Meditation,June,6.0797961177591215
+43,Meditation,June,5.483801138733459
+44,Meditation,June,5.5403317000182595
+45,Meditation,June,6.6259854867337555
+46,Meditation,June,7.028775826538295
+47,Meditation,June,6.586494348773075
+48,Meditation,June,7.352478345109122
+49,Meditation,June,7.388137582593309
+50,Meditation,June,6.327391686037325
+51,Meditation,June,5.849397076436581
+52,Meditation,June,5.461847385906896
+53,Meditation,June,5.160928437405207
+54,Meditation,June,6.539683274031295
+55,Meditation,June,6.176981018117524
+56,Meditation,June,8.523691888593554
+57,Meditation,June,6.522273434258829
+58,Meditation,June,4.990568260077231
+59,Meditation,June,7.822985952772243"
+    end
+end

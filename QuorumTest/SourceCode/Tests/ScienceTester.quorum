@@ -108,6 +108,14 @@ use Science.Tests.RegressionStandardErrorsTest
 use Science.Tests.WelchAnovaReferenceTest
 use Science.Tests.SphericityCorrectionTest
 use Science.Tests.ReducibilityReferenceTest
+use Science.Tests.MixedAnovaReferenceTest
+use Science.Tests.MixedAnovaWideReferenceTest
+use Science.Tests.MixedTwoBetweenReferenceTest
+use Science.Tests.MixedTwoWithinReferenceTest
+use Science.Tests.MixedTwoByTwoReferenceTest
+use Science.Tests.MixedAnovaPingouinReferenceTest
+use Science.Tests.HuynhFeldtCapTest
+use Science.Tests.EigenDecompositionReferenceTest
 class ScienceTester
     Tester tester = undefined
 
@@ -483,6 +491,25 @@ class ScienceTester
         tester:Run(reference16)
         ReducibilityReferenceTest reference17
         tester:Run(reference17)
+        // Mixed designs (between- and within-subjects factors), against R
+        // (plans: Plans/DataScience/RepeatedMeasuresEvaluation.md)
+        MixedAnovaReferenceTest reference19
+        tester:Run(reference19)
+        MixedAnovaWideReferenceTest reference20
+        tester:Run(reference20)
+        MixedTwoBetweenReferenceTest reference21
+        tester:Run(reference21)
+        MixedTwoWithinReferenceTest reference22
+        tester:Run(reference22)
+        MixedTwoByTwoReferenceTest reference23
+        tester:Run(reference23)
+        MixedAnovaPingouinReferenceTest reference24
+        tester:Run(reference24)
+        HuynhFeldtCapTest reference25
+        tester:Run(reference25)
+        // EigenDecomposition and its decompositions, against NumPy and R
+        EigenDecompositionReferenceTest reference26
+        tester:Run(reference26)
     end
 
     action GetTester returns Tester

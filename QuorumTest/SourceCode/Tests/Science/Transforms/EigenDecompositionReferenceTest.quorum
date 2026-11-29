@@ -1,0 +1,400 @@
+package Science.Tests
+use Libraries.Containers.Array
+use Libraries.Compute.Matrix
+use Libraries.Compute.Math
+use Libraries.Compute.Vector
+use Libraries.Compute.MatrixTransform.EigenDecomposition
+use Libraries.Compute.MatrixTransform.HessenbergDecomposition
+use Libraries.Compute.MatrixTransform.SchurDecomposition
+use Libraries.Compute.MatrixTransform.TridiagonalDecomposition
+
+/*
+    EigenDecomposition and the decompositions it uses (Tridiagonal for
+    symmetric matrices; Hessenberg and Schur otherwise), against NumPy
+    (LAPACK) and R's eigen and det, which agree: ComputeShaders'
+    Compute/References/Eigen (eigen_values.py, eigen_values.R).
+
+    Each matrix is checked for its eigenvalues (sorted, real parts, since
+    EigenDecomposition has no action for the imaginary parts), its
+    determinant (Matrix:GetDeterminant, the product of the eigenvalues), and,
+    where every eigenvalue is real, that each eigenvector v satisfies
+    A v = lambda v. The decompositions are checked by putting the matrix
+    back together (Q H Q' and Q T Q' give A) and by Q being orthogonal.
+
+    Known problems these expose (2026-11-28; plans:
+    Plans/DataScience/RepeatedMeasuresEvaluation.md is where they were found,
+    in ComputeShaders' flat Matrix test):
+        - the symmetric QL loop's convergence test (Apache Commons Math
+          3.6.1's, |e| + delta = delta) is never met when many equal
+          eigenvalues sit beside much larger ones: X'X + I for a 100 by 50
+          X of rank 19 stops with "Exceeds max iterations";
+        - PrecisionEqualsBits compares x with itself, so every eigenvalue of
+          a non-symmetric matrix is read as real: a complex pair's real
+          parts come out as the Schur form's diagonal ([[2, -5], [1, 0]]
+          gives 2 and 0, not 1 and 1);
+        - GetDeterminant multiplies only the real parts, so a complex pair
+          a +- bi gives a^2, not a^2 + b^2;
+        - SchurDecomposition's accumulation step reads the triangular
+          matrix where it should read the orthogonal one, so Q T Q' need
+          not give A back;
+        - TridiagonalDecomposition rounded to 12 decimal places, which
+          loses digits for a matrix of small numbers (S6).
+*/
+class EigenDecompositionReferenceTest is ReferenceValueTest
+    // eigenvalues and determinants, as a fraction of the largest eigenvalue's size
+    constant number FRACTION = 0.0000000001
+    // A v - lambda v, as a fraction of the size of A times v's
+    constant number RESIDUAL = 0.0000000001
+    // putting a decomposition back together, and Q'Q against the identity
+    constant number REBUILD = 0.000000001
+    // declared here: a child class can't use its parent's fields
+    Math math
+
+    on create
+        SetName("EigenDecomposition and its decompositions, against NumPy and R")
+    end
+
+    action Run
+        // symmetric matrices: the Tridiagonal decomposition and the QL loop
+        Eigen("S1 symmetric 4 by 4", "4,1,2,0.5;1,3,0,1;2,0,5,1.5;0.5,1,1.5,2",
+            "0.7779137358746204,2.523055330779217,3.5063645557307406,7.192666377615421", 49.5, true)
+        Eigen("S2 symmetric, eigenvalues 5, 2, 2", "3,1,1;1,3,1;1,1,3", "2,2,5", 20, true)
+        Eigen("S4 diagonal", "3,0,0;0,-1,0;0,0,2", "-1,2,3", -6, true)
+        Eigen("S5 one by one", "7", "7", 7, true)
+        // S1 times 1e-9: the eigenvalues times 1e-9, to the same fraction
+        Eigen("S6 S1 times 1e-9", "4e-9,1e-9,2e-9,0.5e-9;1e-9,3e-9,0,1e-9;2e-9,0,5e-9,1.5e-9;0.5e-9,1e-9,1.5e-9,2e-9",
+            "0.7779137358746204e-9,2.523055330779217e-9,3.5063645557307406e-9,7.192666377615421e-9", 49.5e-36, true)
+        EigenMatricesRebuild("S1 symmetric 4 by 4", "4,1,2,0.5;1,3,0,1;2,0,5,1.5;0.5,1,1.5,2")
+        Clustered()
+
+        // non-symmetric matrices: Hessenberg, Schur and back-substitution
+        Eigen("N1 P diag(1, 3, 4) P^-1", "2,1,-1;-0.5,3.5,0.5;-1.5,1.5,2.5", "1,3,4", 12, true)
+        Eigen("N6 P diag(1, ..., 5) P^-1", "1.5,0.5,-0.5,0.5,-0.5;-0.5,2.5,0.5,-0.5,0.5;0.5,-0.5,3.5,0.5,-0.5;-0.5,0.5,-0.5,4.5,0.5;-2,2,-2,2,3",
+            "1,2,3,4,5", 120, true)
+        Eigen("N5 defective, eigenvalues 2, 2", "2,1;0,2", "2,2", 4, false)
+        // complex pairs: only the real parts can be checked
+        Eigen("N2 complex pair 1 +- 2i", "2,-5;1,0", "1,1", 5, false)
+        Eigen("N4 pair +- i and 2", "0,-1,0;1,0,0;0,0,2", "0,0,2", 2, false)
+        Eigen("N3 4 by 4 with a complex pair", MakeRows(4, 4), "-2.6161247370221594,-0.29656224157615585,-0.29656224157615585,7.983072215277179",
+            -98.02754751437539, false)
+        // the imaginary parts, sorted (GetImaginaryEigenvalues)
+        Imaginary("N2 complex pair 1 +- 2i", "2,-5;1,0", "-2,2")
+        Imaginary("N4 pair +- i and 2", "0,-1,0;1,0,0;0,0,2", "-1,0,1")
+        Imaginary("N3 4 by 4 with a complex pair", MakeRows(4, 4), "-2.1461121487189425,0,0,2.1461121487189425")
+        Imaginary("N1 P diag(1, 3, 4) P^-1", "2,1,-1;-0.5,3.5,0.5;-1.5,1.5,2.5", "0,0,0")
+        Imaginary("S1 symmetric 4 by 4", "4,1,2,0.5;1,3,0,1;2,0,5,1.5;0.5,1,1.5,2", "0,0,0,0")
+
+        // the decompositions by themselves
+        Hessenberg("N6", "1.5,0.5,-0.5,0.5,-0.5;-0.5,2.5,0.5,-0.5,0.5;0.5,-0.5,3.5,0.5,-0.5;-0.5,0.5,-0.5,4.5,0.5;-2,2,-2,2,3")
+        Hessenberg("N3", MakeRows(4, 4))
+        Schur("N6", "1.5,0.5,-0.5,0.5,-0.5;-0.5,2.5,0.5,-0.5,0.5;0.5,-0.5,3.5,0.5,-0.5;-0.5,0.5,-0.5,4.5,0.5;-2,2,-2,2,3")
+        Schur("N3", MakeRows(4, 4))
+        Tridiagonal("S1", "4,1,2,0.5;1,3,0,1;2,0,5,1.5;0.5,1,1.5,2")
+        Finish()
+    end
+
+    /*
+        Checks a matrix's eigenvalues (sorted), its determinant and, when
+        every eigenvalue is real, A v = lambda v for each eigenvector.
+    */
+    action Eigen(text name, text rows, text expected, number determinant, boolean checkVectors)
+        Matrix matrix = Parse(rows)
+        Array<number> reference = ParseList(expected)
+        number scale = Largest(reference)
+        check
+            EigenDecomposition decomposition
+            decomposition:Calculate(matrix)
+            Vector values = decomposition:GetEigenvalues()
+            Array<number> sorted
+            integer i = 0
+            repeat while i < values:GetSize()
+                sorted:Add(values:Get(i))
+                i = i + 1
+            end
+            sorted:Sort()
+            That(sorted:GetSize() = reference:GetSize(), name + ": " + sorted:GetSize() + " eigenvalues, not " + reference:GetSize())
+            i = 0
+            repeat while i < sorted:GetSize() and i < reference:GetSize()
+                Near(sorted:Get(i), reference:Get(i), FRACTION * scale, name + " eigenvalue " + (i + 1) + " (real part)")
+                i = i + 1
+            end
+            if checkVectors
+                Array<Vector> vectors = decomposition:GetEigenvectors()
+                i = 0
+                repeat while i < values:GetSize()
+                    That(Residual(matrix, values:Get(i), vectors:Get(i)) <= RESIDUAL, name + ": A v = lambda v for eigenvalue " + values:Get(i) + " (relative residual " + Residual(matrix, values:Get(i), vectors:Get(i)) + ")")
+                    i = i + 1
+                end
+            end
+        detect problem
+            That(false, name + ": EigenDecomposition stopped: " + problem:GetErrorMessage())
+        end
+        check
+            Near(matrix:GetDeterminant(), determinant, FRACTION * (scale * scale * scale * scale + math:AbsoluteValue(determinant)), name + " determinant")
+        detect problem
+            That(false, name + ": GetDeterminant stopped: " + problem:GetErrorMessage())
+        end
+    end
+
+    /* Checks a matrix's eigenvalues' imaginary parts, sorted. */
+    action Imaginary(text name, text rows, text expected)
+        Matrix matrix = Parse(rows)
+        Array<number> reference = ParseList(expected)
+        check
+            EigenDecomposition decomposition
+            decomposition:Calculate(matrix)
+            Vector values = decomposition:GetImaginaryEigenvalues()
+            Array<number> sorted
+            integer i = 0
+            repeat while i < values:GetSize()
+                sorted:Add(values:Get(i))
+                i = i + 1
+            end
+            sorted:Sort()
+            That(sorted:GetSize() = reference:GetSize(), name + ": " + sorted:GetSize() + " imaginary parts, not " + reference:GetSize())
+            i = 0
+            repeat while i < sorted:GetSize() and i < reference:GetSize()
+                Near(sorted:Get(i), reference:Get(i), FRACTION * Largest(reference), name + " eigenvalue " + (i + 1) + " (imaginary part)")
+                i = i + 1
+            end
+        detect problem
+            That(false, name + ": EigenDecomposition stopped: " + problem:GetErrorMessage())
+        end
+    end
+
+    /* A V = V D with the eigenvector and eigenvalue matrices. */
+    action EigenMatricesRebuild(text name, text rows)
+        Matrix matrix = Parse(rows)
+        check
+            EigenDecomposition decomposition
+            decomposition:Calculate(matrix)
+            Matrix vectors = decomposition:GetEigenvectorMatrix()
+            Matrix diagonal = decomposition:GetEigenvalueMatrix()
+            That(Difference(matrix:Multiply(vectors), vectors:Multiply(diagonal)) <= REBUILD * Size(matrix), name + ": A V = V D")
+            That(Difference(vectors:Transpose():Multiply(vectors), matrix:Identity()) <= REBUILD, name + ": the eigenvectors are orthonormal")
+        detect problem
+            That(false, name + ": stopped: " + problem:GetErrorMessage())
+        end
+    end
+
+    /*
+        X'X + I for X = MakeRows(100, 50): rank 19, so 31 eigenvalues equal 1
+        beside a largest of about 20,010.
+    */
+    action Clustered
+        Matrix x = Parse(MakeRows(100, 50))
+        Matrix matrix = x:Transpose():Multiply(x)
+        matrix = matrix:AddElements(matrix:Identity())
+        text name = "S3 X'X + I (31 eigenvalues of 1, largest 20,010)"
+        check
+            EigenDecomposition decomposition
+            decomposition:Calculate(matrix)
+            Vector values = decomposition:GetEigenvalues()
+            Array<number> sorted
+            integer i = 0
+            integer ones = 0
+            repeat while i < values:GetSize()
+                sorted:Add(values:Get(i))
+                if math:AbsoluteValue(values:Get(i) - 1) < 0.000001
+                    ones = ones + 1
+                end
+                i = i + 1
+            end
+            sorted:Sort()
+            Relative(sorted:Get(49), 20010.09052877241, FRACTION, name + " largest eigenvalue")
+            Relative(sorted:Get(48), 2371.499459816042, FRACTION, name + " second eigenvalue")
+            Near(sorted:Get(0), 1, 0.000001, name + " smallest eigenvalue")
+            That(ones = 31, name + ": 31 eigenvalues of 1, not " + ones)
+            Array<Vector> vectors = decomposition:GetEigenvectors()
+            That(Residual(matrix, values:Get(0), vectors:Get(0)) <= RESIDUAL, name + ": A v = lambda v for the largest eigenvalue")
+        detect problem
+            That(false, name + ": EigenDecomposition stopped: " + problem:GetErrorMessage())
+        end
+    end
+
+    /* Q H Q' gives A back, Q is orthogonal, and H is zero below its subdiagonal. */
+    action Hessenberg(text name, text rows)
+        Matrix matrix = Parse(rows)
+        check
+            HessenbergDecomposition decomposition
+            decomposition:Calculate(matrix)
+            Matrix q = decomposition:GetOrthogonalMatrix()
+            Matrix h = decomposition:GetHessenbergMatrix()
+            That(Difference(q:Multiply(h):Multiply(q:Transpose()), matrix) <= REBUILD * Size(matrix), name + ": Hessenberg Q H Q' gives A")
+            That(Difference(q:Transpose():Multiply(q), matrix:Identity()) <= REBUILD, name + ": Hessenberg Q is orthogonal")
+            That(BelowSubdiagonal(h, 2) = 0, name + ": H is zero below its subdiagonal")
+        detect problem
+            That(false, name + ": HessenbergDecomposition stopped: " + problem:GetErrorMessage())
+        end
+    end
+
+    /* Q T Q' gives A back, Q is orthogonal, and T is quasi-triangular. */
+    action Schur(text name, text rows)
+        Matrix matrix = Parse(rows)
+        check
+            SchurDecomposition decomposition
+            decomposition:Calculate(matrix)
+            Matrix q = decomposition:GetOrthogonalMatrix()
+            Matrix t = decomposition:GetTriangularMatrix()
+            That(Difference(q:Multiply(t):Multiply(q:Transpose()), matrix) <= REBUILD * Size(matrix), name + ": Schur Q T Q' gives A")
+            That(Difference(q:Transpose():Multiply(q), matrix:Identity()) <= REBUILD, name + ": Schur Q is orthogonal")
+            That(BelowSubdiagonal(t, 2) <= REBUILD * Size(matrix), name + ": T is zero below its subdiagonal")
+        detect problem
+            That(false, name + ": SchurDecomposition stopped: " + problem:GetErrorMessage())
+        end
+    end
+
+    /* Q T Q' gives A back, Q is orthogonal, and T is tridiagonal. */
+    action Tridiagonal(text name, text rows)
+        Matrix matrix = Parse(rows)
+        check
+            TridiagonalDecomposition decomposition
+            decomposition:Calculate(matrix)
+            Matrix q = decomposition:GetOrthogonalMatrix()
+            Matrix t = decomposition:GetTridiagonalMatrix()
+            That(Difference(q:Multiply(t):Multiply(q:Transpose()), matrix) <= REBUILD * Size(matrix), name + ": Tridiagonal Q T Q' gives A")
+            That(Difference(q:Transpose():Multiply(q), matrix:Identity()) <= REBUILD, name + ": Tridiagonal Q is orthogonal")
+            That(BelowSubdiagonal(t, 2) <= REBUILD * Size(matrix) and BelowSubdiagonal(t:Transpose(), 2) <= REBUILD * Size(matrix), name + ": T is tridiagonal")
+        detect problem
+            That(false, name + ": TridiagonalDecomposition stopped: " + problem:GetErrorMessage())
+        end
+    end
+
+    /* |A v - lambda v| / (|A| |v|), with |A| the largest absolute entry times the size. */
+    action Residual(Matrix matrix, number lambda, Vector vector) returns number
+        number worst = 0
+        number length = 0
+        integer row = 0
+        repeat while row < matrix:GetRows()
+            number sum = 0
+            integer column = 0
+            repeat while column < matrix:GetColumns()
+                sum = sum + matrix:Get(row, column) * vector:Get(column)
+                column = column + 1
+            end
+            worst = math:MaximumOf(worst, math:AbsoluteValue(sum - lambda * vector:Get(row)))
+            length = math:MaximumOf(length, math:AbsoluteValue(vector:Get(row)))
+            row = row + 1
+        end
+        if length = 0
+            return 1
+        end
+        return worst / (Size(matrix) * length)
+    end
+
+    /* The largest absolute difference between two matrices of the same size. */
+    action Difference(Matrix first, Matrix second) returns number
+        number worst = 0
+        integer row = 0
+        repeat while row < first:GetRows()
+            integer column = 0
+            repeat while column < first:GetColumns()
+                worst = math:MaximumOf(worst, math:AbsoluteValue(first:Get(row, column) - second:Get(row, column)))
+                column = column + 1
+            end
+            row = row + 1
+        end
+        return worst
+    end
+
+    /* The largest absolute entry at least distance below the diagonal. */
+    action BelowSubdiagonal(Matrix matrix, integer distance) returns number
+        number worst = 0
+        integer row = 0
+        repeat while row < matrix:GetRows()
+            integer column = 0
+            repeat while column <= row - distance
+                worst = math:MaximumOf(worst, math:AbsoluteValue(matrix:Get(row, column)))
+                column = column + 1
+            end
+            row = row + 1
+        end
+        return worst
+    end
+
+    /* The matrix's size: its largest absolute entry times its number of columns, at least 1. */
+    action Size(Matrix matrix) returns number
+        number largest = 0
+        integer row = 0
+        repeat while row < matrix:GetRows()
+            integer column = 0
+            repeat while column < matrix:GetColumns()
+                largest = math:MaximumOf(largest, math:AbsoluteValue(matrix:Get(row, column)))
+                column = column + 1
+            end
+            row = row + 1
+        end
+        return math:MaximumOf(1, largest * matrix:GetColumns())
+    end
+
+    /* The largest absolute value, so tolerances scale with the matrix (1 if they are all 0). */
+    action Largest(Array<number> values) returns number
+        number largest = 0
+        integer i = 0
+        repeat while i < values:GetSize()
+            largest = math:MaximumOf(largest, math:AbsoluteValue(values:Get(i)))
+            i = i + 1
+        end
+        if largest = 0
+            return 1
+        end
+        return largest
+    end
+
+    /* A matrix from rows separated by semicolons, values by commas. */
+    action Parse(text rows) returns Matrix
+        Array<text> lines = rows:Split(";")
+        Array<number> first = ParseList(lines:Get(0))
+        Matrix matrix
+        matrix:SetSize(lines:GetSize(), first:GetSize())
+        integer row = 0
+        repeat while row < lines:GetSize()
+            Array<number> values = ParseList(lines:Get(row))
+            integer column = 0
+            repeat while column < values:GetSize()
+                matrix:Set(row, column, values:Get(column))
+                column = column + 1
+            end
+            row = row + 1
+        end
+        return matrix
+    end
+
+    action ParseList(text values) returns Array<number>
+        Array<text> parts = values:Split(",")
+        Array<number> result
+        integer i = 0
+        repeat while i < parts:GetSize()
+            number value = cast(number, parts:Get(i))
+            result:Add(value)
+            i = i + 1
+        end
+        return result
+    end
+
+    /*
+        The rows of the matrix whose (r, c) entry is ((7r + 13c) mod 17) / 4
+        + sin(r + 2c), as eigen_values.py makes it, written out so Parse can
+        read them.
+    */
+    action MakeRows(integer rows, integer columns) returns text
+        text result = ""
+        integer row = 0
+        repeat while row < rows
+            if row > 0
+                result = result + ";"
+            end
+            integer column = 0
+            repeat while column < columns
+                if column > 0
+                    result = result + ","
+                end
+                number value = ((row * 7 + column * 13) mod 17) / 4.0 + math:Sine(row + 2.0 * column)
+                result = result + value
+                column = column + 1
+            end
+            row = row + 1
+        end
+        return result
+    end
+end

@@ -1,0 +1,196 @@
+package Science.Tests
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Tests.CompareMeans
+use Libraries.Compute.Statistics.Reporting.CompareMeansResult
+
+/*
+    A three-way mixed ANOVA with two within-subjects factors: datarium's
+    weightloss data (24 subjects; exercises between, diet and time
+    within), from Datanovia's "Mixed ANOVA in R" lesson, with the ids
+    recoded 1 to 24 as the lesson does. Its published table matches.
+    References: R 4.6.2, afex 1.5.1 and car 3.1.5 (see
+    MixedDesignReferenceTest).
+*/
+class MixedTwoWithinReferenceTest is MixedDesignReferenceTest
+    // Mauchly's p for an effect with two contrasts, where R's and the
+    // other form of the correction term agree
+    constant number SPHERICITY_TOLERANCE = 0.000000001
+
+    on create
+        SetName("Mixed ANOVA (1 between, 2 within), against R")
+    end
+
+    action Run
+        DataFrame frame
+        frame:LoadFromCommaSeparatedValue(GetData())
+        CompareMeans compare
+        compare:AddSubjectIdentifier("id")
+        compare:AddBetweenSubjectsFactor("exercises")
+        compare:AddWithinSubjectsFactor("diet")
+        compare:AddWithinSubjectsFactor("time")
+        compare:AddDependentVariable("score")
+        frame:Calculate(compare)
+        CompareMeansResult result = compare:GetResult()
+        Effect(result, "exercises", 1, 22, 38.7707584049, 2.88159918446e-06, 0.284349535322)
+        Effect(result, "diet", 1, 22, 7.9118795078, 0.0101362602415, 0.0277467476081)
+        Effect(result, "exercises:diet", 1, 22, 51.6979125939, 3.31144275824e-07, 0.157168888174)
+        Effect(result, "time", 2, 44, 82.1986068917, 1.38145550357e-15, 0.541338528584)
+        Effect(result, "exercises:time", 2, 44, 26.2215039387, 3.17689202307e-08, 0.273522009984)
+        Effect(result, "diet:time", 2, 44, 0.783583830118, 0.463035317518, 0.0133294527978)
+        Effect(result, "exercises:diet:time", 2, 44, 9.96626536805, 0.000269201309777, 0.146630482537)
+        Sphericity(result, "time", 0.181403953031, SPHERICITY_TOLERANCE, 0.869529705446, 7.65703865805e-14, 0.93772464026, 9.38209220291e-15)
+        Sphericity(result, "exercises:time", 0.181403953031, SPHERICITY_TOLERANCE, 0.869529705446, 2.01745585282e-07, 0.93772464026, 7.67178939973e-08)
+        Sphericity(result, "diet:time", 0.0548906262838, SPHERICITY_TOLERANCE, 0.805473418811, 0.439181319575, 0.859573443311, 0.446375191253)
+        Sphericity(result, "exercises:diet:time", 0.0548906262838, SPHERICITY_TOLERANCE, 0.805473418811, 0.00080443975791, 0.859573443311, 0.000592789614321)
+        Finish()
+    end
+
+    /* datarium's weightloss, long: 24 subjects by 2 diets by 3 times. */
+    action GetData returns text
+        return "id,diet,exercises,time,score
+1,no,no,t1,10.43
+2,no,no,t1,11.59
+3,no,no,t1,11.35
+4,no,no,t1,11.12
+5,no,no,t1,9.5
+6,no,no,t1,9.5
+7,no,no,t1,11.12
+8,no,no,t1,12.51
+9,no,no,t1,11.35
+10,no,no,t1,11.12
+11,no,no,t1,11.12
+12,no,no,t1,10.2
+13,no,yes,t1,11.12
+14,no,yes,t1,9.96
+15,no,yes,t1,12.05
+16,no,yes,t1,8.11
+17,no,yes,t1,12.05
+18,no,yes,t1,12.05
+19,no,yes,t1,12.28
+20,no,yes,t1,10.66
+21,no,yes,t1,11.35
+22,no,yes,t1,10.2
+23,no,yes,t1,10.2
+24,no,yes,t1,9.5
+1,yes,no,t1,10.2
+2,yes,no,t1,12.98
+3,yes,no,t1,13.21
+4,yes,no,t1,10.2
+5,yes,no,t1,11.59
+6,yes,no,t1,12.05
+7,yes,no,t1,11.59
+8,yes,no,t1,12.05
+9,yes,no,t1,11.82
+10,yes,no,t1,11.12
+11,yes,no,t1,12.51
+12,yes,no,t1,11.59
+13,yes,yes,t1,10.43
+14,yes,yes,t1,11.35
+15,yes,yes,t1,11.82
+16,yes,yes,t1,10.2
+17,yes,yes,t1,13.67
+18,yes,yes,t1,10.66
+19,yes,yes,t1,10.2
+20,yes,yes,t1,12.05
+21,yes,yes,t1,11.82
+22,yes,yes,t1,10.43
+23,yes,yes,t1,12.74
+24,yes,yes,t1,11.35
+1,no,no,t2,13.21
+2,no,no,t2,10.66
+3,no,no,t2,11.12
+4,no,no,t2,9.5
+5,no,no,t2,9.73
+6,no,no,t2,12.74
+7,no,no,t2,12.51
+8,no,no,t2,12.28
+9,no,no,t2,11.59
+10,no,no,t2,10.66
+11,no,no,t2,13.44
+12,no,no,t2,11.35
+13,no,yes,t2,12.51
+14,no,yes,t2,12.74
+15,no,yes,t2,13.67
+16,no,yes,t2,14.37
+17,no,yes,t2,14.6
+18,no,yes,t2,12.98
+19,no,yes,t2,12.05
+20,no,yes,t2,14.37
+21,no,yes,t2,14.6
+22,no,yes,t2,11.82
+23,no,yes,t2,14.13
+24,no,yes,t2,13.21
+1,yes,no,t2,12.51
+2,yes,no,t2,12.98
+3,yes,no,t2,11.12
+4,yes,no,t2,9.73
+5,yes,no,t2,13.44
+6,yes,no,t2,13.67
+7,yes,no,t2,12.98
+8,yes,no,t2,11.35
+9,yes,no,t2,12.05
+10,yes,no,t2,15.29
+11,yes,no,t2,11.82
+12,yes,no,t2,12.05
+13,yes,yes,t2,12.51
+14,yes,yes,t2,14.83
+15,yes,yes,t2,13.9
+16,yes,yes,t2,13.21
+17,yes,yes,t2,14.13
+18,yes,yes,t2,15.06
+19,yes,yes,t2,12.98
+20,yes,yes,t2,11.35
+21,yes,yes,t2,12.51
+22,yes,yes,t2,14.13
+23,yes,yes,t2,12.74
+24,yes,yes,t2,11.35
+1,no,no,t3,11.59
+2,no,no,t3,13.21
+3,no,no,t3,11.35
+4,no,no,t3,11.12
+5,no,no,t3,12.28
+6,no,no,t3,10.43
+7,no,no,t3,11.59
+8,no,no,t3,12.74
+9,no,no,t3,9.96
+10,no,no,t3,11.35
+11,no,no,t3,10.66
+12,no,no,t3,11.12
+13,no,yes,t3,15.76
+14,no,yes,t3,16.68
+15,no,yes,t3,17.84
+16,no,yes,t3,14.6
+17,no,yes,t3,17.84
+18,no,yes,t3,17.61
+19,no,yes,t3,18.54
+20,no,yes,t3,16.91
+21,no,yes,t3,15.52
+22,no,yes,t3,17.38
+23,no,yes,t3,19
+24,no,yes,t3,14.13
+1,yes,no,t3,14.6
+2,yes,no,t3,14.6
+3,yes,no,t3,12.05
+4,yes,no,t3,15.52
+5,yes,no,t3,13.9
+6,yes,no,t3,12.74
+7,yes,no,t3,13.21
+8,yes,no,t3,14.83
+9,yes,no,t3,14.6
+10,yes,no,t3,10.89
+11,yes,no,t3,15.52
+12,yes,no,t3,12.98
+13,yes,yes,t3,14.37
+14,yes,yes,t3,15.06
+15,yes,yes,t3,13.44
+16,yes,yes,t3,14.13
+17,yes,yes,t3,15.29
+18,yes,yes,t3,14.6
+19,yes,yes,t3,15.06
+20,yes,yes,t3,15.52
+21,yes,yes,t3,13.9
+22,yes,yes,t3,14.37
+23,yes,yes,t3,15.06
+24,yes,yes,t3,15.06"
+    end
+end

@@ -1,0 +1,180 @@
+package Science.Tests
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Tests.CompareMeans
+use Libraries.Compute.Statistics.Reporting.CompareMeansResult
+
+/*
+    A two-way mixed ANOVA: datarium's anxiety data (45 subjects in three
+    exercise groups, anxiety scores at t1, t2 and t3), from Datanovia's
+    "Mixed ANOVA in R" lesson, whose published table (rstatix, Type II)
+    this matches to its 3 places. Long format, with a subject identifier.
+    References: R 4.6.2, afex 1.5.1 and car 3.1.5 (see
+    MixedDesignReferenceTest).
+*/
+class MixedAnovaReferenceTest is MixedDesignReferenceTest
+    // Mauchly's p for an effect with two contrasts, where R's and the
+    // other form of the correction term agree
+    constant number SPHERICITY_TOLERANCE = 0.000000001
+
+    on create
+        SetName("Mixed ANOVA (1 between, 1 within), long format, against R")
+    end
+
+    action Run
+        DataFrame frame
+        frame:LoadFromCommaSeparatedValue(GetData())
+        CompareMeans compare
+        compare:AddSubjectIdentifier("id")
+        compare:AddBetweenSubjectsFactor("group")
+        compare:AddWithinSubjectsFactor("time")
+        compare:AddDependentVariable("score")
+        frame:Calculate(compare)
+        CompareMeansResult result = compare:GetResult()
+        Effect(result, "group", 2, 42, 4.3518106371, 0.0191609290019, 0.168355814625)
+        Effect(result, "time", 2, 84, 394.909490334, 1.90558403778e-43, 0.17858861557)
+        Effect(result, "group:time", 4, 84, 110.187609842, 1.3846530839e-32, 0.108199655107)
+        Sphericity(result, "time", 0.0791925246541, SPHERICITY_TOLERANCE, 0.895771509248, 3.48459997243e-39, 0.933091635795, 1.03715598274e-40)
+        Sphericity(result, "group:time", 0.0791925246541, SPHERICITY_TOLERANCE, 0.895771509248, 1.96610393163e-29, 0.933091635795, 1.46101938078e-30)
+        Finish()
+    end
+
+    /* datarium's anxiety, long: 45 subjects by 3 times. */
+    action GetData returns text
+        return "id,group,time,score
+1,grp1,t1,14.1
+2,grp1,t1,14.5
+3,grp1,t1,15.7
+4,grp1,t1,16
+5,grp1,t1,16.5
+6,grp1,t1,16.9
+7,grp1,t1,17
+8,grp1,t1,17
+9,grp1,t1,17.3
+10,grp1,t1,17.3
+11,grp1,t1,17.8
+12,grp1,t1,17.9
+13,grp1,t1,19.1
+14,grp1,t1,19.4
+15,grp1,t1,19.8
+16,grp2,t1,13.7
+17,grp2,t1,14.7
+18,grp2,t1,14.9
+19,grp2,t1,15.1
+20,grp2,t1,15.8
+21,grp2,t1,16.4
+22,grp2,t1,16.6
+23,grp2,t1,16.9
+24,grp2,t1,16.9
+25,grp2,t1,17.2
+26,grp2,t1,17.8
+27,grp2,t1,17.8
+28,grp2,t1,18.2
+29,grp2,t1,18.4
+30,grp2,t1,19.3
+31,grp3,t1,14.6
+32,grp3,t1,15
+33,grp3,t1,15.5
+34,grp3,t1,15.7
+35,grp3,t1,16.4
+36,grp3,t1,16.9
+37,grp3,t1,17.1
+38,grp3,t1,17.3
+39,grp3,t1,17.5
+40,grp3,t1,17.6
+41,grp3,t1,17.8
+42,grp3,t1,17.9
+43,grp3,t1,18.4
+44,grp3,t1,18.5
+45,grp3,t1,19
+1,grp1,t2,14.4
+2,grp1,t2,14.6
+3,grp1,t2,15.2
+4,grp1,t2,15.5
+5,grp1,t2,15.8
+6,grp1,t2,16.5
+7,grp1,t2,16.8
+8,grp1,t2,17.1
+9,grp1,t2,16.9
+10,grp1,t2,17.1
+11,grp1,t2,17.7
+12,grp1,t2,17.7
+13,grp1,t2,19.4
+14,grp1,t2,19.2
+15,grp1,t2,20
+16,grp2,t2,13.4
+17,grp2,t2,14.8
+18,grp2,t2,14.4
+19,grp2,t2,14.8
+20,grp2,t2,14.8
+21,grp2,t2,15.7
+22,grp2,t2,16.9
+23,grp2,t2,16.9
+24,grp2,t2,16.9
+25,grp2,t2,17.3
+26,grp2,t2,18.2
+27,grp2,t2,17.7
+28,grp2,t2,17.8
+29,grp2,t2,18.5
+30,grp2,t2,18.9
+31,grp3,t2,13
+32,grp3,t2,13
+33,grp3,t2,12.7
+34,grp3,t2,14.1
+35,grp3,t2,14.4
+36,grp3,t2,14.5
+37,grp3,t2,15.6
+38,grp3,t2,15.4
+39,grp3,t2,15.6
+40,grp3,t2,14.8
+41,grp3,t2,16.1
+42,grp3,t2,15.7
+43,grp3,t2,16.7
+44,grp3,t2,16.4
+45,grp3,t2,17.2
+1,grp1,t3,14.1
+2,grp1,t3,14.3
+3,grp1,t3,14.9
+4,grp1,t3,15.3
+5,grp1,t3,15.7
+6,grp1,t3,16.2
+7,grp1,t3,16.5
+8,grp1,t3,16.6
+9,grp1,t3,16.5
+10,grp1,t3,16.7
+11,grp1,t3,17.3
+12,grp1,t3,17.5
+13,grp1,t3,19.3
+14,grp1,t3,17.3
+15,grp1,t3,19.4
+16,grp2,t3,12.7
+17,grp2,t3,13.1
+18,grp2,t3,13.6
+19,grp2,t3,13.6
+20,grp2,t3,14.2
+21,grp2,t3,14.9
+22,grp2,t3,16.1
+23,grp2,t3,16.1
+24,grp2,t3,16.3
+25,grp2,t3,15.9
+26,grp2,t3,17.4
+27,grp2,t3,16.9
+28,grp2,t3,17.1
+29,grp2,t3,17.3
+30,grp2,t3,17.7
+31,grp3,t3,11.7
+32,grp3,t3,11.9
+33,grp3,t3,11
+34,grp3,t3,12.1
+35,grp3,t3,12.3
+36,grp3,t3,13.6
+37,grp3,t3,14.3
+38,grp3,t3,14.2
+39,grp3,t3,14.4
+40,grp3,t3,13.8
+41,grp3,t3,14.3
+42,grp3,t3,13.8
+43,grp3,t3,15.4
+44,grp3,t3,15.1
+45,grp3,t3,15.5"
+    end
+end
