@@ -1,0 +1,42 @@
+package Science.Tests
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.DataFrameColumn
+
+/*
+    A sorted unique copy of a column with a missing value (DataFrameColumn's
+    Copy(true, true), which CrossTab and ExperimentalDesign use for a
+    factor's levels) holds each level once and no undefined entry.
+    Data/Imaginary/ImaginaryCommute.csv: Commute's levels are Bike, Bus,
+    Car and Walk, with one blank.
+*/
+class UniqueCopyMissingValueTest is ReferenceValueTest
+    on create
+        SetName("A sorted unique copy of a column with a missing value")
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            That(false, "stopped with an error: " + problem:GetErrorMessage())
+        end
+        Finish()
+    end
+
+    private action RunChecks
+        DataFrame frame
+        frame:Load("Data/Imaginary/ImaginaryCommute.csv")
+        DataFrameColumn levels = frame:GetColumn("Commute"):Copy(true, true)
+        integer defined = 0
+        integer row = 0
+        repeat while row < levels:GetSize()
+            if not levels:IsUndefined(row)
+                defined = defined + 1
+            end
+            row = row + 1
+        end
+        That(defined = 4, "four defined levels of Commute: got " + defined + " of " + levels:GetSize())
+        That(levels:GetSize() = 4, "no undefined entry among the levels: got " + levels:GetSize() + " entries, " + defined + " defined")
+    end
+end

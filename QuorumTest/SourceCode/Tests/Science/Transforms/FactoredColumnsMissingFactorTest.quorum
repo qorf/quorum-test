@@ -1,0 +1,49 @@
+package Science.Tests
+
+use Libraries.Compute.Statistics.DataFrame
+
+/*
+    DataFrame:CreateNewDataFrameFromFactoredColumns, which groups a column by
+    a factor for CompareMeans, the pairwise tests and ExperimentalDesign,
+    leaves out a row whose factor value is missing and reads on (2026-11-29;
+    it stopped at the first missing value, leaving out every row after it).
+    Data/Imaginary/ImaginaryCommute.csv has 121 rows, and Commute is blank
+    only at data row 40, so 120 Sleep values are grouped.
+*/
+class FactoredColumnsMissingFactorTest is ReferenceValueTest
+    on create
+        SetName("CreateNewDataFrameFromFactoredColumns reads past a missing factor value")
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            That(false, "stopped with an error: " + problem:GetErrorMessage())
+        end
+        Finish()
+    end
+
+    private action RunChecks
+        DataFrame frame
+        frame:Load("Data/Imaginary/ImaginaryCommute.csv")
+        frame:AddSelectedFactors("Commute")
+        frame:AddSelectedColumns("Sleep")
+        DataFrame groups = frame:CreateNewDataFrameFromFactoredColumns()
+        integer total = 0
+        integer c = 0
+        repeat while c < groups:GetSize()
+            // the groups come back from text, so shorter ones may be padded with undefined values
+            integer row = 0
+            repeat while row < groups:GetColumn(c):GetSize()
+                if not groups:GetColumn(c):IsUndefined(row)
+                    total = total + 1
+                end
+                row = row + 1
+            end
+            c = c + 1
+        end
+        That(total = 120, "every row but the one with a blank Commute should be grouped (120): got " + total + " in " + groups:GetSize() + " groups")
+        That(groups:GetSize() = 4, "a group for each of Commute's 4 levels: got " + groups:GetSize())
+    end
+end

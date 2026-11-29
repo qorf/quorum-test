@@ -1,0 +1,52 @@
+package Science.Tests
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Tests.ExperimentalDesign
+use Libraries.Compute.Statistics.Tests.CompareMeans
+
+/*
+    CompareMeans with an ExperimentalDesign leaves out a row whose factor
+    value is missing, as R does (2026-11-29; it stopped with "Undefined entry
+    for factor Group at index 2"). Data/Imaginary/ImaginaryMissingFactor.csv:
+    two groups, so a t-test with equal variances, whose t squared is R's F.
+    R, anova(lm(Score ~ Group)) with the row left out: F 0.24452830188679237,
+    p 0.65490001123933061, error df 3.
+*/
+class MeansMissingFactorTest is ReferenceValueTest
+    // to one part in a billion
+    constant number FRACTION = 0.000000001
+
+    on create
+        SetName("CompareMeans leaves out a row with a missing factor value")
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            That(false, "stopped with an error: " + problem:GetErrorMessage())
+        end
+        Finish()
+    end
+
+    private action RunChecks
+        DataFrame frame
+        frame:Load("Data/Imaginary/ImaginaryMissingFactor.csv")
+        CompareMeans means
+        means:SetExperimentalDesign(Between("Group", "Score"))
+        means:AssumeEqualVariances(true)
+        means:Calculate(frame)
+        number t = means:GetTestStatistic()
+        Relative(t * t, 0.24452830188679237, FRACTION, "t squared (R's F)")
+        Relative(means:GetProbabilityValue(), 0.65490001123933061, FRACTION, "p")
+        That(means:GetDegreesOfFreedom() = 3, "degrees of freedom 3, got " + means:GetDegreesOfFreedom())
+    end
+
+    // An ExperimentalDesign with one between-subjects factor and one dependent variable.
+    private action Between(text factor, text dependent) returns ExperimentalDesign
+        ExperimentalDesign experiment
+        experiment:AddBetweenSubjectsFactor(factor)
+        experiment:AddDependentVariable(dependent)
+        return experiment
+    end
+end

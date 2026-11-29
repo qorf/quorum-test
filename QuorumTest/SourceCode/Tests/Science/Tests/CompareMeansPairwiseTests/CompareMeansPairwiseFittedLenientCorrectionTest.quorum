@@ -106,19 +106,19 @@ class CompareMeansPairwiseFittedLenientCorrectionTest is Test
         frame:Calculate(compare3)
         // Compare y-x1
         CompareMeansResult result6 = compare3:GetResults():Get(0)
-        Check(result6:GetTestStatistic(), -0.4876708078874113)
+        Check(result6:GetTestStatistic(), -0.48716727568510676)
         Check(result6:GetDegreesOfFreedom(), 2.0)
-        Check(result6:GetProbabilityValue(), 0.887886456530477)
+        Check(result6:GetProbabilityValue(), 0.88810439829812526)
         // Compare y-x2
         CompareMeansResult result7 = compare3:GetResults():Get(1)
-        Check(result7:GetTestStatistic(), 2.682189443380762)
+        Check(result7:GetTestStatistic(), 2.6794200162680872)
         Check(result7:GetDegreesOfFreedom(), 2.0)
-        Check(result7:GetProbabilityValue(), 0.02740389547448918)
+        Check(result7:GetProbabilityValue(), 0.027608107157827272)
         // Compare x1-x2
         CompareMeansResult result8 = compare3:GetResults():Get(2)
-        Check(result8:GetTestStatistic(), 3.1698602512681737)
+        Check(result8:GetTestStatistic(), 3.1665872919531943)
         Check(result8:GetDegreesOfFreedom(), 2.0)
-        Check(result8:GetProbabilityValue(), 0.0065781152800017395)
+        Check(result8:GetProbabilityValue(), 0.0066466817169757858)
 
         // Nemenyi Friedman
         CompareMeansPairwise compare4

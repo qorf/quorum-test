@@ -1,0 +1,39 @@
+package Science.Tests
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Tests.PrincipalComponentAnalysis
+
+/*
+    PrincipalComponentAnalysis keeping every component reports its fit test
+    as R's psych does (factor.stats.R, which principal uses): the degrees of
+    freedom n(n - 1)/2 - n k + k(k - 1)/2 as computed, even when negative
+    (four variables, four components: -4), and no p-value (psych gives NA,
+    the library NaN) when they aren't positive.
+    Data/Imaginary/ImaginaryMeasures.csv, columns A to D.
+*/
+class ComponentsFitDegreesOfFreedomTest is ReferenceValueTest
+    on create
+        SetName("PrincipalComponentAnalysis keeping every component reports its fit test as psych does")
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            That(false, "stopped with an error: " + problem:GetErrorMessage())
+        end
+        Finish()
+    end
+
+    private action RunChecks
+        DataFrame frame
+        frame:Load("Data/Imaginary/ImaginaryMeasures.csv")
+        frame:AddSelectedColumns("A,B,C,D")
+        PrincipalComponentAnalysis components = frame:PrincipalComponentAnalysis()
+        number df = components:GetDegreesOfFreedom()
+        number p = components:GetProbabilityValue()
+        That(df = -4, "the fit test's degrees of freedom, as psych computes them, are -4: got " + df)
+        // NaN isn't equal to itself
+        That(p not= p, "no p-value without degrees of freedom, as psych gives NA: got " + p)
+    end
+end

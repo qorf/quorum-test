@@ -1,0 +1,52 @@
+package Science.Tests
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Tests.ExperimentalDesign
+use Libraries.Compute.Statistics.Tests.CompareMeans
+
+/*
+    CompareMeans with a factor that has one level stops and says it needs
+    two or more groups (2026-11-29; it ran a one-sample t-test against 0
+    instead). Data/Imaginary/ImaginaryOneGroup.csv: Group is A in every row.
+*/
+class MeansOneLevelFactorTest is ReferenceValueTest
+    on create
+        SetName("CompareMeans with one group stops, saying why")
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            That(false, "stopped with an error: " + problem:GetErrorMessage())
+        end
+        Finish()
+    end
+
+    private action RunChecks
+        DataFrame frame
+        frame:Load("Data/Imaginary/ImaginaryOneGroup.csv")
+        boolean stopped = false
+        text message = ""
+        text ran = ""
+        check
+            CompareMeans oneGroup = frame:CompareMeans(Between("Group", "Score"))
+            ran = oneGroup:GetResult():GetFormalTestName()
+        detect problem
+            stopped = true
+            message = problem:GetErrorMessage()
+        end
+        That(stopped, "a comparison of one group should stop, but it ran: " + ran)
+        if stopped
+            That(message:Contains("needs two or more groups"), "the message should say a comparison needs two or more groups: got [" + message + "]")
+        end
+    end
+
+    // An ExperimentalDesign with one between-subjects factor and one dependent variable.
+    private action Between(text factor, text dependent) returns ExperimentalDesign
+        ExperimentalDesign experiment
+        experiment:AddBetweenSubjectsFactor(factor)
+        experiment:AddDependentVariable(dependent)
+        return experiment
+    end
+end

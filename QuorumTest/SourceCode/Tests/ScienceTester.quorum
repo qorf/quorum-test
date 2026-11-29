@@ -44,6 +44,7 @@ use Science.Tests.CompareSeveralRelatedMeansTest
 use Science.Tests.CompareSeveralRelatedRankedMeansTest
 use Science.Tests.CompareToMeanTest
 use Science.Tests.CompareToRankedMeanTest
+use Science.Tests.CompareToRankedMedianTest
 use Science.Tests.CompareTwoMeansTest
 use Science.Tests.CompareTwoRankedMeansTest
 use Science.Tests.CompareTwoRelatedMeansTest
@@ -116,6 +117,16 @@ use Science.Tests.MixedTwoByTwoReferenceTest
 use Science.Tests.MixedAnovaPingouinReferenceTest
 use Science.Tests.HuynhFeldtCapTest
 use Science.Tests.EigenDecompositionReferenceTest
+use Science.Tests.CountsOfTwoColumnsTest
+use Science.Tests.CountsMissingFactorTest
+use Science.Tests.CramersVReferenceTest
+use Science.Tests.PairwiseCountsMissingFactorTest
+use Science.Tests.MeansOneLevelFactorTest
+use Science.Tests.MeansMissingFactorTest
+use Science.Tests.ComponentsFitDegreesOfFreedomTest
+use Science.Tests.FactoredColumnsMissingFactorTest
+use Science.Tests.UniqueCopyMissingValueTest
+use Science.Tests.CrossTabMissingValueTest
 class ScienceTester
     Tester tester = undefined
 
@@ -171,6 +182,9 @@ class ScienceTester
 
         CompareToRankedMeanTest test6
         tester:Run(test6)
+
+        CompareToRankedMedianTest rankedMedian
+        tester:Run(rankedMedian)
 
         CompareTwoMeansTest test7
         tester:Run(test7)
@@ -510,6 +524,28 @@ class ScienceTester
         // EigenDecomposition and its decompositions, against NumPy and R
         EigenDecompositionReferenceTest reference26
         tester:Run(reference26)
+        // Counts, means, principal components and grouping with missing values,
+        // a single group and two selected columns, against R (made-up data in Data/Imaginary)
+        CountsOfTwoColumnsTest issue1
+        tester:Run(issue1)
+        CountsMissingFactorTest issue2
+        tester:Run(issue2)
+        CramersVReferenceTest issue3
+        tester:Run(issue3)
+        PairwiseCountsMissingFactorTest issue4
+        tester:Run(issue4)
+        MeansOneLevelFactorTest issue5
+        tester:Run(issue5)
+        MeansMissingFactorTest issue6
+        tester:Run(issue6)
+        ComponentsFitDegreesOfFreedomTest issue7
+        tester:Run(issue7)
+        FactoredColumnsMissingFactorTest issue8
+        tester:Run(issue8)
+        UniqueCopyMissingValueTest issue9
+        tester:Run(issue9)
+        CrossTabMissingValueTest issue10
+        tester:Run(issue10)
     end
 
     action GetTester returns Tester

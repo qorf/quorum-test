@@ -1,0 +1,102 @@
+package Science.Tests
+
+use Libraries.Containers.Array
+use Libraries.Containers.HashTable
+use Libraries.Containers.Iterator
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Tests.ExperimentalDesign
+use Libraries.Compute.Statistics.Tests.CompareCountsPairwise
+use Libraries.Compute.Statistics.Reporting.CompareCountsResult
+
+/*
+    CompareCountsPairwise leaves out a row whose factor value is missing
+    (2026-11-29; it stopped with "The object being referenced is undefined.",
+    and its grouping read no further than the first missing value).
+    Data/Imaginary/ImaginaryCommute.csv, each pair of Commute's levels by
+    Sleep. R, chisq.test(..., correct = FALSE) for each pair, sorted:
+    0.71990231990232012 (Bike, Walk), 1.392156862745098 (Bike, Bus),
+    2.5263546798029561 (Bus, Car), 3.6893907563025206 (Bus, Walk),
+    5.6138775510204075 (Bike, Car), 9.4961942405420672 (Car, Walk). The
+    pairs are compared sorted, so their order and naming don't matter.
+*/
+class PairwiseCountsMissingFactorTest is ReferenceValueTest
+    // to one part in a billion
+    constant number FRACTION = 0.000000001
+
+    on create
+        SetName("CompareCountsPairwise leaves out a row with a missing factor value")
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            That(false, "stopped with an error: " + problem:GetErrorMessage())
+        end
+        Finish()
+    end
+
+    private action RunChecks
+        DataFrame frame
+        frame:Load("Data/Imaginary/ImaginaryCommute.csv")
+        CompareCountsPairwise pairs = frame:CompareCountsPairwise(Between("Commute", "Sleep"))
+        Array<number> found
+        Array<CompareCountsResult> results = pairs:GetResults()
+        integer i = 0
+        repeat while i < results:GetSize()
+            HashTable<text, HashTable<text, number>> information = results:Get(i):GetInformation()
+            Iterator<text> combos = information:GetKeyIterator()
+            repeat while combos:HasNext()
+                HashTable<text, number> pair = information:GetValue(combos:Next())
+                Iterator<text> names = pair:GetKeyIterator()
+                repeat while names:HasNext()
+                    text name = names:Next()
+                    if name not= "p" and name not= "df"
+                        found:Add(pair:GetValue(name))
+                    end
+                end
+            end
+            i = i + 1
+        end
+        Array<number> expected
+        expected:Add(0.71990231990232012)
+        expected:Add(1.392156862745098)
+        expected:Add(2.5263546798029561)
+        expected:Add(3.6893907563025206)
+        expected:Add(5.6138775510204075)
+        expected:Add(9.4961942405420672)
+        Array<number> sorted = Sorted(found)
+        That(sorted:GetSize() = 6, "six pairs: got " + sorted:GetSize())
+        if sorted:GetSize() = 6
+            integer k = 0
+            repeat while k < 6
+                Relative(sorted:Get(k), expected:Get(k), FRACTION, "pair chi-squared, sorted place " + k)
+                k = k + 1
+            end
+        end
+    end
+
+    // An ExperimentalDesign with one between-subjects factor and one dependent variable.
+    private action Between(text factor, text dependent) returns ExperimentalDesign
+        ExperimentalDesign experiment
+        experiment:AddBetweenSubjectsFactor(factor)
+        experiment:AddDependentVariable(dependent)
+        return experiment
+    end
+
+    // The values, sorted from smallest to largest.
+    private action Sorted(Array<number> values) returns Array<number>
+        Array<number> result
+        integer i = 0
+        repeat while i < values:GetSize()
+            number value = values:Get(i)
+            integer place = 0
+            repeat while place < result:GetSize() and result:Get(place) < value
+                place = place + 1
+            end
+            result:Add(place, value)
+            i = i + 1
+        end
+        return result
+    end
+end

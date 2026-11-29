@@ -1,0 +1,106 @@
+package Science.Tests
+
+use Libraries.Testing.Test
+use Libraries.Compute.Math
+use Libraries.Containers.Array
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Columns.NumberColumn
+use Libraries.Compute.Statistics.Tests.CompareMeans
+use Libraries.Compute.Statistics.Reporting.CompareMeansResult
+
+/*
+    This class tests a one-sample Wilcoxon signed-rank test against a
+    proposed median other than 0: each value's difference from the median
+    is ranked, values equal to it are dropped, and each rank is signed by
+    which side of the median its value is on.
+
+    The data are mtcars' mpg (R's datasets), compared to 20. R's
+    wilcox.test(mpg, mu = 20, exact = FALSE, correct = TRUE) gives
+    V = 249 and p = 0.78625558422633968. z is that p's statistic,
+    (|V - n(n + 1)/4| - 0.5) / sd with the tie-corrected variance, n = 32
+    (no value equals 20); R doesn't print it, so it is computed from the
+    same formula: 0.27117611263564584, and Rosenthal's r = z / sqrt(32) =
+    0.04793761703511804.
+
+    Then two columns (mpg twice) must give two results, both the same: the
+    test's loops over the values once reused the counter of its loop over
+    the samples, so a second sample was skipped.
+*/
+class CompareToRankedMedianTest is Test
+    constant number TOLERANCE = 0.000000000001
+    Math math
+
+    on create
+        SetName("Calculate CompareToRankedMeanTest against a median of 20")
+    end
+
+    action Run
+        DataFrame frame
+        frame:AddColumn(Miles("mpg"))
+        frame:AddSelectedColumn(0)
+        CompareMeans compare
+        compare:Ranked(true)
+        compare:SetMedian(20)
+        frame:Calculate(compare)
+        CompareMeansResult result = compare:GetResult()
+        Check(true, math:AbsoluteValue(result:GetProbabilityValue() - 0.78625558422633968) < TOLERANCE)
+        Check(true, math:AbsoluteValue(result:GetTestStatistic() - 0.27117611263564584) < TOLERANCE)
+        Check(true, math:AbsoluteValue(result:GetEffectSize() - 0.04793761703511804) < TOLERANCE)
+
+        DataFrame twoColumns
+        twoColumns:AddColumn(Miles("first"))
+        twoColumns:AddColumn(Miles("second"))
+        twoColumns:AddSelectedColumn(0)
+        twoColumns:AddSelectedColumn(1)
+        CompareMeans both
+        both:Ranked(true)
+        both:SetMedian(20)
+        // asked for by name: two selected columns would otherwise choose a two-sample test
+        both:CompareToRankedMean(twoColumns)
+        Array<CompareMeansResult> results = both:GetResults()
+        Check(true, results:GetSize() = 2)
+        if results:GetSize() = 2
+            Check(true, math:AbsoluteValue(results:Get(0):GetProbabilityValue() - 0.78625558422633968) < TOLERANCE)
+            Check(true, math:AbsoluteValue(results:Get(1):GetProbabilityValue() - 0.78625558422633968) < TOLERANCE)
+        end
+    end
+
+    // mtcars' mpg, in the data set's order, under a header.
+    private action Miles(text header) returns NumberColumn
+        NumberColumn column
+        column:SetHeader(header)
+        column:Add(21.0)
+        column:Add(21.0)
+        column:Add(22.8)
+        column:Add(21.4)
+        column:Add(18.7)
+        column:Add(18.1)
+        column:Add(14.3)
+        column:Add(24.4)
+        column:Add(22.8)
+        column:Add(19.2)
+        column:Add(17.8)
+        column:Add(16.4)
+        column:Add(17.3)
+        column:Add(15.2)
+        column:Add(10.4)
+        column:Add(10.4)
+        column:Add(14.7)
+        column:Add(32.4)
+        column:Add(30.4)
+        column:Add(33.9)
+        column:Add(21.5)
+        column:Add(15.5)
+        column:Add(15.2)
+        column:Add(13.3)
+        column:Add(19.2)
+        column:Add(27.3)
+        column:Add(26.0)
+        column:Add(30.4)
+        column:Add(15.8)
+        column:Add(19.7)
+        column:Add(15.0)
+        column:Add(21.4)
+        return column
+    end
+end

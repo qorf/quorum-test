@@ -1,0 +1,48 @@
+package Science.Tests
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Tests.ExperimentalDesign
+use Libraries.Compute.Statistics.Tests.CompareCounts
+
+/*
+    Cramer's V in the chi-squared test of independence divides by n times
+    one less than the smaller dimension of the table, not by n times the
+    degrees of freedom (fixed 2026-11-29). On a 4 x 3 table they differ:
+    Data/Imaginary/ImaginaryCommute.csv, Commute by Sleep, n = 120 with
+    a Commute. R: chi-squared 12.144767576509512, df 6, so
+    V = sqrt(12.1448 / (120 x 2)) = 0.22495154641712581 (n times df would
+    give 0.12987583587855017).
+*/
+class CramersVReferenceTest is ReferenceValueTest
+    // to one part in a billion
+    constant number FRACTION = 0.000000001
+
+    on create
+        SetName("CompareCounts: Cramer's V on a 4 x 3 table")
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            That(false, "stopped with an error: " + problem:GetErrorMessage())
+        end
+        Finish()
+    end
+
+    private action RunChecks
+        DataFrame frame
+        frame:Load("Data/Imaginary/ImaginaryCommute.csv")
+        CompareCounts counts = frame:CompareCounts(Between("Commute", "Sleep"))
+        Relative(counts:GetTestStatistic(), 12.144767576509512, FRACTION, "chi-squared")
+        Relative(counts:GetResult():GetEffectSize(), 0.22495154641712581, FRACTION, "Cramer's V")
+    end
+
+    // An ExperimentalDesign with one between-subjects factor and one dependent variable.
+    private action Between(text factor, text dependent) returns ExperimentalDesign
+        ExperimentalDesign experiment
+        experiment:AddBetweenSubjectsFactor(factor)
+        experiment:AddDependentVariable(dependent)
+        return experiment
+    end
+end

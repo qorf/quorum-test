@@ -1,0 +1,59 @@
+package Science.Tests
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Tests.ExperimentalDesign
+use Libraries.Compute.Statistics.Tests.CompareCounts
+
+/*
+    DataFrame:CompareCounts with two selected columns is a chi-squared test
+    of homogeneity of the stacked columns, as its documentation says
+    (2026-11-29): Groups (the column each value came from) by Values, here
+    the 2 x 5 table of Group and Passed by No, Reading, Tutor, Video and Yes.
+    With an ExperimentalDesign naming Group as the factor and Passed as the
+    dependent variable, it is the test of independence of the two.
+    R, chisq.test(..., correct = FALSE) on Data/Imaginary/ImaginaryStudy.csv:
+    the stacked table 60, df 4, p 2.9008631203404549e-12; table(Group, Passed)
+    16.56108597285068, df 2, p 0.00025339957014575484.
+*/
+class CountsOfTwoColumnsTest is ReferenceValueTest
+    // to one part in a billion
+    constant number FRACTION = 0.000000001
+
+    on create
+        SetName("CompareCounts: two columns are a test of homogeneity, a design one of independence")
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            That(false, "stopped with an error: " + problem:GetErrorMessage())
+        end
+        Finish()
+    end
+
+    private action RunChecks
+        DataFrame frame
+        frame:Load("Data/Imaginary/ImaginaryStudy.csv")
+        frame:AddSelectedColumns("Group,Passed")
+        CompareCounts stacked = frame:CompareCounts()
+        Relative(stacked:GetTestStatistic(), 60.0, FRACTION, "two columns: chi-squared of homogeneity")
+        That(stacked:GetDegreesOfFreedom() = 4, "two columns: degrees of freedom 4, got " + stacked:GetDegreesOfFreedom())
+        Relative(stacked:GetProbabilityValue(), 0.0000000000029008631203404549, FRACTION, "two columns: p")
+
+        DataFrame designFrame
+        designFrame:Load("Data/Imaginary/ImaginaryStudy.csv")
+        CompareCounts independence = designFrame:CompareCounts(Between("Group", "Passed"))
+        Relative(independence:GetTestStatistic(), 16.56108597285068, FRACTION, "design: chi-squared of independence")
+        That(independence:GetDegreesOfFreedom() = 2, "design: degrees of freedom 2, got " + independence:GetDegreesOfFreedom())
+        Relative(independence:GetProbabilityValue(), 0.00025339957014575484, FRACTION, "design: p")
+    end
+
+    // An ExperimentalDesign with one between-subjects factor and one dependent variable.
+    private action Between(text factor, text dependent) returns ExperimentalDesign
+        ExperimentalDesign experiment
+        experiment:AddBetweenSubjectsFactor(factor)
+        experiment:AddDependentVariable(dependent)
+        return experiment
+    end
+end

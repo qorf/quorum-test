@@ -1,0 +1,47 @@
+package Science.Tests
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Tests.ExperimentalDesign
+use Libraries.Compute.Statistics.Tests.CompareCounts
+
+/*
+    CompareCounts with an ExperimentalDesign leaves out a row whose factor
+    value is missing, as R does (2026-11-29; it stopped with "The object
+    being referenced is undefined."). Data/Imaginary/ImaginaryCommute.csv,
+    Commute (blank at data row 40) by Sleep. R, chisq.test(table(Commute,
+    Sleep), correct = FALSE): 12.144767576509512, df 6, p 0.058816052907869072.
+*/
+class CountsMissingFactorTest is ReferenceValueTest
+    // to one part in a billion
+    constant number FRACTION = 0.000000001
+
+    on create
+        SetName("CompareCounts leaves out a row with a missing factor value")
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            That(false, "stopped with an error: " + problem:GetErrorMessage())
+        end
+        Finish()
+    end
+
+    private action RunChecks
+        DataFrame frame
+        frame:Load("Data/Imaginary/ImaginaryCommute.csv")
+        CompareCounts counts = frame:CompareCounts(Between("Commute", "Sleep"))
+        Relative(counts:GetTestStatistic(), 12.144767576509512, FRACTION, "chi-squared")
+        That(counts:GetDegreesOfFreedom() = 6, "degrees of freedom 6, got " + counts:GetDegreesOfFreedom())
+        Relative(counts:GetProbabilityValue(), 0.058816052907869072, FRACTION, "p")
+    end
+
+    // An ExperimentalDesign with one between-subjects factor and one dependent variable.
+    private action Between(text factor, text dependent) returns ExperimentalDesign
+        ExperimentalDesign experiment
+        experiment:AddBetweenSubjectsFactor(factor)
+        experiment:AddDependentVariable(dependent)
+        return experiment
+    end
+end
