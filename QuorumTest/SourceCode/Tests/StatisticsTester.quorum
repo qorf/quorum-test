@@ -9,9 +9,9 @@ CrossTab, TransformWider and TransformLonger, CombineFramesTransform,
 column filtering and rounding, ColumnSplitter, the covariance and
 correlation matrices, Boolean, BigInteger and DateTime columns, the date
 parsers, the comma separated loader and saver (with a scratch folder the
-script makes and deletes), the inputs and DataFrameSelection, ClusterByMeans
-and the windowing actions. Frames are built in code from small comma
-separated text.
+script makes and deletes), the inputs and DataFrameSelection, ClusterByMeans,
+the windowing actions, and the F distribution's inverse. Frames are built in
+code from small comma separated text.
 
 Bytecode and JavaScript only: DataFrame pulls in about 2,000 classes, which
 is very slow on Python. CommaSeparatedFiles writes files, so it runs on
@@ -41,6 +41,9 @@ class StatisticsTester
         scripts:Check(path + "DateTimeParsers", true, false)
         scripts:Check(path + "SelectionAndInputs", true, false)
         scripts:Check(path + "TransformWiderLonger", true, false)
+        //the F distribution's inverse: checks the solver accuracy first, so a
+        //library that would loop forever fails instead of hanging the run
+        scripts:Check(path + "VarianceRatioInverse", true, false)
         scripts:Check(path + "WindowingActions", true, false)
     end
 

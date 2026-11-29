@@ -1,0 +1,29 @@
+package Science.Tests
+use Libraries.Compute.Statistics.Distributions.Beta
+
+/*
+    The regularized incomplete beta function and the logarithm of the beta
+    function, against R 4.6.2 (pbeta, lbeta) and SciPy 1.18.1
+    (special.betainc, betaln), which agree to 10 significant figures. Each
+    is checked to one part in 10^8 of its size: RegularizedBeta(0.3, 2, 3)
+    is exactly 0.3483, and RegularizedBeta(0.01, 5, 1.5) is 2.7e-10.
+*/
+class BetaFunctionTest is ReferenceValueTest
+    constant number FRACTION = 0.00000001
+
+    on create
+        SetName("Beta functions, against R and SciPy")
+    end
+
+    action Run
+        Beta beta
+        Relative(beta:RegularizedBeta(0.3, 2, 3), 0.3483, FRACTION, "RegularizedBeta(0.3, 2, 3)")
+        Relative(beta:RegularizedBeta(0.9, 0.5, 0.5), 0.7951672353, FRACTION, "RegularizedBeta(0.9, 0.5, 0.5)")
+        Relative(beta:RegularizedBeta(0.01, 5, 1.5), 2.695727677e-10, FRACTION, "RegularizedBeta(0.01, 5, 1.5)")
+        Relative(beta:RegularizedBeta(0.5, 100, 120), 0.9117960628, FRACTION, "RegularizedBeta(0.5, 100, 120)")
+        Relative(beta:LogBeta(2, 3), -2.48490665, FRACTION, "LogBeta(2, 3)")
+        Relative(beta:LogBeta(0.5, 0.5), 1.144729886, FRACTION, "LogBeta(0.5, 0.5)")
+        Relative(beta:LogBeta(100, 120), -152.6614621, FRACTION, "LogBeta(100, 120)")
+        Finish()
+    end
+end

@@ -1,0 +1,41 @@
+package Science.Tests
+use Libraries.Compute.Statistics.DataFrameColumn
+use Libraries.Compute.Statistics.Calculations.Moment
+
+/*
+    Moment, never tested before. Its documentation is a copy of Variance's
+    and doesn't say what GetResult is; the code sums (value - mean) to the
+    power of the moment, without dividing by the count, about the mean set
+    with SetMean (0 by default, for raw moments). The expected values are
+    those sums, from R 4.6.2 (sum((x - 5)^k)) and NumPy, for x = 2, 4, 4,
+    4, 5, 5, 7, 9 (mean 5): 32, 42 and 356 for moments 2, 3 and 4, and 232
+    for the raw second moment. Divided by the count (8) they are R's and
+    SciPy's central moments 4, 5.25 and 44.5 (scipy.stats.moment); if the
+    class is meant to divide, these expected values change.
+*/
+class MomentTest is ReferenceValueTest
+    constant number TOLERANCE = 0.000000001
+
+    on create
+        SetName("Moment, against R and Python")
+    end
+
+    action Run
+        Sum(5, 2, 32)
+        Sum(5, 3, 42)
+        Sum(5, 4, 356)
+        Sum(0, 2, 232)
+        Finish()
+    end
+
+    private action Sum(number mean, integer order, number expected)
+        ReferenceColumns columns
+        DataFrameColumn x = columns:GetX()
+        Moment moment
+        moment:SetMean(mean)
+        moment:SetMoment(order)
+        x:Calculate(moment)
+        Near(moment:GetResult(), expected, TOLERANCE, "moment " + order + " about " + mean)
+        That(moment:GetSize() = 8, "moment " + order + ": size 8, got " + moment:GetSize())
+    end
+end

@@ -1,0 +1,59 @@
+package Science.Tests
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Tests.CompareMeans
+use Libraries.Compute.Statistics.Reporting.CompareMeansResult
+
+/*
+    Welch's ANOVA and the classic ANOVA on R's InsectSprays (insect counts
+    after six sprays, 12 plots each, a column per spray), against R 4.6.2's
+    oneway.test (var.equal FALSE and TRUE) and pingouin 0.7.0's
+    welch_anova and SciPy's f_oneway, which agree to 10 significant
+    figures. The variances differ a lot between sprays, so the two tests
+    disagree: Welch F 36.06544389 on 5 and 30.04256051 df, classic F
+    34.70228206 on 5 and 66. Values to one part in a million; p-values
+    (8.0e-12 and 3.2e-17) to within 1e-12.
+*/
+class WelchAnovaReferenceTest is ReferenceValueTest
+    constant number FRACTION = 0.000001
+
+    on create
+        SetName("Welch's and the classic ANOVA on InsectSprays, against R and Python")
+    end
+
+    action Run
+        DataFrame frame
+        frame:LoadFromCommaSeparatedValue("A,B,C,D,E,F
+10,11,0,3,3,11
+7,17,1,5,5,9
+20,21,7,12,3,15
+14,11,2,6,5,22
+14,16,3,4,3,15
+12,14,1,3,6,16
+10,17,2,5,1,13
+23,17,1,5,1,10
+17,19,3,5,3,26
+20,21,0,5,2,26
+14,7,1,2,6,24
+13,13,4,4,4,13")
+        frame:SelectAllColumns()
+
+        CompareMeans welch
+        welch:AssumeEqualVariances(false)
+        frame:Calculate(welch)
+        CompareMeansResult welchResult = welch:GetResult()
+        Relative(welchResult:GetInformation():GetValue("Groups"):GetValue("F"), 36.06544389, FRACTION, "Welch F")
+        Relative(welchResult:GetInformation():GetValue("Groups"):GetValue("df"), 5, FRACTION, "Welch numerator df")
+        Relative(welchResult:GetInformation():GetValue("Groups"):GetValue("error df"), 30.04256051, FRACTION, "Welch denominator df")
+        Probability(welchResult:GetInformation():GetValue("Groups"):GetValue("p"), 7.999379456e-12, "Welch p")
+
+        CompareMeans classic
+        classic:AssumeEqualVariances(true)
+        frame:Calculate(classic)
+        CompareMeansResult classicResult = classic:GetResult()
+        Relative(classicResult:GetInformation():GetValue("Groups"):GetValue("F"), 34.70228206, FRACTION, "classic F")
+        Relative(classicResult:GetInformation():GetValue("Groups"):GetValue("df"), 5, FRACTION, "classic numerator df")
+        Relative(classicResult:GetInformation():GetValue("Groups"):GetValue("error df"), 66, FRACTION, "classic denominator df")
+        Probability(classicResult:GetInformation():GetValue("Groups"):GetValue("p"), 3.182583726e-17, "classic p")
+        Finish()
+    end
+end

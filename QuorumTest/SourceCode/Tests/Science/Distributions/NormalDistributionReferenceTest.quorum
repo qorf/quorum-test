@@ -1,0 +1,49 @@
+package Science.Tests
+use Libraries.Compute.Statistics.Distributions.NormalDistribution
+
+/*
+    NormalDistribution's inverse and Setup(mean, standard deviation),
+    neither tested elsewhere, against R 4.6.2 (qnorm, pnorm) and SciPy
+    1.18.1 (stats.norm), which agree to 10 significant figures.
+
+    Cumulative values use NormalDistributionTest's documented threshold of
+    1e-4; inverses 1e-6. The cumulative cases include values on the other
+    side of the mean from zero (85 with mean 100; -2 with mean -3): the
+    class picks the tail by the sign of x rather than of x minus the mean,
+    so those two are expected to fail today (0.841 for 0.159, and 0.309 for
+    0.691).
+*/
+class NormalDistributionReferenceTest is ReferenceValueTest
+    constant number CUMULATIVE_TOLERANCE = 0.0001
+    constant number INVERSE_TOLERANCE = 0.000001
+
+    on create
+        SetName("Normal distribution with a mean and standard deviation, and its inverse, against R and SciPy")
+    end
+
+    action Run
+        Inverse(0, 1, 0.975, 1.959963985)
+        Inverse(0, 1, 0.01, -2.326347874)
+        Inverse(100, 15, 0.9, 119.2232735)
+        Inverse(-3, 2, 0.5, -3)
+        Cumulative(100, 15, 115, 0.8413447461)
+        Cumulative(0, 2, -1, 0.3085375387)
+        Cumulative(100, 15, 85, 0.1586552539)
+        Cumulative(-3, 2, -2, 0.6914624613)
+        Finish()
+    end
+
+    private action Inverse(number mean, number deviation, number p, number expected)
+        NormalDistribution distribution
+        distribution:Setup(mean, deviation)
+        Near(distribution:InverseCumulativeDistribution(p), expected, INVERSE_TOLERANCE,
+            "InverseCumulativeDistribution(" + p + ") with mean " + mean + " and standard deviation " + deviation)
+    end
+
+    private action Cumulative(number mean, number deviation, number x, number expected)
+        NormalDistribution distribution
+        distribution:Setup(mean, deviation)
+        Near(distribution:CumulativeDistribution(x), expected, CUMULATIVE_TOLERANCE,
+            "CumulativeDistribution(" + x + ") with mean " + mean + " and standard deviation " + deviation)
+    end
+end

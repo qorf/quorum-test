@@ -1,0 +1,86 @@
+use Libraries.Compute.Statistics.Distributions.VarianceRatioDistribution
+use Libraries.Compute.Math
+
+/*
+VarianceRatioDistribution (the F distribution): InverseCumulativeDistribution
+and InverseSurvival, the critical values of F tests.
+
+The inverse ends with a check that bisects while upperBound - lowerBound is
+larger than GetSolverAbsoluteAccuracy(). The class leaves that accuracy at
+0.0 (its DEFAULT_INVERSE_ABSOLUTE_ACCURACY, 1.0e-9, is never used), and with
+0 the bisection never ends: once the bounds are neighboring numbers, their
+midpoint rounds to one of them. Found 2026-11-28; a logged copy of the
+class in ComputeShaders/Compute (Statistics/Diagnostics) showed it stuck
+after 52 steps, the bounds 8.9e-16 apart, for F(1, 41) at 0.95.
+
+The harness has no time limit, so calling the inverse with an accuracy of
+0 would stop the whole run. The first case checks the accuracy; the
+inverse cases run only when it is positive, and otherwise print that they
+were skipped, so they fail instead of hanging. Apache Commons Math, which
+the class is ported from, defaults the accuracy to 1.0e-9.
+
+Expected values are SciPy's scipy.stats.f.ppf, rounded to 6 places; an
+absolute accuracy of 1.0e-9 can't change the sixth place for any of them.
+F(5, 2) and F(4, 3) have no variance (and F(5, 2) no mean), so the inverse
+brackets the root by doubling instead of with Chebyshev's inequality.
+Probabilities of 0 and 1 return before the solver, so they run either way.
+*/
+class Main
+    Math math
+
+    action Main
+        VarianceRatioDistribution probe
+        probe:Setup(1, 41)
+        boolean usable = probe:GetSolverAbsoluteAccuracy() > 0
+        output "GetSolverAbsoluteAccuracy() is positive: " + usable
+
+        Inverse(1, 41, 0.95, usable)
+        Inverse(2, 41, 0.95, usable)
+        Inverse(3, 60, 0.99, usable)
+        Inverse(6, 1184, 0.95, usable)
+        Inverse(1, 53, 0.5, usable)
+        Inverse(5, 2, 0.9, usable)
+        Inverse(4, 3, 0.95, usable)
+
+        // InverseSurvival(q) is InverseCumulativeDistribution(1 - q)
+        check
+            if usable
+                VarianceRatioDistribution survival
+                survival:Setup(1, 41)
+                output "F(1, 41) InverseSurvival(0.05) = " + math:Round(survival:InverseSurvival(0.05), 6)
+            else
+                output "F(1, 41) InverseSurvival(0.05) skipped: the solver accuracy is 0, so it would never finish"
+            end
+        detect e
+            output "F(1, 41) InverseSurvival(0.05) unexpected error: " + e:GetErrorMessage()
+        end
+
+        // these return before the solver
+        check
+            VarianceRatioDistribution edges
+            edges:Setup(1, 41)
+            output "F(1, 41) InverseCumulativeDistribution(0) is 0: " + (edges:InverseCumulativeDistribution(0) = 0)
+            number top = edges:InverseCumulativeDistribution(1)
+            output "F(1, 41) InverseCumulativeDistribution(1) is infinite: " + top:IsInfinite()
+        detect e
+            output "F(1, 41) InverseCumulativeDistribution(0 and 1) unexpected error: " + e:GetErrorMessage()
+        end
+    end
+
+    // One inverse, rounded to 6 places, and the cumulative probability at it.
+    action Inverse(number numerator, number denominator, number p, boolean usable)
+        text name = "F(" + numerator:GetInteger() + ", " + denominator:GetInteger() + ") InverseCumulativeDistribution(" + p + ")"
+        check
+            if usable
+                VarianceRatioDistribution distribution
+                distribution:Setup(numerator, denominator)
+                number x = distribution:InverseCumulativeDistribution(p)
+                output name + " = " + math:Round(x, 6) + ", and CumulativeDistribution of it = " + math:Round(distribution:CumulativeDistribution(x), 6)
+            else
+                output name + " skipped: the solver accuracy is 0, so it would never finish"
+            end
+        detect e
+            output name + " unexpected error: " + e:GetErrorMessage()
+        end
+    end
+end

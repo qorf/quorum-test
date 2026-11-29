@@ -1,0 +1,85 @@
+package Science.Tests
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Tests.CheckReducibility
+use Libraries.Compute.Statistics.Tests.CheckReducibilityStrength
+use Libraries.Compute.Statistics.Reporting.CheckReducibilityResult
+use Libraries.Compute.Statistics.Reporting.CheckReducibilityStrengthResult
+
+/*
+    Bartlett's test of sphericity (CheckReducibility) and the
+    Kaiser-Meyer-Olkin measure (CheckReducibilityStrength, its overall
+    value) on four of R's mtcars columns: mpg, disp, hp and wt. The
+    references are the textbook formulas, written out in both base R 4.6.2
+    and NumPy (no package): chi-squared = -(n - 1 - (2p + 5) / 6) ln|R| on
+    p(p - 1) / 2 degrees of freedom, and KMO = (sum of squared
+    correlations) / (that plus the sum of squared partial correlations),
+    off the diagonal. They agree to 13 significant figures. R's psych
+    package (cortest.bartlett, KMO) would be an independent check but
+    isn't installed. Values to one part in a million; the p-value, 2.0e-24,
+    to within 1e-12.
+*/
+class ReducibilityReferenceTest is ReferenceValueTest
+    constant number FRACTION = 0.000001
+
+    on create
+        SetName("Bartlett's sphericity test and KMO on mtcars, against R and Python")
+    end
+
+    action Run
+        DataFrame frame
+        frame:LoadFromCommaSeparatedValue(GetData())
+        frame:SelectAllColumns()
+        CheckReducibility bartlett
+        bartlett:Calculate(frame)
+        CheckReducibilityResult result = bartlett:GetResult()
+        Relative(result:GetTestStatistic(), 124.3816636069, FRACTION, "Bartlett's chi-squared")
+        Relative(result:GetDegreesOfFreedom(), 6, FRACTION, "Bartlett's degrees of freedom")
+        Probability(result:GetProbabilityValue(), 1.955472980870e-24, "Bartlett's p")
+
+        DataFrame strengthFrame
+        strengthFrame:LoadFromCommaSeparatedValue(GetData())
+        strengthFrame:SelectAllColumns()
+        CheckReducibilityStrength kmo
+        kmo:Calculate(strengthFrame)
+        CheckReducibilityStrengthResult strength = kmo:GetResult()
+        Relative(strength:GetTestStatistic(), 0.7431908596112, FRACTION, "overall KMO")
+        Finish()
+    end
+
+    /* mtcars (R's datasets package): mpg, disp, hp and wt for its 32 cars. */
+    action GetData returns text
+        return "mpg,disp,hp,wt
+21,160,110,2.62
+21,160,110,2.875
+22.8,108,93,2.32
+21.4,258,110,3.215
+18.7,360,175,3.44
+18.1,225,105,3.46
+14.3,360,245,3.57
+24.4,146.7,62,3.19
+22.8,140.8,95,3.15
+19.2,167.6,123,3.44
+17.8,167.6,123,3.44
+16.4,275.8,180,4.07
+17.3,275.8,180,3.73
+15.2,275.8,180,3.78
+10.4,472,205,5.25
+10.4,460,215,5.424
+14.7,440,230,5.345
+32.4,78.7,66,2.2
+30.4,75.7,52,1.615
+33.9,71.1,65,1.835
+21.5,120.1,97,2.465
+15.5,318,150,3.52
+15.2,304,150,3.435
+13.3,350,245,3.84
+19.2,400,175,3.845
+27.3,79,66,1.935
+26,120.3,91,2.14
+30.4,95.1,113,1.513
+15.8,351,264,3.17
+19.7,145,175,2.77
+15,301,335,3.57
+21.4,121,109,2.78"
+    end
+end

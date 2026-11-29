@@ -90,6 +90,24 @@ use Science.Tests.UndefinedCorrelate2RankedGroupsTest
 use Science.Tests.UndefinedPrincipalComponentAnalysisNoRotationTest
 use Science.Tests.UndefinedPrincipalComponentAnalysisObliminRotationTest
 use Science.Tests.UndefinedPrincipalComponentAnalysisVarimaxRotationTest
+use Science.Tests.RangeRatioDistributionTest
+use Science.Tests.FastRangeRatioDistributionTest
+use Science.Tests.StudentTDistributionTest
+use Science.Tests.ChiSquaredDistributionTest
+use Science.Tests.VarianceRatioDistributionTest
+use Science.Tests.NormalDistributionReferenceTest
+use Science.Tests.SurvivalTest
+use Science.Tests.GammaFunctionTest
+use Science.Tests.BetaFunctionTest
+use Science.Tests.MedianModeTest
+use Science.Tests.MomentTest
+use Science.Tests.SumOfSquaresTest
+use Science.Tests.CovarianceCorrelationTest
+use Science.Tests.RankTiesTest
+use Science.Tests.RegressionStandardErrorsTest
+use Science.Tests.WelchAnovaReferenceTest
+use Science.Tests.SphericityCorrectionTest
+use Science.Tests.ReducibilityReferenceTest
 class ScienceTester
     Tester tester = undefined
 
@@ -122,6 +140,7 @@ class ScienceTester
         LoadingTest()
         RemoveUndefinedRowsTest()
         SummarizeTest()
+        TestReferenceValues()
         SummarizeFromSelectionTest()
         TestFilters()
     end
@@ -417,6 +436,53 @@ class ScienceTester
 
         RegressionPredictionTest test2
         tester:Run(test2)     
+    end
+
+    /*
+        The reference value tests (plans: Plans/Testing/StatisticsReferenceTests.md):
+        each value checked against R 4.6.2 and Python (SciPy, statsmodels,
+        pingouin). The library bugs they found (the studentized range, the
+        normal distribution's tail with a mean, Survival, Gamma for large
+        values, Median, CalculateRanks' ties) were fixed on 2026-11-28
+        (plans: Plans/Testing/StatisticsReferenceTests.md).
+    */
+    action TestReferenceValues
+        RangeRatioDistributionTest reference1
+        tester:Run(reference1)
+        FastRangeRatioDistributionTest reference18
+        tester:Run(reference18)
+        StudentTDistributionTest reference2
+        tester:Run(reference2)
+        ChiSquaredDistributionTest reference3
+        tester:Run(reference3)
+        VarianceRatioDistributionTest reference4
+        tester:Run(reference4)
+        NormalDistributionReferenceTest reference5
+        tester:Run(reference5)
+        SurvivalTest reference6
+        tester:Run(reference6)
+        GammaFunctionTest reference7
+        tester:Run(reference7)
+        BetaFunctionTest reference8
+        tester:Run(reference8)
+        MedianModeTest reference9
+        tester:Run(reference9)
+        MomentTest reference10
+        tester:Run(reference10)
+        SumOfSquaresTest reference11
+        tester:Run(reference11)
+        CovarianceCorrelationTest reference12
+        tester:Run(reference12)
+        RankTiesTest reference13
+        tester:Run(reference13)
+        RegressionStandardErrorsTest reference14
+        tester:Run(reference14)
+        WelchAnovaReferenceTest reference15
+        tester:Run(reference15)
+        SphericityCorrectionTest reference16
+        tester:Run(reference16)
+        ReducibilityReferenceTest reference17
+        tester:Run(reference17)
     end
 
     action GetTester returns Tester

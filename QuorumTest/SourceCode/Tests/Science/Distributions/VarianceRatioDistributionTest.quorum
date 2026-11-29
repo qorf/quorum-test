@@ -1,0 +1,33 @@
+package Science.Tests
+use Libraries.Compute.Statistics.Distributions.VarianceRatioDistribution
+
+/*
+    The F distribution (VarianceRatioDistribution) against R 4.6.2 (pf) and
+    SciPy 1.18.1 (stats.f), which agree to 10 significant figures:
+    cumulative values, to 1e-9. F(10, 10) at 1 is exactly 0.5 by symmetry.
+
+    The inverse isn't called here: with today's library it never finishes
+    (its solver accuracy is left at 0), and the suite has no time limit.
+    Scripts/Statistics/Pass/VarianceRatioInverse checks it safely.
+*/
+class VarianceRatioDistributionTest is ReferenceValueTest
+    constant number TOLERANCE = 0.000000001
+
+    on create
+        SetName("F distribution, against R and SciPy")
+    end
+
+    action Run
+        Cumulative(1, 41, 4.0785457, 0.9499999992)
+        Cumulative(3, 20, 2.5, 0.9111562481)
+        Cumulative(10, 10, 1.0, 0.5)
+        Finish()
+    end
+
+    private action Cumulative(number numerator, number denominator, number f, number expected)
+        VarianceRatioDistribution distribution
+        distribution:Setup(numerator, denominator)
+        Near(distribution:CumulativeDistribution(f), expected, TOLERANCE,
+            "CumulativeDistribution(" + f + ") on " + numerator + " and " + denominator + " df")
+    end
+end

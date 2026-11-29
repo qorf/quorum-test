@@ -1,0 +1,32 @@
+package Science.Tests
+use Libraries.Compute.Statistics.DataFrameColumn
+use Libraries.Compute.Statistics.Calculations.SumOfSquares
+
+/*
+    SumOfSquares, never tested before. The class says it calculates "the
+    sum of squares" of a column, and sums each value squared (the raw sum
+    of squares, not about the mean): 232 for x = 2, 4, 4, 4, 5, 5, 7, 9,
+    from R 4.6.2 (sum(x^2)) and NumPy. About the mean it would be 32. Also
+    a column with negative values and decimals: 1.5, -2, 0.5 gives 6.5.
+*/
+class SumOfSquaresTest is ReferenceValueTest
+    constant number TOLERANCE = 0.000000001
+
+    on create
+        SetName("Sum of squares, against R and Python")
+    end
+
+    action Run
+        ReferenceColumns columns
+        DataFrameColumn x = columns:GetX()
+        SumOfSquares squares
+        x:Calculate(squares)
+        Near(squares:GetResult(), 232, TOLERANCE, "sum of squares of x")
+
+        DataFrameColumn mixed = columns:Make("m", "1.5,-2,0.5")
+        SumOfSquares mixedSquares
+        mixed:Calculate(mixedSquares)
+        Near(mixedSquares:GetResult(), 6.5, TOLERANCE, "sum of squares of 1.5, -2, 0.5")
+        Finish()
+    end
+end

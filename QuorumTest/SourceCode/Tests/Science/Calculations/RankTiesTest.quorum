@@ -1,0 +1,76 @@
+package Science.Tests
+use Libraries.Compute.Statistics.DataFrameColumn
+use Libraries.Compute.Statistics.Calculations.CalculateRanks
+use Libraries.Containers.Array
+
+/*
+    CalculateRanks and its ways of ranking ties, never tested before,
+    against R 4.6.2 (rank, with ties.method "average", "min" and "max",
+    and rank(-x) for largest first) and SciPy (stats.rankdata). For x = 2,
+    4, 4, 4, 5, 5, 7, 9 the ranks, in the column's order, are:
+        average (the default)  1, 3, 3, 3, 5.5, 5.5, 7, 8
+        minimum                1, 2, 2, 2, 5, 5, 7, 8
+        maximum                1, 4, 4, 4, 6, 6, 7, 8
+        average, largest first 8, 6, 6, 6, 3.5, 3.5, 2, 1
+    and for 1, 2, 3, 3, where the tie is last, 1, 2, 3.5, 3.5. With
+    SetFirstRank the ranks start from another number: R's rank(x) - 1 from
+    0 and rank(x) + 2 from 3 (0, 2, 2, 2, 4.5, 4.5, 6, 7 and 3, 5, 5, 5,
+    7.5, 7.5, 9, 10 for average ties).
+
+    Until 2026-11-28, AverageTies() turned average ranking off again (its
+    last line set averageTies where it meant maximumTies), and average
+    ties were wrong for first ranks other than 1 and 2.
+*/
+class RankTiesTest is ReferenceValueTest
+    constant number TOLERANCE = 0.000000001
+    constant integer DEFAULT_TIES = 0
+    constant integer AVERAGE_TIES = 1
+    constant integer MINIMUM_TIES = 2
+    constant integer MAXIMUM_TIES = 3
+
+    on create
+        SetName("Ranks and ties, against R and SciPy")
+    end
+
+    action Run
+        Ranks("2,4,4,4,5,5,7,9", DEFAULT_TIES, true, "1,3,3,3,5.5,5.5,7,8", "average ties (the default)")
+        Ranks("2,4,4,4,5,5,7,9", AVERAGE_TIES, true, "1,3,3,3,5.5,5.5,7,8", "AverageTies()")
+        Ranks("2,4,4,4,5,5,7,9", MINIMUM_TIES, true, "1,2,2,2,5,5,7,8", "MinimumTies()")
+        Ranks("2,4,4,4,5,5,7,9", MAXIMUM_TIES, true, "1,4,4,4,6,6,7,8", "MaximumTies()")
+        Ranks("2,4,4,4,5,5,7,9", DEFAULT_TIES, false, "8,6,6,6,3.5,3.5,2,1", "largest first (SetSortSmallToLarge(false))")
+        Ranks("1,2,3,3", DEFAULT_TIES, true, "1,2,3.5,3.5", "a tie at the end")
+        RanksFrom("2,4,4,4,5,5,7,9", AVERAGE_TIES, true, 0, "0,2,2,2,4.5,4.5,6,7", "average ties from 0 (SetFirstRank(0))")
+        RanksFrom("2,4,4,4,5,5,7,9", AVERAGE_TIES, true, 3, "3,5,5,5,7.5,7.5,9,10", "average ties from 3 (SetFirstRank(3))")
+        RanksFrom("2,4,4,4,5,5,7,9", MINIMUM_TIES, true, 0, "0,1,1,1,4,4,6,7", "minimum ties from 0")
+        RanksFrom("2,4,4,4,5,5,7,9", MAXIMUM_TIES, true, 3, "3,6,6,6,8,8,9,10", "maximum ties from 3")
+        Finish()
+    end
+
+    private action Ranks(text values, integer ties, boolean smallToLarge, text expected, text what)
+        RanksFrom(values, ties, smallToLarge, 1, expected, what)
+    end
+
+    private action RanksFrom(text values, integer ties, boolean smallToLarge, integer firstRank, text expected, text what)
+        ReferenceColumns columns
+        DataFrameColumn column = columns:Make("v", values)
+        CalculateRanks ranks
+        if ties = AVERAGE_TIES
+            ranks:AverageTies()
+        elseif ties = MINIMUM_TIES
+            ranks:MinimumTies()
+        elseif ties = MAXIMUM_TIES
+            ranks:MaximumTies()
+        end
+        ranks:SetSortSmallToLarge(smallToLarge)
+        ranks:SetFirstRank(firstRank)
+        column:Calculate(ranks)
+        DataFrameColumn result = ranks:GetRanks()
+        Array<text> parts = expected:Split(",")
+        That(result:GetSize() = parts:GetSize(), what + ": " + parts:GetSize() + " ranks, got " + result:GetSize())
+        integer i = 0
+        repeat while i < parts:GetSize() and i < result:GetSize()
+            Near(result:GetAsNumber(i), parts:Get(i):ParseNumber(), TOLERANCE, what + ", rank of value " + (i + 1))
+            i = i + 1
+        end
+    end
+end

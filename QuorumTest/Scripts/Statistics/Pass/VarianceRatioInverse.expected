@@ -1,0 +1,11 @@
+GetSolverAbsoluteAccuracy() is positive: true
+F(1, 41) InverseCumulativeDistribution(0.95) = 4.078546, and CumulativeDistribution of it = 0.95
+F(2, 41) InverseCumulativeDistribution(0.95) = 3.225684, and CumulativeDistribution of it = 0.95
+F(3, 60) InverseCumulativeDistribution(0.99) = 4.125892, and CumulativeDistribution of it = 0.99
+F(6, 1184) InverseCumulativeDistribution(0.95) = 2.106225, and CumulativeDistribution of it = 0.95
+F(1, 53) InverseCumulativeDistribution(0.5) = 0.461241, and CumulativeDistribution of it = 0.5
+F(5, 2) InverseCumulativeDistribution(0.9) = 9.292626, and CumulativeDistribution of it = 0.9
+F(4, 3) InverseCumulativeDistribution(0.95) = 9.117182, and CumulativeDistribution of it = 0.95
+F(1, 41) InverseSurvival(0.05) = 4.078546
+F(1, 41) InverseCumulativeDistribution(0) is 0: true
+F(1, 41) InverseCumulativeDistribution(1) is infinite: true

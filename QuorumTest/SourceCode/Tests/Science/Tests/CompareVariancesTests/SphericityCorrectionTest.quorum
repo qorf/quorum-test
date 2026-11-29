@@ -1,0 +1,84 @@
+package Science.Tests
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Tests.CompareVariances
+use Libraries.Compute.Statistics.Tests.CompareMeans
+use Libraries.Compute.Statistics.Reporting.CompareVariancesResult
+use Libraries.Compute.Statistics.Reporting.CompareMeansResult
+
+/*
+    Mauchly's test, the sphericity corrections and the corrected repeated
+    measures ANOVA on pingouin's rm_anova_wide (four measurements: Before,
+    1 week, 2 week and 3 week), keeping the 9 subjects with every
+    measurement, as R's na.omit and pingouin do. References: R 4.6.2
+    (mauchly.test, and anova(..., test = "Spherical") on an mlm, for W, its
+    p, the ANOVA and its Greenhouse-Geisser and Huynh-Feldt corrected
+    p-values) and pingouin 0.7.0 (sphericity, epsilon, rm_anova), which
+    agree; R prints the epsilons to 4 places, so their expected values are
+    pingouin's (0.6943 and 0.9434 in R). To one part in a million, except
+    Mauchly's p (next).
+
+    Mauchly's p is checked against R's 0.1633649437 to within 2e-4, not one
+    part in a million. R's mauchly.test has 3 * p (the number of
+    measurements, 4) in its second-order correction term w2, where its
+    other terms use the number of contrasts (3); pingouin copies R on
+    purpose, saying in its source that Anderson (An Introduction to
+    Multivariate Statistical Analysis, 3rd ed., 2003) uses the number of
+    contrasts there. Quorum uses the number of contrasts and gives
+    0.1632674881, that formula's value. Which is right is open (2026-11-28;
+    plans: Plans/Testing/StatisticsReferenceTests.md); either passes here.
+*/
+class SphericityCorrectionTest is ReferenceValueTest
+    constant number FRACTION = 0.000001
+    // Mauchly's p: R's and the other form of its correction term differ by 1e-4
+    constant number MAUCHLY_P_TOLERANCE = 0.0002
+
+    on create
+        SetName("Mauchly's test and sphericity corrections, against R and pingouin")
+    end
+
+    action Run
+        DataFrame frame = GetFrame()
+        frame:SelectAllColumns()
+        CompareVariances mauchly
+        mauchly:RepeatedMeasures(true)
+        frame:Calculate(mauchly)
+        CompareVariancesResult sphericity = mauchly:GetResult()
+        text source = sphericity:GetSources():Get(0)
+        Relative(sphericity:GetInformation():GetValue(source):GetValue("W"), 0.3067837341, FRACTION, "Mauchly's W")
+        Relative(sphericity:GetInformation():GetValue(source):GetValue("df"), 5, FRACTION, "Mauchly's df")
+        Near(sphericity:GetInformation():GetValue(source):GetValue("p"), 0.1633649437, MAUCHLY_P_TOLERANCE, "Mauchly's p")
+        Relative(sphericity:GetInformation():GetValue(source):GetValue("gg"), 0.6943293313, FRACTION, "Greenhouse-Geisser epsilon")
+        Relative(sphericity:GetInformation():GetValue(source):GetValue("hf"), 0.9434318047, FRACTION, "Huynh-Feldt epsilon")
+        Relative(sphericity:GetInformation():GetValue(source):GetValue("lb"), 1.0 / 3.0, FRACTION, "lower-bound epsilon")
+
+        DataFrame measures = GetFrame()
+        measures:SelectAllColumns()
+        CompareMeans anova
+        anova:RepeatedMeasures(true)
+        measures:Calculate(anova)
+        CompareMeansResult result = anova:GetResult()
+        Relative(result:GetInformation():GetValue("Measures"):GetValue("F"), 5.20065155118, FRACTION, "repeated measures F")
+        Relative(result:GetInformation():GetValue("Measures"):GetValue("df"), 3, FRACTION, "repeated measures df")
+        Relative(result:GetInformation():GetValue("Measures"):GetValue("error df"), 24, FRACTION, "repeated measures error df")
+        Probability(result:GetInformation():GetValue("Measures"):GetValue("p"), 0.006557141894, "repeated measures p")
+        Probability(result:GetInformation():GetValue("Measures"):GetValue("gg p"), 0.01669930734, "Greenhouse-Geisser corrected p")
+        Probability(result:GetInformation():GetValue("Measures"):GetValue("hf p"), 0.007782689909, "Huynh-Feldt corrected p")
+        Finish()
+    end
+
+    /* rm_anova_wide's 9 complete rows. */
+    action GetFrame returns DataFrame
+        DataFrame frame
+        frame:LoadFromCommaSeparatedValue("Before,Week1,Week2,Week3
+4.3,5.3,4.8,6.3
+3.9,2.3,5.6,4.3
+5.1,4.2,6,6.3
+3.8,3.6,4.8,6.8
+3.8,5.4,5.1,6.3
+4.5,3,7.7,5.8
+3.7,7.1,5.5,4.8
+4.4,4.7,4.2,5.5
+3.7,3,4,7.1")
+        return frame
+    end
+end

@@ -1,0 +1,75 @@
+package Science.Tests
+use Libraries.Compute.Statistics.DataFrameColumn
+use Libraries.Compute.Statistics.Calculations.Median
+use Libraries.Compute.Statistics.Calculations.Mode
+use Libraries.Containers.Array
+
+/*
+    Median and Mode against R 4.6.2 (median) and NumPy and SciPy
+    (numpy.median, scipy.stats.mode): the median of an even count is the
+    average of the middle two (4.5 for x = 2, 4, 4, 4, 5, 5, 7, 9), of an
+    odd count the middle value (4 for its first seven), and of two values
+    their average (1.5 for 1 and 2); x's only mode is 4.
+    A missing cell is left out, as R's median(x, na.rm = TRUE) and
+    pandas leave it out: 4, 6, 8, 10 and one missing cell has median 7.
+    The library turns missing cells into 0 (NumberColumn:ConvertToVector),
+    which gives 6 there, so that case is expected to fail; the count is
+    odd with the 0, so only that bug shows, not the even-count one.
+    For 1, 1, 2, 2, 3 there are two modes, 1 and 2, and for 1, 2, 3 every
+    value is one, as Python's statistics.multimode gives (R has no mode
+    function); the modes may come back in any order.
+*/
+class MedianModeTest is ReferenceValueTest
+    constant number TOLERANCE = 0.000000001
+
+    on create
+        SetName("Median and mode, against R and Python")
+    end
+
+    action Run
+        ReferenceColumns columns
+        DataFrameColumn x = columns:GetX()
+        Median median
+        x:Calculate(median)
+        Near(median:GetMedian(), 4.5, TOLERANCE, "median of 8 values")
+
+        DataFrameColumn seven = columns:Make("x7", "2,4,4,4,5,5,7")
+        Median oddMedian
+        seven:Calculate(oddMedian)
+        Near(oddMedian:GetMedian(), 4, TOLERANCE, "median of 7 values")
+
+        DataFrameColumn two = columns:Make("t", "1,2")
+        Median twoMedian
+        two:Calculate(twoMedian)
+        Near(twoMedian:GetMedian(), 1.5, TOLERANCE, "median of 1 and 2")
+
+        DataFrameColumn missing = columns:Make("m", "4,6,8,10,?")
+        Median missingMedian
+        missing:Calculate(missingMedian)
+        Near(missingMedian:GetMedian(), 7, TOLERANCE, "median of 4, 6, 8, 10 and a missing cell")
+
+        Mode mode
+        x:Calculate(mode)
+        Array<number> modes = mode:GetModes()
+        That(modes:GetSize() = 1, "one mode: got " + modes:GetSize())
+        if modes:GetSize() > 0
+            Near(modes:Get(0), 4, TOLERANCE, "the mode")
+        end
+        That(mode:HasDuplicates(), "HasDuplicates is true")
+
+        DataFrameColumn twoModes = columns:Make("b", "1,1,2,2,3")
+        Mode bimodal
+        twoModes:Calculate(bimodal)
+        Array<number> both = bimodal:GetModes()
+        That(both:GetSize() = 2, "1, 1, 2, 2, 3 has two modes: got " + both:GetSize())
+        That(both:Has(1.0) and both:Has(2.0), "1, 1, 2, 2, 3 has the modes 1 and 2")
+        That(bimodal:HasDuplicates(), "1, 1, 2, 2, 3: HasDuplicates is true")
+
+        DataFrameColumn distinct = columns:Make("d", "1,2,3")
+        Mode none
+        distinct:Calculate(none)
+        That(none:GetModes():GetSize() = 3, "1, 2, 3: every value is a mode, got " + none:GetModes():GetSize())
+        That(not none:HasDuplicates(), "1, 2, 3: HasDuplicates is false")
+        Finish()
+    end
+end

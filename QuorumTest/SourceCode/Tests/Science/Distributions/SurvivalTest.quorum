@@ -1,0 +1,73 @@
+package Science.Tests
+use Libraries.Compute.Statistics.Distributions.NormalDistribution
+use Libraries.Compute.Statistics.Distributions.ClassificationDistribution
+use Libraries.Compute.Statistics.Distributions.VarianceRatioDistribution
+use Libraries.Compute.Statistics.Distributions.HeavyTailNormalDistribution
+use Libraries.Compute.Statistics.Distributions.RangeRatioDistribution
+
+/*
+    Survival and InverseSurvival. The survival function is P(X > x), 1
+    minus the cumulative distribution at x (the NIST/SEMATECH e-Handbook of
+    Statistical Methods, section 1.3.6.2). Until 2026-11-28, Survival(p)
+    returned CumulativeDistribution(1 - p) for every distribution.
+
+    The normal, chi-squared, F and t distributions compute the upper tail
+    directly, as R's lower.tail = FALSE does, so very small probabilities
+    keep their digits; 1 - CumulativeDistribution(x) gives 0 for each tiny
+    case below. Other distributions use the generic 1 -
+    CumulativeDistribution(x), checked here through RangeRatioDistribution.
+
+    References: R 4.6.2 (pnorm, pchisq, pf, pt and ptukey with lower.tail =
+    FALSE; qnorm) and SciPy 1.18.1 (stats.norm.sf, chi2.sf, f.sf, t.sf,
+    studentized_range.sf), which agree to 12 significant figures (3e-13 for
+    the studentized range). Ordinary values to 1e-9; tiny tails to one part
+    in 10^8 of their size; InverseSurvival to 1e-6.
+*/
+class SurvivalTest is ReferenceValueTest
+    constant number TOLERANCE = 0.000000001
+    constant number FRACTION = 0.00000001
+    constant number INVERSE_TOLERANCE = 0.000001
+
+    on create
+        SetName("Survival and InverseSurvival, against R and SciPy")
+    end
+
+    action Run
+        NormalDistribution normal
+        Near(normal:Survival(1.5), 0.0668072012689, TOLERANCE, "normal Survival(1.5)")
+        Near(normal:Survival(-0.5), 0.691462461274, TOLERANCE, "normal Survival(-0.5)")
+        Relative(normal:Survival(9), 1.12858840595e-19, FRACTION, "normal Survival(9)")
+        Near(normal:InverseSurvival(0.025), 1.959963985, INVERSE_TOLERANCE, "normal InverseSurvival(0.025)")
+
+        NormalDistribution shifted
+        shifted:Setup(100, 15)
+        Near(shifted:Survival(115), 0.158655253931, TOLERANCE, "normal (mean 100, standard deviation 15) Survival(115)")
+
+        ClassificationDistribution chiSquared
+        chiSquared:Setup(1)
+        Near(chiSquared:Survival(3.84), 0.0500435212487, TOLERANCE, "chi-squared (1 df) Survival(3.84)")
+        ClassificationDistribution chiSquaredSix
+        chiSquaredSix:Setup(6)
+        Relative(chiSquaredSix:Survival(124.3816636), 1.9554729874e-24, FRACTION, "chi-squared (6 df) Survival(124.3816636)")
+
+        VarianceRatioDistribution f
+        f:Setup(1, 41)
+        Near(f:Survival(4.0785457), 0.0500000008385, TOLERANCE, "F (1 and 41 df) Survival(4.0785457)")
+        Relative(f:Survival(598.32), 4.48174601979e-26, FRACTION, "F (1 and 41 df) Survival(598.32)")
+
+        HeavyTailNormalDistribution t
+        t:Setup(5)
+        Near(t:Survival(2), 0.0509697394149, TOLERANCE, "t (5 df) Survival(2)")
+        HeavyTailNormalDistribution tTen
+        tTen:Setup(10)
+        Near(tTen:Survival(-1.5), 0.917746336777, TOLERANCE, "t (10 df) Survival(-1.5)")
+        HeavyTailNormalDistribution tTwentyNine
+        tTwentyNine:Setup(29)
+        Relative(tTwentyNine:Survival(23.2846887), 1.28272925285e-20, FRACTION, "t (29 df) Survival(23.2846887)")
+
+        RangeRatioDistribution range
+        range:Setup(3, 20)
+        Near(range:Survival(3.5), 0.0558918490821, TOLERANCE, "studentized range (3 means, 20 df) Survival(3.5), the generic action")
+        Finish()
+    end
+end

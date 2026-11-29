@@ -1,0 +1,46 @@
+package Science.Tests
+use Libraries.Compute.Statistics.Distributions.FastRangeRatioDistribution
+
+/*
+    FastRangeRatioDistribution (Algorithm AS 190, Lund and Lund, 1983), the
+    faster, less accurate way to the studentized range distribution,
+    against the same R 4.6.2 values as RangeRatioDistributionTest (ptukey,
+    and SciPy 1.18.1 for the inverses). Its documented accuracy is what is
+    checked: cumulative values within 2e-4 (they are about 1.1e-4 low;
+    0.949874 in the exact two-means case, where the answer is 0.95) and
+    inverses within 0.01 (they are 0.002 to 0.005 high). Lund and Lund give
+    a maximum error of about 0.0005.
+*/
+class FastRangeRatioDistributionTest is ReferenceValueTest
+    constant number CUMULATIVE_TOLERANCE = 0.0002
+    constant number INVERSE_TOLERANCE = 0.01
+
+    on create
+        SetName("Studentized range distribution (FastRangeRatioDistribution, AS 190), within its documented accuracy")
+    end
+
+    action Run
+        Cumulative(3, 20, 3.5, 0.9441081509)
+        Cumulative(4, 10, 2.0, 0.4810373244)
+        Cumulative(5, 60, 5.0, 0.9931664172)
+        Cumulative(2, 20, 2.949997798, 0.95)
+        Inverse(3, 20, 0.95, 3.577934725220)
+        Inverse(4, 10, 0.95, 4.326582115731)
+        Inverse(5, 60, 0.99, 4.817781695465)
+        Finish()
+    end
+
+    private action Cumulative(number means, number df, number q, number expected)
+        FastRangeRatioDistribution distribution
+        distribution:Setup(means, df)
+        Near(distribution:CumulativeDistribution(q), expected, CUMULATIVE_TOLERANCE,
+            "CumulativeDistribution(" + q + ") with " + means + " means and " + df + " df")
+    end
+
+    private action Inverse(number means, number df, number p, number expected)
+        FastRangeRatioDistribution distribution
+        distribution:Setup(means, df)
+        Near(distribution:InverseCumulativeDistribution(p), expected, INVERSE_TOLERANCE,
+            "InverseCumulativeDistribution(" + p + ") with " + means + " means and " + df + " df")
+    end
+end

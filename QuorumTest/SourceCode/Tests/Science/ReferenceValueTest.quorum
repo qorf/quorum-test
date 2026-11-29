@@ -1,0 +1,111 @@
+package Science.Tests
+use Libraries.Testing.Test
+use Libraries.Compute.Math
+
+/*
+    ReferenceValueTest is what the reference value tests share (plans:
+    Plans/Testing/StatisticsReferenceTests.md): checks that a value is near
+    one computed in both R and Python, with the failures named in the
+    test's message so a failed run says which value was wrong, what it was
+    and what R gives. The reference scripts are in ComputeShaders'
+    Compute/References/Science (reference_values.R, reference_values.py and
+    reference_datasets.py).
+*/
+class ReferenceValueTest is Test
+    // p-values smaller than this are compared to within ABSOLUTE_PROBABILITY,
+    // since a p-value found as 1 minus a cumulative probability can't resolve them
+    constant number TINY_PROBABILITY = 0.000001
+    constant number ABSOLUTE_PROBABILITY = 0.000000000001
+    constant number PROBABILITY_FRACTION = 0.000001
+
+    text failures = ""
+    integer checks = 0
+    Math math
+
+    /*
+        Checks that a value is within a tolerance of the reference.
+
+        Attribute: Parameter value The value computed.
+        Attribute: Parameter expected The reference value.
+        Attribute: Parameter tolerance How far apart they may be.
+        Attribute: Parameter what What the value is, for the message.
+    */
+    action Near(number value, number expected, number tolerance, text what)
+        checks = checks + 1
+        if not Check(value, expected, tolerance)
+            AddFailure(what + ": got " + value + ", R and Python give " + expected)
+        end
+    end
+
+    /*
+        Checks that a value is within a fraction of the reference's size,
+        for very large or very small values.
+
+        Attribute: Parameter value The value computed.
+        Attribute: Parameter expected The reference value.
+        Attribute: Parameter fraction How far apart they may be, as a fraction of the reference.
+        Attribute: Parameter what What the value is, for the message.
+    */
+    action Relative(number value, number expected, number fraction, text what)
+        checks = checks + 1
+        boolean right = math:AbsoluteValue(value - expected) <= fraction * math:AbsoluteValue(expected)
+        Check(right, true)
+        if not right
+            AddFailure(what + ": got " + value + ", R and Python give " + expected)
+        end
+    end
+
+    /*
+        Checks a p-value: to one part in a million, or, below 1e-6, to
+        within 1e-12.
+
+        Attribute: Parameter value The p-value computed.
+        Attribute: Parameter expected The reference p-value.
+        Attribute: Parameter what What the p-value is, for the message.
+    */
+    action Probability(number value, number expected, text what)
+        if expected < TINY_PROBABILITY
+            Near(value, expected, ABSOLUTE_PROBABILITY, what)
+        else
+            Relative(value, expected, PROBABILITY_FRACTION, what)
+        end
+    end
+
+    /*
+        Checks that something is true.
+
+        Attribute: Parameter value The check.
+        Attribute: Parameter what What failed, for the message.
+    */
+    action That(boolean value, text what)
+        checks = checks + 1
+        Check(value, true)
+        if not value
+            AddFailure(what)
+        end
+    end
+
+    /* Adds a failure to the message. */
+    action AddFailure(text line)
+        if failures = ""
+            failures = line
+        else
+            failures = failures + "; " + line
+        end
+    end
+
+    /*
+        Sets the message, once every check has run: the failures, or how
+        many checks matched. The failures also go in the error message,
+        which is what QuorumTest writes to Fail.txt for a failed Science
+        test (it doesn't write the message).
+    */
+    action Finish
+        if failures = ""
+            SetMessage("all " + checks + " values match R and Python")
+        else
+            SetMessage(failures)
+            SetErrorMessage(failures)
+        end
+    end
+end

@@ -7,6 +7,19 @@ use Libraries.Compute.Statistics.Reporting.CompareMeansResult
 
 /*
     This class tests a bonferroni procedure on pairwise comparisons with tukey/nemenyi/games-howell corrections
+
+    The Tukey, Games-Howell and Nemenyi (after Friedman) p-values are R
+    4.6.2's ptukey on each pair's t value and degrees of freedom (with 3
+    means; infinite degrees of freedom for Nemenyi), since the studentized
+    range moved to RangeRatioDistribution (2026-11-28); they were about
+    1e-4 larger with the old AS 190 algorithm. The repeated measures Tukey
+    pairs y - x2 and x1 - x2, with small non-integer degrees of freedom
+    (5.09 and 4.14), are SciPy 1.18.1's studentized_range instead: there
+    R's ptukey is off by up to 1.3e-7, while SciPy, an adaptive
+    integration and RangeRatioDistribution's method agree to 4e-13. The
+    other values agree between R and SciPy to 2e-10. Nemenyi after Kruskal-Wallis
+    uses the chi-squared distribution here (the data have ties) and is
+    unchanged.
 */
 class UndefinedCompareMeansPairwiseFittedLenientCorrectionTest is Test
 
@@ -37,17 +50,17 @@ class UndefinedCompareMeansPairwiseFittedLenientCorrectionTest is Test
         CompareMeansResult result0 = compare:GetResults():Get(0)
         Check(result0:GetTestStatistic(), -0.5391887461014682)
         Check(result0:GetDegreesOfFreedom(), 14.0)
-        Check(result0:GetProbabilityValue(), 0.8536147517276795)
+        Check(result0:GetProbabilityValue(), 0.8535337515934955)
         // Compare y-x2
         CompareMeansResult result1 = compare:GetResults():Get(1)
         Check(result1:GetTestStatistic(), 4.9010513737899055)
         Check(result1:GetDegreesOfFreedom(), 14.0)
-        Check(result1:GetProbabilityValue(), 7.789796799934079e-4)
+        Check(result1:GetProbabilityValue(), 0.0006410434637775797)
         // Compare x1-x2
         CompareMeansResult result2 = compare:GetResults():Get(2)
         Check(result2:GetTestStatistic(), 5.212157878980858)
         Check(result2:GetDegreesOfFreedom(), 14.0)
-        Check(result2:GetProbabilityValue(), 5.101642356866165e-4)
+        Check(result2:GetProbabilityValue(), 0.0003628665683589327)
 
         // Tukey HSD Repeated Measures with gg correction
         CompareMeansPairwise compare1
@@ -59,17 +72,17 @@ class UndefinedCompareMeansPairwiseFittedLenientCorrectionTest is Test
         CompareMeansResult result01 = compare1:GetResults():Get(0)
         Check(result01:GetTestStatistic(), -0.35287261858121766)
         Check(result01:GetDegreesOfFreedom(), 4.143995146948485)
-        Check(result01:GetProbabilityValue(), 0.9348237574561253)
+        Check(result01:GetProbabilityValue(), 0.9347154156450548)
         // Compare y-x2
         CompareMeansResult result02 = compare1:GetResults():Get(1)
         Check(result02:GetTestStatistic(), 6.986877847908109)
         Check(result02:GetDegreesOfFreedom(), 4.143995146948485)
-        Check(result02:GetProbabilityValue(), 0.00446583862122818)
+        Check(result02:GetProbabilityValue(), 0.004309257041455239)
         // Compare x1-x2
         CompareMeansResult result03 = compare1:GetResults():Get(2)
         Check(result03:GetTestStatistic(), 7.339750466489327)
         Check(result03:GetDegreesOfFreedom(), 4.143995146948485)
-        Check(result03:GetProbabilityValue(), 0.0037305398119720223)
+        Check(result03:GetProbabilityValue(), 0.003563664299033209)
 
         // Games-Howell
         CompareMeansPairwise compare2
@@ -81,17 +94,17 @@ class UndefinedCompareMeansPairwiseFittedLenientCorrectionTest is Test
         CompareMeansResult result3 = compare2:GetResults():Get(0)
         Check(result3:GetTestStatistic(), -0.6211699365166945)
         Check(result3:GetDegreesOfFreedom(), 8.612542018209746)
-        Check(result3:GetProbabilityValue(), 0.8127480017401523)
+        Check(result3:GetProbabilityValue(), 0.8126530907859179)
         // Compare y-x2
         CompareMeansResult result4 = compare2:GetResults():Get(1)
         Check(result4:GetTestStatistic(), 4.681076771500411)
         Check(result4:GetDegreesOfFreedom(), 9.074870440383508)
-        Check(result4:GetProbabilityValue(), 0.0030215163722205896)
+        Check(result4:GetProbabilityValue(), 0.002896815403240383)
         // Compare x1-x2
         CompareMeansResult result5 = compare2:GetResults():Get(2)
         Check(result5:GetTestStatistic(), 5.0349195096571755)
         Check(result5:GetDegreesOfFreedom(), 8.879613355658485)
-        Check(result5:GetProbabilityValue(), 0.002033970048642142)
+        Check(result5:GetProbabilityValue(), 0.001896111014499713)
 
         // Nemenyi Kruskal (X2 approximation)
         CompareMeansPairwise compare3
@@ -126,16 +139,16 @@ class UndefinedCompareMeansPairwiseFittedLenientCorrectionTest is Test
         CompareMeansResult result9 = compare4:GetResults():Get(0)
         Check(result9:GetTestStatistic(), -0.9486832980505132)
         Check(result9:GetDegreesOfFreedom(), 3.0)
-        Check(result9:GetProbabilityValue(), 0.6094198894367854)
+        Check(result9:GetProbabilityValue(), 0.6094107155484216)
         // Compare y-x2
         CompareMeansResult result10 = compare4:GetResults():Get(1)
         Check(result10:GetTestStatistic(), 1.8973665961010278)
         Check(result10:GetDegreesOfFreedom(), 3.0)
-        Check(result10:GetProbabilityValue(), 0.13941324851899928)
+        Check(result10:GetProbabilityValue(), 0.139404642888969)
         // Compare x1-x2
         CompareMeansResult result11 = compare4:GetResults():Get(2)
         Check(result11:GetTestStatistic(), 2.846049894151541)
         Check(result11:GetDegreesOfFreedom(), 3.0)
-        Check(result11:GetProbabilityValue(), 0.01231480130066509)
+        Check(result11:GetProbabilityValue(), 0.01231046330077679)
     end
 end

@@ -1,0 +1,40 @@
+package Science.Tests
+use Libraries.Compute.Statistics.Distributions.ClassificationDistribution
+
+/*
+    The chi-squared distribution (ClassificationDistribution) against R
+    4.6.2 (pchisq, qchisq) and SciPy 1.18.1 (stats.chi2), which agree to 10
+    significant figures. Cumulative values to 1e-9; inverses, through
+    NumberDistribution's root finder, to 1e-6.
+*/
+class ChiSquaredDistributionTest is ReferenceValueTest
+    constant number TOLERANCE = 0.000000001
+    constant number INVERSE_TOLERANCE = 0.000001
+
+    on create
+        SetName("Chi-squared distribution, against R and SciPy")
+    end
+
+    action Run
+        Cumulative(1, 3.84, 0.9499564788)
+        Cumulative(5, 10, 0.9247647539)
+        Cumulative(20, 30, 0.9301463393)
+        Cumulative(2, 0.5, 0.2211992169)
+        Inverse(1, 0.95, 3.841458821)
+        Inverse(5, 0.95, 11.07049769)
+        Inverse(20, 0.99, 37.56623479)
+        Finish()
+    end
+
+    private action Cumulative(number df, number x, number expected)
+        ClassificationDistribution distribution
+        distribution:Setup(df)
+        Near(distribution:CumulativeDistribution(x), expected, TOLERANCE, "CumulativeDistribution(" + x + ") with " + df + " df")
+    end
+
+    private action Inverse(number df, number p, number expected)
+        ClassificationDistribution distribution
+        distribution:Setup(df)
+        Near(distribution:InverseCumulativeDistribution(p), expected, INVERSE_TOLERANCE, "InverseCumulativeDistribution(" + p + ") with " + df + " df")
+    end
+end

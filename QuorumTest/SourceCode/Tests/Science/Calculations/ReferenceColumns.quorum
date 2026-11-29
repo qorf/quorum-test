@@ -1,0 +1,38 @@
+package Science.Tests
+use Libraries.Compute.Statistics.Columns.NumberColumn
+use Libraries.Compute.Statistics.DataFrameColumn
+use Libraries.Containers.Array
+
+/*
+    Makes the number columns the reference calculation tests share: x = 2,
+    4, 4, 4, 5, 5, 7, 9 (mean 5, population standard deviation 2) and y =
+    1, 3, 2, 5, 4, 6, 8, 9, and any other list of numbers.
+*/
+class ReferenceColumns
+    action GetX returns DataFrameColumn
+        return Make("x", "2,4,4,4,5,5,7,9")
+    end
+
+    action GetY returns DataFrameColumn
+        return Make("y", "1,3,2,5,4,6,8,9")
+    end
+
+    /*
+        Makes a number column from numbers separated by commas.
+
+        Attribute: Parameter header The column's header.
+        Attribute: Parameter values The numbers, separated by commas.
+        Attribute: Returns The column.
+    */
+    action Make(text header, text values) returns DataFrameColumn
+        NumberColumn column
+        column:SetHeader(header)
+        Array<text> parts = values:Split(",")
+        integer i = 0
+        repeat while i < parts:GetSize()
+            column:Add(parts:Get(i))
+            i = i + 1
+        end
+        return column
+    end
+end

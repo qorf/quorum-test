@@ -1,0 +1,108 @@
+package Science.Tests
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Tests.Regression
+use Libraries.Compute.Statistics.Predictions.RegressionPrediction
+use Libraries.Compute.Vector
+
+/*
+    Linear regression on R's mtcars, mpg by wt and hp: the coefficients,
+    their standard errors, t values and p-values, R squared and adjusted R
+    squared, the F test, the residual standard error and a prediction,
+    against R 4.6.2 (summary(lm(mpg ~ wt + hp, mtcars)), predict) and
+    statsmodels 0.15.0 (ols), which agree to 10 significant figures.
+    RegressionTest1 checks coefficients, t values and residuals on a small
+    made-up data set; nothing checked the standard errors, the coefficient
+    p-values, adjusted R squared or the residual standard error before.
+    Values to one part in a million; p-values below 1e-6 (the intercept's
+    2.6e-20 and the F test's 9.1e-12) to within 1e-12. The data are
+    mtcars' 32 rows (disp is for ReducibilityReferenceTest and unused here).
+*/
+class RegressionStandardErrorsTest is ReferenceValueTest
+    constant number FRACTION = 0.000001
+
+    on create
+        SetName("Regression standard errors and fit on mtcars, against R and statsmodels")
+    end
+
+    action Run
+        DataFrame frame
+        frame:LoadFromCommaSeparatedValue(GetData())
+        frame:AddSelectedColumn(0)
+        frame:AddSelectedFactorRange(1, 2)
+        Regression regression = frame:RegressionOnSelected()
+
+        Vector coefficients = regression:GetCoefficients()
+        Relative(coefficients:Get(0), 37.22727011645, FRACTION, "intercept")
+        Relative(coefficients:Get(1), -3.87783074240, FRACTION, "wt coefficient")
+        Relative(coefficients:Get(2), -0.03177294698, FRACTION, "hp coefficient")
+
+        Vector errors = regression:GetCoefficientStandardErrors()
+        Relative(errors:Get(0), 1.598787537999, FRACTION, "intercept standard error")
+        Relative(errors:Get(1), 0.632733494377, FRACTION, "wt standard error")
+        Relative(errors:Get(2), 0.009029709676, FRACTION, "hp standard error")
+
+        Vector t = regression:GetCoefficientTestStatistics()
+        Relative(t:Get(0), 23.28468870, FRACTION, "intercept t")
+        Relative(t:Get(1), -6.12869522, FRACTION, "wt t")
+        Relative(t:Get(2), -3.51871191, FRACTION, "hp t")
+
+        Vector p = regression:GetCoefficientProbabilityValues()
+        Probability(p:Get(0), 2.565458512e-20, "intercept p")
+        Probability(p:Get(1), 1.119647136e-06, "wt p")
+        Probability(p:Get(2), 0.001451228532, "hp p")
+
+        Relative(regression:GetEffectSize(), 0.8267854519, FRACTION, "R squared")
+        Relative(regression:GetAdjustedEffectSize(), 0.814839621, FRACTION, "adjusted R squared")
+        Relative(regression:GetTestStatistic(), 69.21121339, FRACTION, "F")
+        Near(regression:GetNumeratorDegreesOfFreedom(), 2, FRACTION, "F numerator degrees of freedom")
+        Near(regression:GetDenominatorDegreesOfFreedom(), 29, FRACTION, "F denominator degrees of freedom")
+        Probability(regression:GetProbabilityValue(), 9.109054385e-12, "F test p")
+        Relative(regression:GetResidualStandardError(), 2.593411777, FRACTION, "residual standard error")
+
+        DataFrame cars
+        cars:LoadFromCommaSeparatedValue("mpg,wt,hp
+0,3,150")
+        cars:AddSelectedColumn(0)
+        cars:AddSelectedFactorRange(1, 2)
+        RegressionPrediction prediction = regression:Predict(cars)
+        Relative(prediction:GetResultFrame():GetColumn("mpg"):GetAsNumber(0), 20.82783584, FRACTION, "prediction at wt 3 and hp 150")
+        Finish()
+    end
+
+    /* mtcars (R's datasets package): mpg, wt, hp and disp for its 32 cars. */
+    action GetData returns text
+        return "mpg,wt,hp,disp
+21,2.62,110,160
+21,2.875,110,160
+22.8,2.32,93,108
+21.4,3.215,110,258
+18.7,3.44,175,360
+18.1,3.46,105,225
+14.3,3.57,245,360
+24.4,3.19,62,146.7
+22.8,3.15,95,140.8
+19.2,3.44,123,167.6
+17.8,3.44,123,167.6
+16.4,4.07,180,275.8
+17.3,3.73,180,275.8
+15.2,3.78,180,275.8
+10.4,5.25,205,472
+10.4,5.424,215,460
+14.7,5.345,230,440
+32.4,2.2,66,78.7
+30.4,1.615,52,75.7
+33.9,1.835,65,71.1
+21.5,2.465,97,120.1
+15.5,3.52,150,318
+15.2,3.435,150,304
+13.3,3.84,245,350
+19.2,3.845,175,400
+27.3,1.935,66,79
+26,2.14,91,120.3
+30.4,1.513,113,95.1
+15.8,3.17,264,351
+19.7,2.77,175,145
+15,3.57,335,301
+21.4,2.78,109,121"
+    end
+end

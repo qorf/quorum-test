@@ -1,0 +1,38 @@
+package Science.Tests
+use Libraries.Compute.Statistics.Distributions.HeavyTailNormalDistribution
+
+/*
+    Student's t distribution (HeavyTailNormalDistribution) against R 4.6.2
+    (pt, dt, qt) and SciPy 1.18.1 (stats.t), which agree to 10 significant
+    figures: cumulative values and densities from 1 to 30 degrees of
+    freedom, and an inverse, which goes through NumberDistribution's root
+    finder. Cumulative values and densities to 1e-9; the inverse to 1e-6
+    (the solver stops at 1e-9).
+*/
+class StudentTDistributionTest is ReferenceValueTest
+    constant number TOLERANCE = 0.000000001
+    constant number INVERSE_TOLERANCE = 0.000001
+
+    on create
+        SetName("Student's t distribution, against R and SciPy")
+    end
+
+    action Run
+        Values(5, 2.0, 0.9490302606, 0.06509031033)
+        Values(10, -1.5, 0.08225366322, 0.1274447943)
+        Values(30, 3.0, 0.997305018, 0.006779062746)
+        Values(1, 0.5, 0.6475836177, 0.2546479089)
+
+        HeavyTailNormalDistribution distribution
+        distribution:Setup(10)
+        Near(distribution:InverseCumulativeDistribution(0.975), 2.228138852, INVERSE_TOLERANCE, "InverseCumulativeDistribution(0.975) with 10 df")
+        Finish()
+    end
+
+    private action Values(number df, number t, number cumulative, number density)
+        HeavyTailNormalDistribution distribution
+        distribution:Setup(df)
+        Near(distribution:CumulativeDistribution(t), cumulative, TOLERANCE, "CumulativeDistribution(" + t + ") with " + df + " df")
+        Near(distribution:Density(t), density, TOLERANCE, "Density(" + t + ") with " + df + " df")
+    end
+end

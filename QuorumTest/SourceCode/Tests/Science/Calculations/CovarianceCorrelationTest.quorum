@@ -1,0 +1,47 @@
+package Science.Tests
+use Libraries.Compute.Statistics.DataFrameColumn
+use Libraries.Compute.Statistics.Calculations.Covariance
+use Libraries.Compute.Statistics.Calculations.Correlation
+
+/*
+    The Covariance and Correlation calculations (as opposed to the matrix
+    transforms, tested in the Statistics scripts), never tested before,
+    against R 4.6.2 (cov, cov * (n - 1) / n, cor) and NumPy (cov,
+    cov(bias=True), corrcoef), for x = 2, 4, 4, 4, 5, 5, 7, 9 and y = 1, 3,
+    2, 5, 4, 6, 8, 9: population covariance 4.875 (dividing by n; the
+    class's documented default), sample covariance 5.571428571 (dividing
+    by n - 1, with UseSample(true); R's cov gives this one), and Pearson's
+    r 0.9254290459. To 1e-9.
+*/
+class CovarianceCorrelationTest is ReferenceValueTest
+    constant number TOLERANCE = 0.000000001
+
+    on create
+        SetName("Covariance and correlation calculations, against R and Python")
+    end
+
+    action Run
+        ReferenceColumns columns
+        DataFrameColumn x = columns:GetX()
+        DataFrameColumn y = columns:GetY()
+
+        Covariance population
+        population:Calculate(x, y)
+        Near(population:GetCovariance(), 4.875, TOLERANCE, "population covariance (the default)")
+
+        Covariance sample
+        sample:UseSample(true)
+        sample:Calculate(x, y)
+        Near(sample:GetCovariance(), 5.571428571, TOLERANCE, "sample covariance (UseSample)")
+
+        Covariance explicit
+        explicit:UsePopulation(true)
+        explicit:Calculate(x, y)
+        Near(explicit:GetCovariance(), 4.875, TOLERANCE, "population covariance (UsePopulation)")
+
+        Correlation correlation
+        correlation:Calculate(x, y)
+        Near(correlation:GetCorrelation(), 0.9254290459, TOLERANCE, "Pearson's r")
+        Finish()
+    end
+end

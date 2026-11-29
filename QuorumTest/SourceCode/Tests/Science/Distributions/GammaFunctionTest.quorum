@@ -1,0 +1,60 @@
+package Science.Tests
+use Libraries.Compute.Statistics.Distributions.Gamma
+
+/*
+    The gamma function, its logarithm and the regularized incomplete gamma
+    functions, against R 4.6.2 (gamma, lgamma, pgamma, with lower.tail =
+    FALSE for Q) and SciPy 1.18.1 (special.gamma, gammaln, gammainc,
+    gammaincc), which agree to 10 significant figures. Each value is
+    checked to one part in 10^8 of its size, since they range from 8.4e-16
+    to 9.5e307. Gamma(171.5) is near the largest number a double holds, and
+    RegularizedGammaQ(2.5, 40) is a tail too small to get as 1 minus P.
+    LogGamma(1) is 0, checked to within 1e-12.
+
+    Gamma around the old overflow (fixed 2026-11-28): the Lanczos form's
+    factor y^(x + 1/2) overflowed from x = 141.73, so Gamma returned
+    Infinity from there to 171.62, and 0 below -141.7 through the
+    reflection formula. Checked at 141.5 (below the old limit), 142, 171.5,
+    171.62, -150.5 and -170.5. R's gamma gives Inf at 171.62 (its own limit
+    is about 171.614), so that one is SciPy's alone; R and SciPy agree to
+    about 1e-14 on the others.
+*/
+class GammaFunctionTest is ReferenceValueTest
+    constant number FRACTION = 0.00000001
+    constant number ZERO_TOLERANCE = 0.000000000001
+
+    on create
+        SetName("Gamma functions, against R and SciPy")
+    end
+
+    action Run
+        Gamma gamma
+        Both(0.5, 1.772453851, 0.5723649429)
+        Both(4.5, 11.6317284, 2.453736571)
+        Both(10, 362880, 12.80182748)
+        Both(0.1, 9.513507699, 2.252712652)
+        Both(171.5, 9.483367567e+307, 709.143163)
+        Relative(gamma:Gamma(1), 1, FRACTION, "Gamma(1)")
+        Relative(gamma:Gamma(141.5), 1.5971089116512597e+242, FRACTION, "Gamma(141.5), below the old overflow")
+        Relative(gamma:Gamma(142), 1.8981437590761713e+243, FRACTION, "Gamma(142), just above the old overflow")
+        Relative(gamma:Gamma(171.62), 1.7576826789978125e+308, FRACTION, "Gamma(171.62), near the largest double")
+        Relative(gamma:Gamma(-150.5), -4.478447658150641e-264, FRACTION, "Gamma(-150.5)")
+        Relative(gamma:Gamma(-170.5), -3.3127395215386074e-308, FRACTION, "Gamma(-170.5)")
+        Near(gamma:LogGamma(1), 0, ZERO_TOLERANCE, "LogGamma(1)")
+
+        Relative(gamma:RegularizedGammaP(0.5, 0.2), 0.4729107431, FRACTION, "RegularizedGammaP(0.5, 0.2)")
+        Relative(gamma:RegularizedGammaQ(0.5, 0.2), 0.5270892569, FRACTION, "RegularizedGammaQ(0.5, 0.2)")
+        Relative(gamma:RegularizedGammaP(3, 2), 0.3233235838, FRACTION, "RegularizedGammaP(3, 2)")
+        Relative(gamma:RegularizedGammaQ(3, 2), 0.6766764162, FRACTION, "RegularizedGammaQ(3, 2)")
+        Relative(gamma:RegularizedGammaP(10, 15), 0.9301463393, FRACTION, "RegularizedGammaP(10, 15)")
+        Relative(gamma:RegularizedGammaQ(10, 15), 0.0698536607, FRACTION, "RegularizedGammaQ(10, 15)")
+        Relative(gamma:RegularizedGammaQ(2.5, 40), 8.391825115e-16, FRACTION, "RegularizedGammaQ(2.5, 40)")
+        Finish()
+    end
+
+    private action Both(number x, number value, number logarithm)
+        Gamma gamma
+        Relative(gamma:Gamma(x), value, FRACTION, "Gamma(" + x + ")")
+        Relative(gamma:LogGamma(x), logarithm, FRACTION, "LogGamma(" + x + ")")
+    end
+end

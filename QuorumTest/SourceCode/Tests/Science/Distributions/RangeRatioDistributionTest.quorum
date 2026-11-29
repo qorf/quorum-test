@@ -1,0 +1,77 @@
+package Science.Tests
+use Libraries.Compute.Statistics.Distributions.RangeRatioDistribution
+
+/*
+    The studentized range distribution, which Tukey's test uses
+    (RangeRatioDistribution, after Copenhaver and Holland, 1988), against
+    R 4.6.2 (ptukey) and SciPy 1.18.1 (stats.studentized_range), whose
+    cumulative values agree to 1e-10. The inverses are SciPy's, since R's
+    help page says qtukey "will be accurate to the 4th decimal place". R's
+    ptukey gives NaN below 2 degrees of freedom, so 1 degree of freedom is
+    checked against SciPy alone. P(Q <= 60) with 10 means and 2 degrees of
+    freedom is SciPy's 0.9971976778, which an adaptive integration
+    confirms (0.997197677851); R's ptukey gives 0.9991564, 2e-3 high, in
+    the same corner (few degrees of freedom, large q) where Copenhaver and
+    Holland's printed tables are off. Cumulative values to 1e-9; inverses
+    to 1e-7.
+
+    One case needs no reference program: with two means the studentized
+    range is sqrt(2) times the absolute value of Student's t, so P(Q <=
+    sqrt(2) t) = P(|T| <= t). At t = 2.085963447 (Student's t's 0.975 point
+    on 20 df) that is exactly 0.95, at q = 2.949997798.
+
+    The Tukey cases are R's TukeyHSD p-values for the default frame's y, x1
+    and x2 (3 groups of 6, 15 degrees of freedom), as 1 - P(Q <= sqrt(2)
+    |t|), with CompareMeansPairwiseFittedLenientCorrectionTest's t values.
+*/
+class RangeRatioDistributionTest is ReferenceValueTest
+    constant number CUMULATIVE_TOLERANCE = 0.000000001
+    constant number INVERSE_TOLERANCE = 0.0000001
+
+    on create
+        SetName("Studentized range distribution (RangeRatioDistribution), against R and SciPy")
+    end
+
+    action Run
+        Cumulative(3, 20, 3.5, 0.9441081509)
+        Cumulative(4, 10, 2.0, 0.4810373244)
+        Cumulative(5, 60, 5.0, 0.9931664172)
+        Cumulative(2, 20, 2.949997798, 0.95)
+        Cumulative(3, 2, 3.5, 0.7705284793)
+        Cumulative(3, 200, 3.5, 0.9624841798)
+        Cumulative(3, 1, 3.5, 0.6401247304)
+        Cumulative(10, 2, 60, 0.9971976778)
+        Inverse(3, 20, 0.95, 3.577934725220)
+        Inverse(4, 10, 0.95, 4.326582115731)
+        Inverse(5, 60, 0.99, 4.817781695465)
+        Inverse(2, 20, 0.95, 2.949997797738)
+        Tukey(-0.3348809561713313, 0.9402973266381045, "x1 - y")
+        Tukey(4.975374205974067, 0.0004593684106942719, "x2 - y")
+        Tukey(5.310255162145399, 0.0002428880238409814, "x2 - x1")
+        Finish()
+    end
+
+    private action Cumulative(number means, number df, number q, number expected)
+        RangeRatioDistribution distribution
+        distribution:Setup(means, df)
+        Near(distribution:CumulativeDistribution(q), expected, CUMULATIVE_TOLERANCE,
+            "CumulativeDistribution(" + q + ") with " + means + " means and " + df + " df")
+    end
+
+    private action Inverse(number means, number df, number p, number expected)
+        RangeRatioDistribution distribution
+        distribution:Setup(means, df)
+        Near(distribution:InverseCumulativeDistribution(p), expected, INVERSE_TOLERANCE,
+            "InverseCumulativeDistribution(" + p + ") with " + means + " means and " + df + " df")
+    end
+
+    private action Tukey(number t, number expected, text pair)
+        RangeRatioDistribution distribution
+        distribution:Setup(3, 15)
+        number q = t
+        if q < 0
+            q = 0 - q
+        end
+        Near(1 - distribution:CumulativeDistribution(1.4142135623730951 * q), expected, CUMULATIVE_TOLERANCE, "Tukey p for " + pair + " (R's TukeyHSD)")
+    end
+end
