@@ -1,0 +1,101 @@
+package Compute.Tests
+
+use Libraries.Compute.Matrix
+use Libraries.Compute.MatrixTransform.Multiply
+use Libraries.Containers.Array
+
+/*
+    This class tests a chain of multiplies on the graphics card with the
+    standard library's Multiply, each step using the one before's answer, as
+    statistics does (a Markov chain run forward, power iteration):
+    X(i + 1) = X(i) x M(i), with X(0) a 64 x 64 matrix of random numbers from
+    0 to 1 and each M(i) a random matrix whose rows add up to 1, so the
+    numbers stay the same size over the whole chain. One Multiply is kept for
+    the whole chain, its value matrix changed with SetValue at each step, as
+    a program would. After 50 steps:
+        - in the default mode (AUTOMATIC, a 64-bit mode the card can run),
+          the last answer must equal the CPU's chain exactly: no drift at all;
+        - in DOUBLE_NUMBER_32, two 32-bit numbers keep about 48 bits to the
+          CPU's 53, so the chains drift apart a little; the largest
+          difference, as a fraction of the largest number, must be below
+          1e-9 (a float-only card would be near 1e-7), and is reported.
+    Every step must run on the card.
+
+    Written on 2026-11-30 to replace the Compute project's ChainedMultiplyTest
+    and Number64ChainTest, which tested that project's stand-in shader
+    (Compute.Shaders.HardwareMultiply) rather than the library. Without a
+    graphics card that can compute, it passes and says skipped.
+*/
+class ChainedMultiplyTest is GraphicsCardTest
+    constant integer STEPS = 50
+    constant integer SIZE = 64
+    // the largest drift DOUBLE_NUMBER_32 may show over the chain, as a fraction of the largest number
+    constant number DRIFT = 0.000000001
+
+    MatrixTestValues values
+
+    on create
+        SetName("Multiply on the graphics card: a 50-step chain, exact in 64 bits")
+    end
+
+    action RunChecks
+        if not values:HasComputeDevice()
+            SetMessage("skipped: no graphics card can compute")
+            SetPassed(true)
+            return now
+        end
+        Step("making the chain's matrices")
+        Matrix start = values:RandomMatrix(SIZE, SIZE, 64)
+        Array<Matrix> chain
+        integer i = 0
+        repeat while i < STEPS
+            chain:Add(values:StochasticMatrix(SIZE, 64000 + i))
+            i = i + 1
+        end
+
+        Step("the CPU's chain")
+        Matrix cpu = start
+        Multiply software
+        i = 0
+        repeat while i < STEPS
+            software:SetValue(chain:Get(i))
+            cpu = software:TransformInSoftware(cpu)
+            i = i + 1
+        end
+
+        Multiply exact
+        Matrix exactAnswer = RunChain(exact, start, chain, "AUTOMATIC")
+        Step("comparing the AUTOMATIC chain's last answer with the CPU's")
+        Check(values:CountDifferences(exactAnswer, cpu), 0)
+
+        Multiply doubled
+        doubled:SetNumberMode(doubled:DOUBLE_NUMBER_32)
+        Matrix doubledAnswer = RunChain(doubled, start, chain, "DOUBLE_NUMBER_32")
+        Step("comparing the DOUBLE_NUMBER_32 chain's last answer with the CPU's")
+        number drift = values:LargestRelativeDifference(doubledAnswer, cpu)
+        Check(drift < DRIFT, true)
+
+        SetMessage(STEPS + " steps of " + SIZE + " x " + SIZE + ": AUTOMATIC equals the CPU exactly (mode used " + exact:GetNumberModeUsed() +
+            "); DOUBLE_NUMBER_32 drifts by " + drift + " of the largest number")
+    end
+
+    // Runs the chain on the graphics card with one Multiply, checking that every step ran there, then releases it.
+    private action RunChain(Multiply multiply, Matrix start, Array<Matrix> chain, text mode) returns Matrix
+        Matrix answer = start
+        boolean everyStepOnCard = true
+        integer i = 0
+        repeat while i < chain:GetSize()
+            Step(mode + " chain, step " + (i + 1) + ": TransformInHardware")
+            multiply:SetValue(chain:Get(i))
+            answer = multiply:TransformInHardware(answer)
+            if not multiply:RanInHardware()
+                everyStepOnCard = false
+            end
+            i = i + 1
+        end
+        Step(mode + " chain: every step ran on the card")
+        Check(everyStepOnCard, true)
+        multiply:Release()
+        return answer
+    end
+end

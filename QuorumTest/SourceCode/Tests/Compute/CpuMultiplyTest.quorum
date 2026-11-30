@@ -1,0 +1,32 @@
+package Compute.Tests
+
+use Libraries.Testing.Test
+use Libraries.Compute.Matrix
+
+/*
+Checks the test matrices themselves: the CPU's textbook multiply gives the
+answer worked out by hand, exactly. Runs without Vulkan.
+*/
+class CpuMultiplyTest is Test
+    MatrixTestValues values
+
+    on create
+        SetName("CPU multiply matches the hand-worked answer")
+    end
+
+    action Run
+        Matrix result = values:CpuMultiply(values:GetLeft(), values:GetRight())
+        Matrix expected = values:GetExpected()
+        // 13 - 2^-40
+        Check(result:Get(0, 0) = expected:Get(0, 0), true)
+        // 19 + 5 * 2^-20
+        Check(result:Get(0, 1) = expected:Get(0, 1), true)
+        // 9 - 3 * 2^-20 + 6 * 2^-25 + 6 * 2^-40
+        Check(result:Get(1, 0) = expected:Get(1, 0), true)
+        // 22 + 7 * 2^-25 + 7 * 2^-40
+        Check(result:Get(1, 1) = expected:Get(1, 1), true)
+        // the part a float-only multiply loses is really there
+        Check(result:Get(0, 0) < 13, true)
+        SetMessage(values:Compare("CPU", result, expected))
+    end
+end

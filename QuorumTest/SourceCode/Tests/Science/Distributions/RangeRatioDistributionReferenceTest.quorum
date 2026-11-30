@@ -1,0 +1,116 @@
+package Science.Tests
+
+use Libraries.Compute.Statistics.Distributions.RangeRatioDistribution
+
+/*
+    Checks the standard library's RangeRatioDistribution (after Copenhaver and
+    Holland, 1988) against R 4.6.2 (ptukey, qtukey, TukeyHSD) and SciPy
+    1.18.1 (stats.studentized_range), whose cumulative values agree to
+    1e-10. The inverses are SciPy's, since R's qtukey is only "accurate to
+    the 4th decimal place" (its help page). R's ptukey gives NaN below 2
+    degrees of freedom, so 1 degree of freedom is checked against SciPy
+    alone. Scripts: ComputeShaders/Compute/References/Science. Moved from ComputeShaders' Compute project (2026-11-30).
+
+    Cases:
+        - the cumulative values the standard library's version (AS 190) gets
+          about 1e-4 low, and 2, 200, 30000 and infinite degrees of freedom;
+        - two means, where Q = sqrt(2) |T|: P(Q <= 2.949997798) on 20 df is
+          exactly 0.95 (2.949997798 is sqrt(2) times t's 0.975 point);
+        - 1 degree of freedom (the density's singularity at 0), and small
+          degrees of freedom with large q, where H(q sqrt(u)) rises close to
+          u = 0 (one piece for the first interval was up to 7.5e-5 off);
+          these are SciPy's values, confirmed by adaptive integration; for
+          P(Q <= 60) with 10 means and 2 df, R's ptukey gives 0.9991564,
+          2e-3 high (SciPy 0.9971976778);
+        - the range distribution H(w) (infinite degrees of freedom);
+        - inverses;
+        - Tukey's test: the p-values R's TukeyHSD gives for the standard
+          library's CompareMeansPairwise test data (3 groups of 6, 15
+          degrees of freedom), as 1 - P(Q <= sqrt(2) |t|).
+    Cumulative values to 1e-9, inverses to 1e-7. Above 25000 degrees of
+    freedom the class uses H(q), as the paper and R do, which is 1.3e-5
+    high at 30000 (SciPy integrates); that case is checked to 2e-5 and
+    documents the limit.
+*/
+class RangeRatioDistributionReferenceTest is ReferenceValueTest
+    constant number TOLERANCE = 0.000000001
+    constant number INVERSE_TOLERANCE = 0.0000001
+    constant number LARGE_DEGREES_TOLERANCE = 0.00002
+
+    on create
+        SetName("Studentized range distribution (Copenhaver and Holland), against R and SciPy")
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            That(false, "stopped with an error: " + problem:GetErrorMessage())
+        end
+        Finish()
+    end
+
+    private action RunChecks
+        number infinity = 0
+        infinity = infinity:GetPositiveInfinityValue()
+
+        Cumulative(3.5, 3, 20, 0.9441081509, TOLERANCE)
+        Cumulative(2.0, 4, 10, 0.4810373244, TOLERANCE)
+        Cumulative(5.0, 5, 60, 0.9931664172, TOLERANCE)
+        Cumulative(2.949997798, 2, 20, 0.95, TOLERANCE)
+        Cumulative(3.5, 3, 2, 0.7705284793, TOLERANCE)
+        Cumulative(3.5, 3, 200, 0.9624841798, TOLERANCE)
+        Cumulative(3.5, 3, 1, 0.6401247304, TOLERANCE)
+        Cumulative(8.0, 5, 1, 0.7726023431, TOLERANCE)
+        Cumulative(100, 3, 1, 0.9864964930, TOLERANCE)
+        Cumulative(30, 3, 2, 0.9959565430, TOLERANCE)
+        Cumulative(60, 10, 2, 0.9971976778, TOLERANCE)
+        Cumulative(3.5, 3, infinity, 0.9644429581, TOLERANCE)
+        Cumulative(3.5, 3, 30000, 0.9644299728, LARGE_DEGREES_TOLERANCE)
+
+        RangeRatioDistribution range
+        range:Setup(3, 20)
+        Near(range:RangeDistribution(1.0), 0.2407126412, TOLERANCE, "H(1) for 3 means")
+        Near(range:RangeDistribution(5.0), 0.9988160088, TOLERANCE, "H(5) for 3 means")
+        Near(range:RangeDistribution(8.5), 0.9999999945, TOLERANCE, "H(8.5) for 3 means")
+        Near(range:CumulativeDistribution(0), 0, TOLERANCE, "P(Q <= 0)")
+
+        RangeRatioDistribution five
+        five:Setup(5, 20)
+        Near(five:RangeDistribution(3.0), 0.7891234950, TOLERANCE, "H(3) for 5 means")
+
+        Inverse(0.95, 3, 20, 3.577934725220)
+        Inverse(0.95, 4, 10, 4.326582115731)
+        Inverse(0.99, 5, 60, 4.817781695465)
+        Inverse(0.95, 2, 20, 2.949997797738)
+        Inverse(0.95, 3, 1, 26.975529869500)
+
+        Tukey(-0.3348809561713313, 0.9402973266, "x1 - y")
+        Tukey(4.975374205974067, 0.0004593684, "x2 - y")
+        Tukey(5.310255162145399, 0.0002428880, "x2 - x1")
+    end
+
+    private action Cumulative(number q, number means, number df, number expected, number tolerance)
+        RangeRatioDistribution distribution
+        distribution:Setup(means, df)
+        Near(distribution:CumulativeDistribution(q), expected, tolerance, "P(Q <= " + q + ") with " + means + " means and " + df + " df")
+    end
+
+    private action Inverse(number p, number means, number df, number expected)
+        RangeRatioDistribution distribution
+        distribution:Setup(means, df)
+        Near(distribution:InverseCumulativeDistribution(p), expected, INVERSE_TOLERANCE, "inverse of " + p + " with " + means + " means and " + df + " df")
+    end
+
+    // Tukey's p-value for a pair, from its t value: 1 - P(Q <= sqrt(2) |t|) with 3 means and 15 df.
+    private action Tukey(number t, number expected, text pair)
+        RangeRatioDistribution distribution
+        distribution:Setup(3, 15)
+        number q = t
+        if q < 0
+            q = 0 - q
+        end
+        number p = 1 - distribution:CumulativeDistribution(1.4142135623730951 * q)
+        Near(p, expected, TOLERANCE, "Tukey p for " + pair + " (R's TukeyHSD)")
+    end
+end

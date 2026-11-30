@@ -1,0 +1,45 @@
+package Compute.Tests
+
+use Libraries.Testing.Test
+use Libraries.Compute.Matrix
+use Libraries.Compute.MatrixTransform.Multiply
+
+/*
+    This class tests that Multiply:TransformInHardware uses the CPU, and
+    still gives the right answer, when the numbers can't be held as two
+    32-bit numbers each: one too large (1e39, past the largest 32-bit
+    number), and products too small (1e-20 times 1e-20, whose low parts
+    would be lost). RanInHardware must say false and the answer must equal
+    the CPU's. This runs with or without a graphics card. The range check
+    belongs to DOUBLE_NUMBER_32 only, so the test sets that mode; the
+    default (exact 64-bit) modes multiply these numbers on the card.
+*/
+class HardwareMultiplyFallbackTest is Test
+    on create
+        SetName("Multiply on the graphics card: numbers out of range use the CPU")
+    end
+
+    action Run
+        Multiply multiply
+        multiply:SetNumberMode(multiply:DOUBLE_NUMBER_32)
+
+        Matrix large
+        large:Fill(2, 2, 1.0)
+        large:Set(0, 0, 1.0e39)
+        multiply:SetValue(large)
+        Matrix expected = multiply:TransformInSoftware(large)
+        Matrix result = multiply:TransformInHardware(large)
+        Check(multiply:RanInHardware(), false)
+        Check(result:Get(0, 0) = expected:Get(0, 0), true)
+        Check(result:Get(1, 1) = expected:Get(1, 1), true)
+
+        Matrix tiny
+        tiny:Fill(2, 2, 1.0e-20)
+        multiply:SetValue(tiny)
+        expected = multiply:TransformInSoftware(tiny)
+        result = multiply:TransformInHardware(tiny)
+        Check(multiply:RanInHardware(), false)
+        Check(result:Get(0, 1) = expected:Get(0, 1), true)
+        multiply:Release()
+    end
+end

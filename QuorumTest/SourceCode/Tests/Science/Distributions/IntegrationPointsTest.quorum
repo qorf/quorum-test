@@ -1,0 +1,59 @@
+package Science.Tests
+
+use Libraries.Compute.Math
+use Libraries.Compute.Statistics.Distributions.IntegrationPoints
+
+/*
+    Checks IntegrationPoints's 12- and 16-point rules, which
+    RangeRatioDistribution uses: an n-point rule integrates every
+    polynomial of degree up to 2n - 1 exactly, so on (-1, 1) the weights
+    sum to 2, the integral of y^(2m) is 2 / (2m + 1), odd powers give 0,
+    and the highest exact even power is 2n - 2 (y^22 for 12 points, 2/23;
+    y^30 for 16, 2/31). Two known nodes, from Abramowitz and Stegun (1970),
+    Table 25.4: the 12-point rule's largest node 0.981560634246719 and its
+    weight 0.047175336386512.
+*/
+class IntegrationPointsTest is ReferenceValueTest
+    constant number TOLERANCE = 0.000000000001
+
+    on create
+        SetName("Gauss-Legendre rules")
+    end
+
+    action Run
+        check
+            Rule(12)
+            Rule(16)
+            IntegrationPoints twelve
+            twelve:Setup(12)
+            Near(twelve:GetNode(11), 0.981560634246719, TOLERANCE, "12-point largest node")
+            Near(twelve:GetWeight(11), 0.047175336386512, TOLERANCE, "12-point largest node's weight")
+            Near(twelve:GetNode(0), -0.981560634246719, TOLERANCE, "12-point smallest node")
+        detect problem
+            That(false, "stopped with an error: " + problem:GetErrorMessage())
+        end
+        Finish()
+    end
+
+    private action Rule(integer size)
+        IntegrationPoints rule
+        rule:Setup(size)
+        Math math
+        That(rule:GetSize() = size, size + " points: got " + rule:GetSize())
+        integer power = 0
+        repeat while power <= 2 * size - 1
+            number total = 0
+            integer i = 0
+            repeat while i < rule:GetSize()
+                total = total + rule:GetWeight(i) * math:RaiseToPower(rule:GetNode(i), power)
+                i = i + 1
+            end
+            number expected = 0
+            if power mod 2 = 0
+                expected = 2.0 / (power + 1)
+            end
+            Near(total, expected, TOLERANCE, size + "-point rule, integral of y^" + power)
+            power = power + 1
+        end
+    end
+end

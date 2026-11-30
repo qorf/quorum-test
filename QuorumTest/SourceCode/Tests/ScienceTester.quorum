@@ -98,6 +98,8 @@ use Science.Tests.ChiSquaredDistributionTest
 use Science.Tests.VarianceRatioDistributionTest
 use Science.Tests.NormalDistributionReferenceTest
 use Science.Tests.SurvivalTest
+use Science.Tests.RangeRatioDistributionReferenceTest
+use Science.Tests.IntegrationPointsTest
 use Science.Tests.GammaFunctionTest
 use Science.Tests.BetaFunctionTest
 use Science.Tests.MedianModeTest
@@ -473,6 +475,12 @@ class ScienceTester
         tester:Run(reference1)
         FastRangeRatioDistributionTest reference18
         tester:Run(reference18)
+        // moved from ComputeShaders' Compute project (2026-11-30): the studentized range
+        // against R and SciPy, and the Gauss-Legendre rules it integrates with
+        RangeRatioDistributionReferenceTest rangeReference
+        tester:Run(rangeReference)
+        IntegrationPointsTest integrationRules
+        tester:Run(integrationRules)
         StudentTDistributionTest reference2
         tester:Run(reference2)
         ChiSquaredDistributionTest reference3
