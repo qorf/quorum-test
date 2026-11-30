@@ -44,7 +44,7 @@ class CsvMultiplyTest is GraphicsCardTest
 
     action RunChecks
         check
-            RunChecks()
+            CheckCsvMatrices()
         detect problem
             Step("Note('stopped with an error: ' + problem:GetErrorMessage())")
             Note("stopped with an error: " + problem:GetErrorMessage())
@@ -54,7 +54,7 @@ class CsvMultiplyTest is GraphicsCardTest
         SetMessage(notes)
     end
 
-    private action RunChecks
+    private action CheckCsvMatrices
         number mark = clock:GetEpochTime()
         Step("Matrix left = values:LoadCsv('Data/MatrixA.csv')")
         Matrix left = values:LoadCsv("Data/MatrixA.csv")

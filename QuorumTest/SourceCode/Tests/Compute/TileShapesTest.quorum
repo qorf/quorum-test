@@ -40,7 +40,7 @@ class TileShapesTest is GraphicsCardTest
             return now
         end
         check
-            RunChecks()
+            CheckEveryShape()
         detect problem
             Step("Note('stopped with an error: ' + problem:GetErrorMessage())")
             Note("stopped with an error: " + problem:GetErrorMessage())
@@ -50,7 +50,7 @@ class TileShapesTest is GraphicsCardTest
         SetMessage("checked " + checked + " shape and way pairs" + notes)
     end
 
-    private action RunChecks
+    private action CheckEveryShape
         Multiply multiply
         Step("multiply:SetTiled(false)")
         multiply:SetTiled(false)
