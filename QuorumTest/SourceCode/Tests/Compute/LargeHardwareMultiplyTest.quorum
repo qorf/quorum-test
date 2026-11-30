@@ -12,33 +12,46 @@ use Libraries.Compute.MatrixTransform.Multiply
     all 65,536 answers must equal the CPU's exactly. Without a graphics
     card that can compute, it passes and says skipped.
 */
-class LargeHardwareMultiplyTest is Test
+class LargeHardwareMultiplyTest is GraphicsCardTest
     MatrixTestValues values
 
     on create
         SetName("Multiply on the graphics card: 256 x 256, exact, with and without tiles")
     end
 
-    action Run
+    action RunChecks
         if not values:HasComputeDevice()
+            Step("SetMessage('skipped: no graphics card can compute')")
             SetMessage("skipped: no graphics card can compute")
             SetPassed(true)
             return now
         end
+        Step("Matrix left = values:Generate(256, 256, 1)")
         Matrix left = values:Generate(256, 256, 1)
+        Step("Matrix right = values:Generate(256, 256, 2)")
         Matrix right = values:Generate(256, 256, 2)
         Multiply multiply
+        Step("multiply:SetValue(right)")
         multiply:SetValue(right)
+        Step("Matrix expected = multiply:TransformInSoftware(left)")
         Matrix expected = multiply:TransformInSoftware(left)
 
+        Step("Matrix plain = multiply:TransformInHardware(left)")
         Matrix plain = multiply:TransformInHardware(left)
+        Step("Check(multiply:RanInHardware(), true)")
         Check(multiply:RanInHardware(), true)
+        Step("Check(values:CountDifferences(plain, expected), 0)")
         Check(values:CountDifferences(plain, expected), 0)
 
+        Step("multiply:SetTiled(true)")
         multiply:SetTiled(true)
+        Step("Matrix tiled = multiply:TransformInHardware(left)")
         Matrix tiled = multiply:TransformInHardware(left)
+        Step("Check(multiply:RanInHardware(), true)")
         Check(multiply:RanInHardware(), true)
+        Step("Check(values:CountDifferences(tiled, expected), 0)")
         Check(values:CountDifferences(tiled, expected), 0)
+        Step("multiply:Release()")
         multiply:Release()
     end
 end

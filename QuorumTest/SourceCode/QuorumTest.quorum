@@ -50,6 +50,9 @@ class QuorumTest is ProcessListener
         The standard library the scripts are compiled against. quorum-test sits
         next to quorum-language, and the program runs from the QuorumTest folder.
     */
+    // Python's numbers may differ from the expected ones by this many units in the last place (see TestResult).
+    constant number NUMBER_ULPS = 64
+    constant number DOUBLE_EPSILON = 0.0000000000000002220446049250313
     constant text STANDARD_LIBRARY_LOCATION = "../../quorum-language/Quorum/Library/Standard"
     constant text STANDARD_LIBRARY_OUTPUT = "../../quorum-language/Quorum/Library/Compiled"
     /*
@@ -937,6 +940,21 @@ class QuorumTest is ProcessListener
     end
 
     private action TestResult(CompilerTestResult result, Array<text> reply)
+        TestResult(result, reply, false)
+    end
+
+    /*
+        Compares a program's output with the expected lines. With
+        numbersWithinUlps, a line also matches when it differs only in its
+        numbers, each within NUMBER_ULPS units in the last place of the
+        larger of the two numbers (and of 1, for numbers near 0): the Python
+        back end calls the platform's C library for sine, cosine and the
+        like, and Windows' differs from macOS's (and from Java's and
+        Node's) by an ulp or so, which repeated rotations multiply. See
+        plans/Plans/Testing/WindowsFailures.md; porting fdlibm to the Python
+        plugin would make the results equal instead.
+    */
+    private action TestResult(CompilerTestResult result, Array<text> reply, boolean numbersWithinUlps)
         result:Check(result:ranWithoutError, true)
         if not result:ranWithoutError
            if result:errorMessage = ""
@@ -967,7 +985,7 @@ class QuorumTest is ProcessListener
                 result:passed = true
             end
             repeat n times
-                if lines:Get(i) not= reply:Get(i)
+                if lines:Get(i) not= reply:Get(i) and not (numbersWithinUlps and SameWithinUlps(lines:Get(i), reply:Get(i)))
                     //leaving this here as it is convenient for testing.
                     Log("Line '" + lines:Get(i) + "'" + "Answer '" + reply:Get(i) + "'")
                     AddReason(result, "Line " + (i + 1) + ": got '" + lines:Get(i) + "', expected '" + reply:Get(i) + "'")
@@ -977,6 +995,113 @@ class QuorumTest is ProcessListener
             end
             result:Check(result:passed, true)
         end
+    end
+
+    /*
+        True if two lines are the same apart from their numbers, each pair
+        of numbers within NUMBER_ULPS units in the last place (see
+        TestResult). A number is an optional minus sign, digits, an
+        optional fraction and an optional exponent, as Quorum prints them
+        (0.7071067811865476, 2.220446049250313E-16).
+    */
+    private action SameWithinUlps(text got, text expected) returns boolean
+        integer i = 0
+        integer j = 0
+        repeat while i < got:GetSize() and j < expected:GetSize()
+            if IsNumberStart(got, i) and IsNumberStart(expected, j)
+                integer gotEnd = NumberEnd(got, i)
+                integer expectedEnd = NumberEnd(expected, j)
+                number a = 0
+                number b = 0
+                check
+                    a = cast(number, got:GetSubtext(i, gotEnd))
+                    b = cast(number, expected:GetSubtext(j, expectedEnd))
+                detect e
+                    return false
+                end
+                if not NumbersClose(a, b)
+                    return false
+                end
+                i = gotEnd
+                j = expectedEnd
+            else
+                if got:GetCharacter(i) not= expected:GetCharacter(j)
+                    return false
+                end
+                i = i + 1
+                j = j + 1
+            end
+        end
+        return i = got:GetSize() and j = expected:GetSize()
+    end
+
+    // Within NUMBER_ULPS units in the last place of the larger magnitude (at least 1).
+    private action NumbersClose(number a, number b) returns boolean
+        if a = b
+            return true
+        end
+        number scale = 1
+        if a > scale
+            scale = a
+        elseif -a > scale
+            scale = -a
+        end
+        if b > scale
+            scale = b
+        elseif -b > scale
+            scale = -b
+        end
+        number difference = a - b
+        if difference < 0
+            difference = -difference
+        end
+        return difference <= NUMBER_ULPS * DOUBLE_EPSILON * scale
+    end
+
+    // A digit, or a minus sign followed by a digit.
+    private action IsNumberStart(text value, integer index) returns boolean
+        if IsDigit(value, index)
+            return true
+        end
+        return value:GetCharacter(index) = "-" and IsDigit(value, index + 1)
+    end
+
+    // The index just past the number that starts at index.
+    private action NumberEnd(text value, integer index) returns integer
+        integer i = index
+        if value:GetCharacter(i) = "-"
+            i = i + 1
+        end
+        repeat while IsDigit(value, i)
+            i = i + 1
+        end
+        if i < value:GetSize() and value:GetCharacter(i) = "." and IsDigit(value, i + 1)
+            i = i + 1
+            repeat while IsDigit(value, i)
+                i = i + 1
+            end
+        end
+        if i < value:GetSize() and (value:GetCharacter(i) = "E" or value:GetCharacter(i) = "e")
+            integer exponent = i + 1
+            if exponent < value:GetSize() and (value:GetCharacter(exponent) = "-" or value:GetCharacter(exponent) = "+")
+                exponent = exponent + 1
+            end
+            if IsDigit(value, exponent)
+                i = exponent
+                repeat while IsDigit(value, i)
+                    i = i + 1
+                end
+            end
+        end
+        return i
+    end
+
+    private action IsDigit(text value, integer index) returns boolean
+        if index < 0 or index >= value:GetSize()
+            return false
+        end
+        text digits = "0123456789"
+        return digits:Contains(value:GetCharacter(index))
     end
 
     action TestPython(Array<File> files, Array<text> reply)
@@ -992,7 +1117,7 @@ class QuorumTest is ProcessListener
         CompilerTestResult result
         check
             result = RunPythonTestFile(files)
-            TestResult(result, reply)
+            TestResult(result, reply, true)
         detect e
             text message = e:GetErrorMessage()
             result:errorMessage = message
@@ -1148,7 +1273,12 @@ class QuorumTest is ProcessListener
 
         process:SetDirectory(GetProgramDirectory(file:GetParentDirectory()))
 
+        // The program's output in UTF-8: redirected, Java 19 and later write it in the system's
+        // code page, which on Windows (Cp1252) turns an emoji into "?" and é into a byte the
+        // runner, reading UTF-8, can't decode. Earlier JDKs ignore these properties.
         Array<text> flags
+        flags:Add("-Dstdout.encoding=UTF-8")
+        flags:Add("-Dstderr.encoding=UTF-8")
         flags:Add("-jar")
         flags:Add(file:GetAbsolutePath())
 
@@ -1202,7 +1332,11 @@ class QuorumTest is ProcessListener
         //warnings, not errors, and the program still runs as written. Python
         //3.14 warns about a return inside a finally block, which is how an
         //always block that returns is written.
+        // -X utf8: the program's output in UTF-8, as for Java (see RunClassFile); redirected on
+        // Windows, Python otherwise writes in the system's code page
         Array<text> flags
+        flags:Add("-X")
+        flags:Add("utf8")
         flags:Add("-W")
         flags:Add("ignore::SyntaxWarning")
         flags:Add(outFile:GetAbsolutePath())

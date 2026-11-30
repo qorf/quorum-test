@@ -11,35 +11,49 @@ use Libraries.Compute.MatrixTransform.Multiply
     exact. They all share the program's one compute device. Without a
     graphics card that can compute, it passes and says skipped.
 */
-class HardwareMultiplyReleaseTest is Test
+class HardwareMultiplyReleaseTest is GraphicsCardTest
     MatrixTestValues values
 
     on create
         SetName("Multiply on the graphics card: Release, then multiply again")
     end
 
-    action Run
+    action RunChecks
         if not values:HasComputeDevice()
+            Step("SetMessage('skipped: no graphics card can compute')")
             SetMessage("skipped: no graphics card can compute")
             SetPassed(true)
             return now
         end
+        Step("Matrix left = values:Generate(20, 30, 3)")
         Matrix left = values:Generate(20, 30, 3)
+        Step("Matrix right = values:Generate(30, 10, 4)")
         Matrix right = values:Generate(30, 10, 4)
 
         Multiply first
+        Step("first:SetValue(right)")
         first:SetValue(right)
+        Step("Matrix expected = first:TransformInSoftware(left)")
         Matrix expected = first:TransformInSoftware(left)
+        Step("Check(values:CountDifferences(first:TransformInHardware(left), expected), 0)")
         Check(values:CountDifferences(first:TransformInHardware(left), expected), 0)
+        Step("first:Release()")
         first:Release()
+        Step("Check(values:CountDifferences(first:TransformInHardware(left), expected), 0)")
         Check(values:CountDifferences(first:TransformInHardware(left), expected), 0)
+        Step("Check(first:RanInHardware(), true)")
         Check(first:RanInHardware(), true)
+        Step("first:Release()")
         first:Release()
 
         Multiply second
+        Step("second:SetValue(right)")
         second:SetValue(right)
+        Step("Check(values:CountDifferences(second:TransformInHardware(left), expected), 0)")
         Check(values:CountDifferences(second:TransformInHardware(left), expected), 0)
+        Step("Check(second:RanInHardware(), true)")
         Check(second:RanInHardware(), true)
+        Step("second:Release()")
         second:Release()
     end
 end

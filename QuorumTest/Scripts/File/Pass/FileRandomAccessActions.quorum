@@ -12,8 +12,8 @@ documentation says: Read(integer) near the end returns only what is left;
 Read at the end raises an EndOfFileError; SetPosition below zero raises an
 InvalidArgumentError; opening a path that is not a valid file raises an error
 (and File's OpenForRandomAccess returns undefined). WriteLine's line ending
-is the system's line separator; the check compares it with a line feed, the
-separator on Mac and Linux.
+is the system's line separator, as its documentation says: the check accepts
+a line feed (Mac and Linux) or a carriage return and line feed (Windows).
 */
 class Main
     action Main
@@ -23,6 +23,8 @@ class Main
         boolean made = work:CreateDirectories()
         text lf = ""
         lf = lf:GetLineFeed()
+        text crlf = ""
+        crlf = crlf:GetCarriageReturn() + lf
         File file
         file:SetPath("FileTestsWork/FileRandomAccessActions/digits.txt")
         file:Write("0123456789")
@@ -82,7 +84,7 @@ class Main
             access:WriteLine("end")
             access:Close()
             text content = file:Read()
-            output "SetPosition(10), WriteLine(end), Close(): the file is 01ab456789end and a line feed = " + (content = "01ab456789end" + lf)
+            output "SetPosition(10), WriteLine(end), Close(): the file is 01ab456789end and the system's line separator = " + (content = "01ab456789end" + lf or content = "01ab456789end" + crlf)
         detect e
             output "WriteLine(end) at 10 unexpected error: " + e:GetErrorMessage()
         end

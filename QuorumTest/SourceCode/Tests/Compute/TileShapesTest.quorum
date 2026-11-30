@@ -22,7 +22,7 @@ standard library's Multiply, which now has the same grouped and tiled
 ways (SetTiled) and tile sizes (SetTileSize). Each shape also checks
 that the graphics card did the multiply (RanInHardware).
 */
-class TileShapesTest is Test
+class TileShapesTest is GraphicsCardTest
     MatrixTestValues values
     text notes = ""
     integer checked = 0
@@ -31,16 +31,20 @@ class TileShapesTest is Test
         SetName("Tile shapes: edges, thin and tiny matrices are exact")
     end
 
-    action Run
+    action RunChecks
         if not values:HasComputeDevice()
+            Step("SetMessage('skipped: no graphics card can compute')")
             SetMessage("skipped: no graphics card can compute")
+            Step("Check(true, true)")
             Check(true, true)
             return now
         end
         check
             RunChecks()
         detect problem
+            Step("Note('stopped with an error: ' + problem:GetErrorMessage())")
             Note("stopped with an error: " + problem:GetErrorMessage())
+            Step("Check(false, true)")
             Check(false, true)
         end
         SetMessage("checked " + checked + " shape and way pairs" + notes)
@@ -48,14 +52,20 @@ class TileShapesTest is Test
 
     private action RunChecks
         Multiply multiply
+        Step("multiply:SetTiled(false)")
         multiply:SetTiled(false)
+        Step("multiply:SetTileSize(16)")
         multiply:SetTileSize(16)
         AllShapes(multiply, "grouped 16")
+        Step("multiply:SetTiled(true)")
         multiply:SetTiled(true)
+        Step("multiply:SetTileSize(16)")
         multiply:SetTileSize(16)
         AllShapes(multiply, "tiled 16")
+        Step("multiply:SetTileSize(8)")
         multiply:SetTileSize(8)
         AllShapes(multiply, "tiled 8")
+        Step("multiply:Release()")
         multiply:Release()
     end
 
@@ -80,20 +90,29 @@ class TileShapesTest is Test
     end
 
     private action Shape(Multiply multiply, text way, integer rows, integer inner, integer columns)
+        Step("Matrix left = values:Generate(rows, inner, rows + inner)")
         Matrix left = values:Generate(rows, inner, rows + inner)
+        Step("Matrix right = values:Generate(inner, columns, inner + columns + 1)")
         Matrix right = values:Generate(inner, columns, inner + columns + 1)
+        Step("Matrix expected = values:CpuMultiply(left, right)")
         Matrix expected = values:CpuMultiply(left, right)
+        Step("multiply:SetValue(right)")
         multiply:SetValue(right)
+        Step("Matrix result = multiply:TransformInHardware(left)")
         Matrix result = multiply:TransformInHardware(left)
         integer wrong = values:CountDifferences(result, expected)
         checked = checked + 1
         if not multiply:RanInHardware()
+            Step("Note(way + ' ' + rows + ' x ' + inner + ' x ' + columns + ': ran on the CPU, not the graphics card')")
             Note(way + " " + rows + " x " + inner + " x " + columns + ": ran on the CPU, not the graphics card")
         end
+        Step("Check(multiply:RanInHardware(), true)")
         Check(multiply:RanInHardware(), true)
         if wrong not= 0
+            Step("Note(way + ' ' + rows + ' x ' + inner + ' x ' + columns + ': ' + wrong + ' wrong, largest difference ' + va...")
             Note(way + " " + rows + " x " + inner + " x " + columns + ": " + wrong + " wrong, largest difference " + values:LargestDifference(result, expected))
         end
+        Step("Check(wrong = 0, true)")
         Check(wrong = 0, true)
     end
 

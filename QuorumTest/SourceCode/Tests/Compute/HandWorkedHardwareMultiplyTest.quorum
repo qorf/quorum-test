@@ -11,36 +11,50 @@ use Libraries.Compute.MatrixTransform.Multiply
     each product's rounding error and adds without losing the low parts.
     Without a graphics card that can compute, it passes and says skipped.
 */
-class HandWorkedHardwareMultiplyTest is Test
+class HandWorkedHardwareMultiplyTest is GraphicsCardTest
     MatrixTestValues values
 
     on create
         SetName("Multiply on the graphics card: hand-worked 2 x 2, exact")
     end
 
-    action Run
+    action RunChecks
         if not values:HasComputeDevice()
+            Step("SetMessage('skipped: no graphics card can compute')")
             SetMessage("skipped: no graphics card can compute")
             SetPassed(true)
             return now
         end
+        Step("Matrix left = values:GetLeft()")
         Matrix left = values:GetLeft()
+        Step("Matrix right = values:GetRight()")
         Matrix right = values:GetRight()
+        Step("Matrix expected = values:GetExpected()")
         Matrix expected = values:GetExpected()
         Multiply multiply
+        Step("multiply:SetValue(right)")
         multiply:SetValue(right)
+        Step("Matrix cpu = multiply:TransformInSoftware(left)")
         Matrix cpu = multiply:TransformInSoftware(left)
+        Step("Matrix gpu = multiply:TransformInHardware(left)")
         Matrix gpu = multiply:TransformInHardware(left)
+        Step("Check(multiply:RanInHardware(), true)")
         Check(multiply:RanInHardware(), true)
+        Step("multiply:Release()")
         multiply:Release()
 
+        Step("Check(values:CountDifferences(cpu, expected), 0)")
         Check(values:CountDifferences(cpu, expected), 0)
         // 13 - 2^-40: the product's rounding error kept
+        Step("Check(gpu:Get(0, 0) = expected:Get(0, 0), true)")
         Check(gpu:Get(0, 0) = expected:Get(0, 0), true)
         // 19 + 5 * 2^-20: sums kept past 32 bits
+        Step("Check(gpu:Get(0, 1) = expected:Get(0, 1), true)")
         Check(gpu:Get(0, 1) = expected:Get(0, 1), true)
         // the bottom row: 1 + 2^-25 + 2^-40 split into two 32-bit numbers
+        Step("Check(gpu:Get(1, 0) = expected:Get(1, 0), true)")
         Check(gpu:Get(1, 0) = expected:Get(1, 0), true)
+        Step("Check(gpu:Get(1, 1) = expected:Get(1, 1), true)")
         Check(gpu:Get(1, 1) = expected:Get(1, 1), true)
     end
 end

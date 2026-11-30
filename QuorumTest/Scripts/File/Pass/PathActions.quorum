@@ -3,8 +3,10 @@ use Libraries.System.Path
 /*
 Tests the Path class: SetRelativePath, SetAbsolutePath, IsPathRelative,
 IsPathAbsolute and GetPath, and the InvalidPathError each raises when no
-path is set or the wrong kind of path is given. Only forward slashes are
-used, so no separator is changed on Mac or Linux. SetRelativePath given an
+path is set or the wrong kind of path is given. Path uses the system's
+separator, as QuorumPath's FixPathSeparators does on purpose (a backslash on
+Windows), so the paths are printed with backslashes shown as forward
+slashes, the same on every system. SetRelativePath given an
 absolute path must say the path is not a relative path (its message is
 checked for that wording).
 */
@@ -13,7 +15,7 @@ class Main
         Path relative
         check
             relative:SetRelativePath("images/bar.png")
-            output "SetRelativePath(images/bar.png): GetPath() = [" + relative:GetPath() + "]"
+            output "SetRelativePath(images/bar.png): GetPath() = [" + relative:GetPath():Replace("\", "/") + "]"
             output "SetRelativePath(images/bar.png): IsPathRelative() = " + relative:IsPathRelative()
             output "SetRelativePath(images/bar.png): IsPathAbsolute() = " + relative:IsPathAbsolute()
         detect e
@@ -22,7 +24,7 @@ class Main
         Path dotted
         check
             dotted:SetRelativePath("../../hello.txt")
-            output "SetRelativePath(../../hello.txt): GetPath() = [" + dotted:GetPath() + "]"
+            output "SetRelativePath(../../hello.txt): GetPath() = [" + dotted:GetPath():Replace("\", "/") + "]"
             output "SetRelativePath(../../hello.txt): IsPathRelative() = " + dotted:IsPathRelative()
         detect e
             output "SetRelativePath(../../hello.txt) unexpected error: " + e:GetErrorMessage()
@@ -30,7 +32,7 @@ class Main
         Path absolute
         check
             absolute:SetAbsolutePath("/Users/jeff")
-            output "SetAbsolutePath(/Users/jeff): GetPath() = [" + absolute:GetPath() + "]"
+            output "SetAbsolutePath(/Users/jeff): GetPath() = [" + absolute:GetPath():Replace("\", "/") + "]"
             output "SetAbsolutePath(/Users/jeff): IsPathAbsolute() = " + absolute:IsPathAbsolute()
             output "SetAbsolutePath(/Users/jeff): IsPathRelative() = " + absolute:IsPathRelative()
         detect e

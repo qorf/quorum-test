@@ -1,0 +1,134 @@
+package Compute.Tests
+
+use Libraries.Testing.Test
+use Libraries.Game.GameStateManager
+use Libraries.Compute.Hardware.HardwareComputeDevice
+use Libraries.Compute.Hardware.HardwareComputeLimits
+
+/*
+    GraphicsCardTest is a test on the graphics card that says why it failed.
+    The runner reports a Science test's GetErrorMessage in Fail.txt, so when
+    a test fails, this sets it to:
+        - each failed check (up to MOST_NOTES of them): the step it was in,
+          the check's number, and what it got and expected;
+        - an error that stopped the test, and the step it stopped in;
+        - the device: its graphics system, whether it runs headless, and its
+          limits (work groups, shared memory, 64-bit numbers and integers).
+    A step is the source line the test reached, set with Step before each
+    call and check, so a failure names the line. Subclasses put their checks
+    in RunChecks instead of Run.
+
+    Added after a Windows run where nine of these failed with no details
+    (plans/Plans/Testing/WindowsFailures.md).
+*/
+class GraphicsCardTest is Test
+    // more failed checks than this are counted but not described
+    constant integer MOST_NOTES = 12
+
+    text failureNotes = ""
+    text currentStep = "starting"
+    integer checkCount = 0
+    integer failureCount = 0
+
+    blueprint action RunChecks
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            AddNote("stopped with an error at [" + currentStep + "]: " + problem:GetErrorMessage())
+            SetPassed(false)
+        end
+        if not IsPassed()
+            if failureCount > MOST_NOTES
+                AddNote("and " + (failureCount - MOST_NOTES) + " more failed checks")
+            end
+            text message = failureNotes
+            if GetMessage() not= ""
+                message = message + " | The test's own notes: " + GetMessage()
+            end
+            SetErrorMessage(message + " | Device: " + DescribeDevice())
+        end
+    end
+
+    /* Records where the test has reached, for its failure notes: the source line about to run. */
+    action Step(text where)
+        currentStep = where
+    end
+
+    action Check(boolean value, boolean expected) returns boolean
+        boolean result = parent:Test:Check(value, expected)
+        Record(result, "got " + value + ", expected " + expected)
+        return result
+    end
+
+    action Check(number value, number expected) returns boolean
+        boolean result = parent:Test:Check(value, expected)
+        Record(result, "got " + value + ", expected " + expected + " (off by " + (value - expected) + ")")
+        return result
+    end
+
+    action Check(number value, number expected, number difference) returns boolean
+        boolean result = parent:Test:Check(value, expected, difference)
+        Record(result, "got " + value + ", expected " + expected + " within " + difference)
+        return result
+    end
+
+    action Check(integer value, number expected) returns boolean
+        boolean result = parent:Test:Check(value, expected)
+        Record(result, "got " + value + ", expected " + expected)
+        return result
+    end
+
+    action Check(text value, text expected) returns boolean
+        boolean result = parent:Test:Check(value, expected)
+        Record(result, "got [" + value + "], expected [" + expected + "]")
+        return result
+    end
+
+    // Counts a check, and describes it if it failed.
+    private action Record(boolean passed, text values)
+        checkCount = checkCount + 1
+        if not passed
+            failureCount = failureCount + 1
+            if failureCount <= MOST_NOTES
+                AddNote("check " + checkCount + " failed at [" + currentStep + "]: " + values)
+            end
+        end
+    end
+
+    private action AddNote(text note)
+        if failureNotes not= ""
+            failureNotes = failureNotes + "; "
+        end
+        failureNotes = failureNotes + note
+    end
+
+    /* The compute device in words: its graphics system, whether it is headless, and its limits. */
+    action DescribeDevice returns text
+        text result = ""
+        check
+            GameStateManager manager
+            HardwareComputeDevice device = manager:GetComputeDevice()
+            if device = undefined
+                return "no graphics card can compute"
+            end
+            result = device:GetSystemName()
+            if device:IsHeadless()
+                result = result + " (headless)"
+            end
+            result = result + "; " + device:DescribeLimits()
+            HardwareComputeLimits limits = device:GetLimits()
+            if limits not= undefined
+                if limits:HasInteger64()
+                    result = result + ", has 64-bit integers"
+                else
+                    result = result + ", no 64-bit integers"
+                end
+            end
+        detect problem
+            result = result + " (describing the device stopped: " + problem:GetErrorMessage() + ")"
+        end
+        return result
+    end
+end

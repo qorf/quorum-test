@@ -12,31 +12,45 @@ exactly. It now runs with or without a game, on the program's compute
 device (GameStateManager:GetComputeDevice); without a graphics card that
 can compute, it passes with a message saying it was skipped.
 */
-class LibraryShaderMultiplyTest is Test
+class LibraryShaderMultiplyTest is GraphicsCardTest
     MatrixTestValues values
 
     on create
         SetName("Library shader (fixed) matches the CPU exactly")
     end
 
-    action Run
+    action RunChecks
         if not values:HasComputeDevice()
+            Step("SetMessage('skipped: no graphics card can compute')")
             SetMessage("skipped: no graphics card can compute")
+            Step("Check(true, true)")
             Check(true, true)
             return now
         end
+        Step("Matrix left = values:GetLeft()")
         Matrix left = values:GetLeft()
+        Step("Matrix right = values:GetRight()")
         Matrix right = values:GetRight()
+        Step("Matrix cpu = values:CpuMultiply(left, right)")
         Matrix cpu = values:CpuMultiply(left, right)
         Multiply multiply
+        Step("multiply:SetValue(right)")
         multiply:SetValue(right)
+        Step("Matrix gpu = multiply:TransformInHardware(left)")
         Matrix gpu = multiply:TransformInHardware(left)
+        Step("Check(multiply:RanInHardware(), true)")
         Check(multiply:RanInHardware(), true)
+        Step("multiply:Release()")
         multiply:Release()
+        Step("Check(gpu:Get(0, 0) = cpu:Get(0, 0), true)")
         Check(gpu:Get(0, 0) = cpu:Get(0, 0), true)
+        Step("Check(gpu:Get(0, 1) = cpu:Get(0, 1), true)")
         Check(gpu:Get(0, 1) = cpu:Get(0, 1), true)
+        Step("Check(gpu:Get(1, 0) = cpu:Get(1, 0), true)")
         Check(gpu:Get(1, 0) = cpu:Get(1, 0), true)
+        Step("Check(gpu:Get(1, 1) = cpu:Get(1, 1), true)")
         Check(gpu:Get(1, 1) = cpu:Get(1, 1), true)
+        Step("SetMessage(values:Compare('library GPU', gpu, cpu))")
         SetMessage(values:Compare("library GPU", gpu, cpu))
     end
 end

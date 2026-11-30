@@ -6,8 +6,9 @@ use Libraries.System.Blueprints.FileWriterBlueprint
 Tests FileWriter (OpenForWrite, OpenForWriteAppend, Write, WriteLine,
 PushToDisk, Close) and File's OpenForWrite, OpenForWriteAppend and Close,
 inside a scratch folder (FileTestsWork/FileWriterActions), deleted at the
-end. WriteLine ends a line with the system's line separator; the check
-compares it with a line feed, the separator on Mac and Linux. OpenForWrite replaces what
+end. WriteLine ends a line with the system's line separator, as its
+documentation says: the check accepts a line feed (Mac and Linux) or a
+carriage return and line feed (Windows). OpenForWrite replaces what
 the file held; OpenForWriteAppend keeps it and writes after it (and makes the
 file when it is missing). PushToDisk writes what is buffered, so the file has
 it before Close. File's OpenForWrite on a folder returns undefined.
@@ -20,6 +21,8 @@ class Main
         boolean made = work:CreateDirectories()
         text lf = ""
         lf = lf:GetLineFeed()
+        text crlf = ""
+        crlf = crlf:GetCarriageReturn() + lf
         File file
         file:SetPath("FileTestsWork/FileWriterActions/out.txt")
 
@@ -40,7 +43,7 @@ class Main
             lines:WriteLine("second")
             lines:Close()
             text content = file:Read()
-            output "WriteLine(first), WriteLine(second): Read() ends each line = " + (content = "first" + lf + "second" + lf)
+            output "WriteLine(first), WriteLine(second): Read() ends each line = " + (content = "first" + lf + "second" + lf or content = "first" + crlf + "second" + crlf)
         detect e
             output "WriteLine unexpected error: " + e:GetErrorMessage()
         end

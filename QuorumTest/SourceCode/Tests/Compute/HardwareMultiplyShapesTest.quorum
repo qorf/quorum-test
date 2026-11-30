@@ -13,7 +13,7 @@ use Libraries.Compute.MatrixTransform.Multiply
     every answer must be exact. Without a graphics card that can compute,
     it passes and says skipped.
 */
-class HardwareMultiplyShapesTest is Test
+class HardwareMultiplyShapesTest is GraphicsCardTest
     MatrixTestValues values
     integer checked = 0
 
@@ -21,20 +21,26 @@ class HardwareMultiplyShapesTest is Test
         SetName("Multiply on the graphics card: 16 shapes, three ways, exact")
     end
 
-    action Run
+    action RunChecks
         if not values:HasComputeDevice()
+            Step("SetMessage('skipped: no graphics card can compute')")
             SetMessage("skipped: no graphics card can compute")
             SetPassed(true)
             return now
         end
         Multiply multiply
+        Step("multiply:SetTiled(false)")
         multiply:SetTiled(false)
+        Step("multiply:SetTileSize(16)")
         multiply:SetTileSize(16)
         AllShapes(multiply)
+        Step("multiply:SetTiled(true)")
         multiply:SetTiled(true)
         AllShapes(multiply)
+        Step("multiply:SetTileSize(8)")
         multiply:SetTileSize(8)
         AllShapes(multiply)
+        Step("multiply:Release()")
         multiply:Release()
         SetMessage("checked " + checked + " shape and way pairs")
     end
@@ -60,12 +66,19 @@ class HardwareMultiplyShapesTest is Test
     end
 
     private action Shape(Multiply multiply, integer rows, integer inner, integer columns)
+        Step("Matrix left = values:Generate(rows, inner, rows + inner)")
         Matrix left = values:Generate(rows, inner, rows + inner)
+        Step("Matrix right = values:Generate(inner, columns, inner + columns + 1)")
         Matrix right = values:Generate(inner, columns, inner + columns + 1)
+        Step("multiply:SetValue(right)")
         multiply:SetValue(right)
+        Step("Matrix expected = multiply:TransformInSoftware(left)")
         Matrix expected = multiply:TransformInSoftware(left)
+        Step("Matrix result = multiply:TransformInHardware(left)")
         Matrix result = multiply:TransformInHardware(left)
+        Step("Check(multiply:RanInHardware(), true)")
         Check(multiply:RanInHardware(), true)
+        Step("Check(values:CountDifferences(result, expected), 0)")
         Check(values:CountDifferences(result, expected), 0)
         checked = checked + 1
     end

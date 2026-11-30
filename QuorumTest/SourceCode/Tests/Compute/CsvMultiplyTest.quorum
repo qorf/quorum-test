@@ -33,7 +33,7 @@ Copied from the Compute project (ComputeShaders/Compute), where it also
 checked that project's stand-in shader, HardwareMultiply; that part stays
 there.
 */
-class CsvMultiplyTest is Test
+class CsvMultiplyTest is GraphicsCardTest
     MatrixTestValues values
     DateTime clock
     text notes = ""
@@ -42,11 +42,13 @@ class CsvMultiplyTest is Test
         SetName("CSV matrices: CPU, graphics card and the worked answer all agree")
     end
 
-    action Run
+    action RunChecks
         check
             RunChecks()
         detect problem
+            Step("Note('stopped with an error: ' + problem:GetErrorMessage())")
             Note("stopped with an error: " + problem:GetErrorMessage())
+            Step("Check(false, true)")
             Check(false, true)
         end
         SetMessage(notes)
@@ -54,41 +56,63 @@ class CsvMultiplyTest is Test
 
     private action RunChecks
         number mark = clock:GetEpochTime()
+        Step("Matrix left = values:LoadCsv('Data/MatrixA.csv')")
         Matrix left = values:LoadCsv("Data/MatrixA.csv")
+        Step("Matrix right = values:LoadCsv('Data/MatrixB.csv')")
         Matrix right = values:LoadCsv("Data/MatrixB.csv")
+        Step("Matrix expected = values:LoadCsv('Data/MatrixAxB.csv')")
         Matrix expected = values:LoadCsv("Data/MatrixAxB.csv")
+        Step("Note('read ' + left:GetRows() + ' x ' + left:GetColumns() + ' and ' + right:GetRows() + ' x ' + right:GetCo...")
         Note("read " + left:GetRows() + " x " + left:GetColumns() + " and " + right:GetRows() + " x " + right:GetColumns() + " in " + Since(mark) + " ms")
+        Step("Check(left:GetColumns() = right:GetRows(), true)")
         Check(left:GetColumns() = right:GetRows(), true)
+        Step("Check(expected:GetRows() = left:GetRows() and expected:GetColumns() = right:GetColumns(), true)")
         Check(expected:GetRows() = left:GetRows() and expected:GetColumns() = right:GetColumns(), true)
 
         // the CPU against the worked answer
+        Step("mark = clock:GetEpochTime()")
         mark = clock:GetEpochTime()
+        Step("Matrix cpu = values:CpuMultiply(left, right)")
         Matrix cpu = values:CpuMultiply(left, right)
         number cpuTime = Since(mark)
         integer cpuWrong = values:CountDifferences(cpu, expected)
+        Step("Note('CPU: ' + cpuWrong + ' differ from the worked answer, ' + cpuTime + ' ms')")
         Note("CPU: " + cpuWrong + " differ from the worked answer, " + cpuTime + " ms")
+        Step("Check(cpuWrong = 0, true)")
         Check(cpuWrong = 0, true)
 
         // the library's Multiply, on the program's compute device
         if not values:HasComputeDevice()
+            Step("Note('graphics card: skipped, no graphics card can compute')")
             Note("graphics card: skipped, no graphics card can compute")
             return now
         end
         Multiply multiply
+        Step("multiply:SetValue(right)")
         multiply:SetValue(right)
+        Step("mark = clock:GetEpochTime()")
         mark = clock:GetEpochTime()
+        Step("Matrix first = multiply:TransformInHardware(left)")
         Matrix first = multiply:TransformInHardware(left)
         number firstTime = Since(mark)
+        Step("Check(multiply:RanInHardware(), true)")
         Check(multiply:RanInHardware(), true)
+        Step("mark = clock:GetEpochTime()")
         mark = clock:GetEpochTime()
+        Step("Matrix second = multiply:TransformInHardware(left)")
         Matrix second = multiply:TransformInHardware(left)
         number secondTime = Since(mark)
+        Step("Check(multiply:RanInHardware(), true)")
         Check(multiply:RanInHardware(), true)
+        Step("multiply:Release()")
         multiply:Release()
         integer firstWrong = values:CountDifferences(first, expected)
         integer secondWrong = values:CountDifferences(second, expected)
+        Step("Note('graphics card (Multiply:TransformInHardware): ' + firstWrong + ' and ' + secondWrong + ' differ from ...")
         Note("graphics card (Multiply:TransformInHardware): " + firstWrong + " and " + secondWrong + " differ from the worked answer; largest difference " + values:LargestDifference(second, expected) + "; first call " + firstTime + " ms, second " + secondTime + " ms")
+        Step("Check(firstWrong = 0, true)")
         Check(firstWrong = 0, true)
+        Step("Check(secondWrong = 0, true)")
         Check(secondWrong = 0, true)
     end
 
