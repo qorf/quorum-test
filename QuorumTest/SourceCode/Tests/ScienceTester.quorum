@@ -30,6 +30,7 @@ use Science.Tests.BetaDistributionTest
 use Science.Tests.CompareMeansPairwiseUnfittedStrictCorrectionTest
 use Science.Tests.CompareMeansPairwiseFittedStrictCorrectionTest
 use Science.Tests.CompareMeansPairwiseFittedLenientCorrectionTest
+use Science.Tests.RepeatedPairwiseMeanSquareTest
 use Science.Tests.CompareIndependentVariancesTest
 use Science.Tests.CompareDependentVariancesTest
 use Science.Tests.CompareDistributionToNormalTest
@@ -260,6 +261,10 @@ class ScienceTester
 
         CompareMeansPairwiseFittedLenientCorrectionTest test3
         tester:Run(test3)
+
+        // after a repeated measures ANOVA with the Greenhouse-Geisser correction (2026-11-30)
+        RepeatedPairwiseMeanSquareTest repeatedMeanSquare
+        tester:Run(repeatedMeanSquare)
 
         UndefinedCompareMeansPairwiseFittedLenientCorrectionTest test4
         tester:Run(test4)

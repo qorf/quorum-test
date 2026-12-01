@@ -20,6 +20,14 @@ use Libraries.Compute.Statistics.Reporting.CompareMeansResult
     other values agree between R and SciPy to 2e-10. Nemenyi after Kruskal-Wallis
     uses the chi-squared distribution here (the data have ties) and is
     unchanged.
+
+    Repeated measures with the Greenhouse-Geisser correction (changed
+    2026-11-30): the mean square is the error sum of squares over the
+    uncorrected error df (10), and only the reference distribution's df is
+    corrected (10 x epsilon = 5.09). Before, the mean square was divided by
+    the corrected df, which made it 1/epsilon (about 2) times too large and
+    each t sqrt(epsilon) times too small. The t values below are R 4.6.2's
+    from aov(v ~ g + Error(id/g)) with that mean square. Their Tukey p values are SciPy 1.18.1's studentized_range, as above.
 */
 class CompareMeansPairwiseFittedLenientCorrectionTest is Test
 
@@ -62,19 +70,19 @@ class CompareMeansPairwiseFittedLenientCorrectionTest is Test
         frame:Calculate(compare1)
         // Compare y-x1
         CompareMeansResult result01 = compare1:GetResults():Get(0)
-        Check(result01:GetTestStatistic(), -0.3246270467841736)
+        Check(result01:GetTestStatistic(), -0.4550189595183114)
         Check(result01:GetDegreesOfFreedom(), 5.08991366310939)
-        Check(result01:GetProbabilityValue(), 0.9441879196298295)
+        Check(result01:GetProbabilityValue(), 0.8944027942727752)
         // Compare y-x2
         CompareMeansResult result02 = compare1:GetResults():Get(1)
-        Check(result02:GetTestStatistic(), 4.8230304093648675)
+        Check(result02:GetTestStatistic(), 6.760281684272059)
         Check(result02:GetDegreesOfFreedom(), 5.08991366310939)
-        Check(result02:GetProbabilityValue(), 0.01052264389759561)
+        Check(result02:GetProbabilityValue(), 0.0023505372052462503)
         // Compare x1-x2
         CompareMeansResult result03 = compare1:GetResults():Get(2)
-        Check(result03:GetTestStatistic(), 5.147657456149041)
+        Check(result03:GetTestStatistic(), 7.21530064379037)
         Check(result03:GetDegreesOfFreedom(), 5.08991366310939)
-        Check(result03:GetProbabilityValue(), 0.007963573582333572)
+        Check(result03:GetProbabilityValue(), 0.0017373281237254012)
 
         // Games-Howell
         CompareMeansPairwise compare2

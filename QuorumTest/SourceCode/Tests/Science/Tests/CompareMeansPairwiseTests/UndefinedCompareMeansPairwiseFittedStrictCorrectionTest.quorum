@@ -7,6 +7,16 @@ use Libraries.Compute.Statistics.Reporting.CompareMeansResult
 
 /*
     This class tests a bonferroni procedure on pairwise comparisons with bonferroni correction
+
+    Repeated measures with the Greenhouse-Geisser correction (changed
+    2026-11-30): the subject with the missing value is left out, so 5
+    subjects remain. The mean square is the error sum of squares over the
+    uncorrected error df (8), and only the df of the distribution each
+    statistic is compared with is corrected (8 x epsilon = 4.14). Before,
+    the mean square was divided by the corrected df, which made it
+    1/epsilon (about 2) times too large and each t sqrt(epsilon) times too
+    small. The t values below are R 4.6.2's from aov(v ~ g + Error(id/g))
+    with that mean square; the Bonferroni p values are R's 3 x 2 x pt(-|t|, 4.14), at most 1.
 */
 class UndefinedCompareMeansPairwiseFittedStrictCorrectionTest is Test
 
@@ -55,19 +65,19 @@ class UndefinedCompareMeansPairwiseFittedStrictCorrectionTest is Test
         frame:Calculate(compare1)
         // Compare y-x1
         CompareMeansResult result01 = compare1:GetResults():Get(0)
-        Check(result01:GetTestStatistic(), -0.35287261858121766)
+        Check(result01:GetTestStatistic(), -0.4902903378454605)
         Check(result01:GetDegreesOfFreedom(), 4.143995146948485)
         Check(result01:GetProbabilityValue(), 1.0)
         // Compare y-x2
         CompareMeansResult result02 = compare1:GetResults():Get(1)
-        Check(result02:GetTestStatistic(), 6.986877847908109)
+        Check(result02:GetTestStatistic(), 9.707748689340118)
         Check(result02:GetDegreesOfFreedom(), 4.143995146948485)
-        Check(result02:GetProbabilityValue(), 0.005800838975367003)
+        Check(result02:GetProbabilityValue(), 0.0015871507867063167)
         // Compare x1-x2
         CompareMeansResult result03 = compare1:GetResults():Get(2)
-        Check(result03:GetTestStatistic(), 7.339750466489327)
+        Check(result03:GetTestStatistic(), 10.198039027185578)
         Check(result03:GetDegreesOfFreedom(), 4.143995146948485)
-        Check(result03:GetProbabilityValue(), 0.004790566492504339)
+        Check(result03:GetProbabilityValue(), 0.0013029661417995509)
 
         // Dunn Kruskal
         CompareMeansPairwise compare2

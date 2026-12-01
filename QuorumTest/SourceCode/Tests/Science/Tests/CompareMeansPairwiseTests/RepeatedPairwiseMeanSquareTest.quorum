@@ -1,0 +1,133 @@
+package Science.Tests
+
+use Libraries.Testing.Test
+use Libraries.Containers.Array
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Columns.NumberColumn
+use Libraries.Compute.Statistics.Tests.CompareMeansPairwise
+use Libraries.Compute.Statistics.Reporting.CompareMeansResult
+
+/*
+    This class tests pairwise comparisons after a repeated measures ANOVA
+    whose sphericity fails, where the Greenhouse-Geisser correction applies:
+    25 subjects, each measured in 4 weeks, with epsilon 0.3746 (Mauchly's
+    p < .001; the ANOVA's p < .001).
+
+    The error mean square is the error sum of squares over the uncorrected
+    error df: 767.92560 / 72 = 10.665633. Only the df of the distribution
+    each statistic is compared with is corrected: 72 x 0.3746 = 26.974.
+    Until 2026-11-30, CompareMeansPairwise divided the sum of squares by the
+    corrected df instead (767.92560 / 26.974 = 28.47), which made each t
+    sqrt(epsilon) = 0.61 times too small: Week1 - Week2's Tukey p was .936
+    instead of .775, and Week1 - Week3's .143 instead of .006. The smaller
+    epsilon is, the larger that error, which is why this test uses data
+    whose sphericity fails badly.
+
+    The data are the imaginary RecallOverWeeks data set of the Compute
+    project's StudentChoices examples (made up for teaching). Each t is
+    the difference of means over sqrt(2 x 10.665633 / 25), from R 4.6.2's
+    aov(recall ~ week + Error(person / week)) and afex's epsilon; the
+    Tukey p values are SciPy 1.18.1's studentized_range (4 means, 26.974
+    df; R's ptukey agrees to 1e-9), and the Bonferroni p values are R's
+    6 x 2 x pt(-|t|, 26.974), at most 1.
+*/
+class RepeatedPairwiseMeanSquareTest is Test
+    on create
+        SetName("Calculate RepeatedPairwiseMeanSquareTest")
+    end
+
+    action Run
+        DataFrame frame
+        frame:AddColumn(MakeColumn("Week1", "31.5,33.1,33,29.1,24,35.3,23.5,34.5,32.5,29.6,35.6,43,27.3,26.4,27.3,27.3,28.1,28,34.7,34.7,25.1,32.2,31.6,32.7,29.5"))
+        frame:AddColumn(MakeColumn("Week2", "31.8,31.6,29.5,27.7,23.1,33.6,22.1,32.9,34.1,29.6,34.6,40.8,26.7,25.4,26.9,28.4,26.8,28.2,35.3,35,23.7,30.9,30.6,29.6,28.6"))
+        frame:AddColumn(MakeColumn("Week3", "34.2,29,21.8,25.3,20.2,32.3,17.2,30.5,28.4,26.9,32.8,38.9,28.8,23,27.6,27,19.2,27.5,35.1,30.2,22.6,28.3,24.3,29.6,25.1"))
+        frame:AddColumn(MakeColumn("Week4", "32.6,27.4,4.3,22.5,18.2,28.4,6.4,30.6,20.1,22.8,27.5,36.3,27.8,17.4,24.4,22.5,6.2,24.6,35.6,27,19.4,28.6,17.9,30.5,25.1"))
+        frame:AddSelectedColumnRange(0, 3)
+
+        // Tukey's test on the within-subjects error
+        CompareMeansPairwise tukey
+        tukey:Paired(true)
+        tukey:UseFittedApproach(true)
+        tukey:UseLenientCorrection(true)
+        frame:Calculate(tukey)
+        // Week1-Week2
+        CompareMeansResult lenient0 = tukey:GetResults():Get(0)
+        Check(lenient0:GetTestStatistic(), 0.9570044272064625)
+        Check(lenient0:GetDegreesOfFreedom(), 26.974100873038207)
+        Check(lenient0:GetProbabilityValue(), 0.7745438025662676)
+        // Week1-Week3
+        CompareMeansResult lenient1 = tukey:GetResults():Get(1)
+        Check(lenient1:GetTestStatistic(), 3.6288222171901037)
+        Check(lenient1:GetDegreesOfFreedom(), 26.974100873038207)
+        Check(lenient1:GetProbabilityValue(), 0.006068288577265379)
+        // Week1-Week4
+        CompareMeansResult lenient2 = tukey:GetResults():Get(2)
+        Check(lenient2:GetTestStatistic(), 8.0327747170496853)
+        Check(lenient2:GetDegreesOfFreedom(), 26.974100873038207)
+        Check(lenient2:GetProbabilityValue(), 7.300661319931123e-08)
+        // Week2-Week3
+        CompareMeansResult lenient3 = tukey:GetResults():Get(3)
+        Check(lenient3:GetTestStatistic(), 2.6718177899836415)
+        Check(lenient3:GetDegreesOfFreedom(), 26.974100873038207)
+        Check(lenient3:GetProbabilityValue(), 0.05755442682585188)
+        // Week2-Week4
+        CompareMeansResult lenient4 = tukey:GetResults():Get(4)
+        Check(lenient4:GetTestStatistic(), 7.0757702898432226)
+        Check(lenient4:GetDegreesOfFreedom(), 26.974100873038207)
+        Check(lenient4:GetProbabilityValue(), 7.652818155845509e-07)
+        // Week3-Week4
+        CompareMeansResult lenient5 = tukey:GetResults():Get(5)
+        Check(lenient5:GetTestStatistic(), 4.4039524998595816)
+        Check(lenient5:GetDegreesOfFreedom(), 26.974100873038207)
+        Check(lenient5:GetProbabilityValue(), 0.0008239008136505799)
+
+        // estimated marginal means with Bonferroni's correction, on the same error
+        CompareMeansPairwise bonferroni
+        bonferroni:Paired(true)
+        bonferroni:UseFittedApproach(true)
+        bonferroni:UseStrictCorrection(true)
+        frame:Calculate(bonferroni)
+        // Week1-Week2
+        CompareMeansResult strict0 = bonferroni:GetResults():Get(0)
+        Check(strict0:GetTestStatistic(), 0.9570044272064625)
+        Check(strict0:GetDegreesOfFreedom(), 26.974100873038207)
+        Check(strict0:GetProbabilityValue(), 1.0)
+        // Week1-Week3
+        CompareMeansResult strict1 = bonferroni:GetResults():Get(1)
+        Check(strict1:GetTestStatistic(), 3.6288222171901037)
+        Check(strict1:GetDegreesOfFreedom(), 26.974100873038207)
+        Check(strict1:GetProbabilityValue(), 0.007034130275626326)
+        // Week1-Week4
+        CompareMeansResult strict2 = bonferroni:GetResults():Get(2)
+        Check(strict2:GetTestStatistic(), 8.0327747170496853)
+        Check(strict2:GetDegreesOfFreedom(), 26.974100873038207)
+        Check(strict2:GetProbabilityValue(), 7.5138848965896551e-08)
+        // Week2-Week3
+        CompareMeansResult strict3 = bonferroni:GetResults():Get(3)
+        Check(strict3:GetTestStatistic(), 2.6718177899836415)
+        Check(strict3:GetDegreesOfFreedom(), 26.974100873038207)
+        Check(strict3:GetProbabilityValue(), 0.075817672372228861)
+        // Week2-Week4
+        CompareMeansResult strict4 = bonferroni:GetResults():Get(4)
+        Check(strict4:GetTestStatistic(), 7.0757702898432226)
+        Check(strict4:GetDegreesOfFreedom(), 26.974100873038207)
+        Check(strict4:GetProbabilityValue(), 7.9322170258048273e-07)
+        // Week3-Week4
+        CompareMeansResult strict5 = bonferroni:GetResults():Get(5)
+        Check(strict5:GetTestStatistic(), 4.4039524998595816)
+        Check(strict5:GetDegreesOfFreedom(), 26.974100873038207)
+        Check(strict5:GetProbabilityValue(), 0.00090723888091354468)
+    end
+
+    private action MakeColumn(text header, text values) returns NumberColumn
+        NumberColumn column
+        column:SetHeader(header)
+        Array<text> parts = values:Split(",")
+        integer i = 0
+        repeat while i < parts:GetSize()
+            column:Add(parts:Get(i))
+            i = i + 1
+        end
+        return column
+    end
+end
