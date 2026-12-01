@@ -1,0 +1,164 @@
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Tests.CompareMeansPairwise
+use Libraries.Compute.Statistics.Tests.ExperimentalDesign
+use Libraries.Compute.Statistics.Reporting.CompareMeansResult
+use Libraries.Containers.Array
+use Libraries.Containers.HashTable
+use Libraries.Containers.Iterator
+use Libraries.Compute.Math
+
+/*
+Pairwise Wilcoxon signed-rank tests (CompareMeansPairwise, ranked, repeated
+measures, the unfitted approach with Bonferroni's correction) run a paired
+two-sample test for each pair (CalculatePairwiseUsingUnfittedApproach,
+CompareMeansPairwise.quorum lines 897 to 945). Each pair keeps z and its
+p-value, but not the effect size the paired test computed (Rosenthal's r,
+CompareMeans.quorum line 2002, kept by CompareTwoRelatedRankedMeans), so
+nothing downstream can report r. Each pair also carries "df" = 0 for a
+ranked test (line 899 sets df = 0 and only a t-test replaces it, line 901),
+though z has no degrees of freedom, the same problem as Dunn's test
+(RankFindingsDunn). This test expects z, no degrees of freedom (the "df"
+entry missing or NaN), and r.
+
+It runs the steps the Compute design system runs for its example
+CompareRelatedRankedMeansPairwiseUnfittedExample (TestChooser,
+COMPARE_RANKED_MEANS_PAIRWISE with the strict unfitted approach): an
+ExperimentalDesign on long data, Ranked, UseUnfittedApproach(true) and
+UseStrictCorrection(true).
+
+The data are the Compute project's StudentChoices data set RecallOverWeeks
+(imaginary): 25 people, recall at four weeks.
+
+z and r are from R 4.6.2. r is |z| / sqrt(n), with n the pairs whose
+difference isn't zero, as the library defines it for the signed-rank test
+(CompareMeans.quorum lines 1984 and 2002):
+
+    d <- read.csv("RecallOverWeeks.csv")
+    w <- reshape(d, idvar = "person", timevar = "week", direction = "wide")
+    a <- w$recall.Week1; b <- w$recall.Week2
+    t <- wilcox.test(a, b, paired = TRUE, exact = FALSE, correct = TRUE)
+    z <- qnorm(t$p.value / 2, lower.tail = FALSE)   # 3.058235
+    n <- sum(a != b)                                 # 24 (one tie)
+    z / sqrt(n)                                      # 0.62426
+
+The other pairs: Week1-Week3 z 3.902739, n 25, r 0.780548; Week1-Week4
+4.197668, 25, 0.839534; Week2-Week3 3.557869, 24, 0.726247; Week2-Week4
+4.090221, 25, 0.818044; Week3-Week4 3.986121, 24, 0.813664. Bonferroni's p
+times 6 matches the Compute project's
+StudentChoices/References/Pairwise/CompareRelatedRankedMeansPairwiseUnfittedExample.txt.
+The z values are printed without their sign; numbers are rounded to 6
+decimal places.
+*/
+class Main
+    action Main
+        text recall = "person,week,recall;P01,Week1,31.5;P01,Week2,31.8;P01,Week3,34.2;P01,Week4,32.6;P02,Week1,33.1;P02,Week2,31.6;P02,Week3,29;P02,Week4,27.4;P03,Week1,33;P03,Week2,29.5;P03,Week3,21.8;P03,Week4,4.3;P04,Week1,29.1;P04,Week2,27.7;P04,Week3,25.3;P04,Week4,22.5;P05,Week1,24;P05,Week2,23.1;P05,Week3,20.2;P05,Week4,18.2;P06,Week1,35.3;P06,Week2,33.6;P06,Week3,32.3;P06,Week4,28.4;P07,Week1,23.5;P07,Week2,22.1;P07,Week3,17.2;P07,Week4,6.4;P08,Week1,34.5;P08,Week2,32.9;P08,Week3,30.5;P08,Week4,30.6;P09,Week1,32.5;P09,Week2,34.1;P09,Week3,28.4;P09,Week4,20.1;P10,Week1,29.6;P10,Week2,29.6;P10,Week3,26.9;P10,Week4,22.8;P11,Week1,35.6;P11,Week2,34.6;P11,Week3,32.8;P11,Week4,27.5;P12,Week1,43;P12,Week2,40.8;P12,Week3,38.9;P12,Week4,36.3;P13,Week1,27.3;P13,Week2,26.7;P13,Week3,28.8;P13,Week4,27.8;P14,Week1,26.4;P14,Week2,25.4;P14,Week3,23;P14,Week4,17.4;P15,Week1,27.3;P15,Week2,26.9;P15,Week3,27.6;P15,Week4,24.4;P16,Week1,27.3;P16,Week2,28.4;P16,Week3,27;P16,Week4,22.5;P17,Week1,28.1;P17,Week2,26.8;P17,Week3,19.2;P17,Week4,6.2;P18,Week1,28;P18,Week2,28.2;P18,Week3,27.5;P18,Week4,24.6;P19,Week1,34.7;P19,Week2,35.3;P19,Week3,35.1;P19,Week4,35.6;P20,Week1,34.7;P20,Week2,35;P20,Week3,30.2;P20,Week4,27;P21,Week1,25.1;P21,Week2,23.7;P21,Week3,22.6;P21,Week4,19.4;P22,Week1,32.2;P22,Week2,30.9;P22,Week3,28.3;P22,Week4,28.6;P23,Week1,31.6;P23,Week2,30.6;P23,Week3,24.3;P23,Week4,17.9;P24,Week1,32.7;P24,Week2,29.6;P24,Week3,29.6;P24,Week4,30.5;P25,Week1,29.5;P25,Week2,28.6;P25,Week3,25.1;P25,Week4,25.1"
+
+        text name = "Pairwise Wilcoxon signed-rank"
+        check
+            ExperimentalDesign design
+            design:AddSubjectIdentifier("person")
+            design:AddWithinSubjectsFactor("week")
+            design:AddDependentVariable("recall")
+            CompareMeansPairwise pairs
+            pairs:SetExperimentalDesign(design)
+            pairs:Ranked(true)
+            pairs:UseUnfittedApproach(true)
+            pairs:UseStrictCorrection(true)
+            pairs:Calculate(Frame(recall))
+            Array<CompareMeansResult> results = pairs:GetResults()
+            Show(name, results, "Week1", "Week2")
+            Show(name, results, "Week1", "Week3")
+            Show(name, results, "Week1", "Week4")
+            Show(name, results, "Week2", "Week3")
+            Show(name, results, "Week2", "Week4")
+            Show(name, results, "Week3", "Week4")
+        detect e
+            output name + " unexpected error: " + e:GetErrorMessage()
+        end
+    end
+
+    /* Rows are written on one line with ; between them. */
+    action Frame(text data) returns DataFrame
+        DataFrame frame
+        text lf = ""
+        lf = lf:GetLineFeed()
+        frame:LoadFromCommaSeparatedValue(data:Replace(";", lf))
+        return frame
+    end
+
+    /* One line each for the pair's z, its degrees of freedom and its effect size. */
+    action Show(text name, Array<CompareMeansResult> results, text first, text second)
+        text label = name + ", " + first + " and " + second
+        text combo = first + "_" + second
+        CompareMeansResult pairResult = Find(results, combo)
+        if pairResult = undefined
+            combo = second + "_" + first
+            pairResult = Find(results, combo)
+        end
+        if pairResult = undefined
+            output label + ": no result for this pair"
+            return now
+        end
+        HashTable<text, number> table = pairResult:GetInformation():GetValue(combo)
+        Math math
+        output label + ": |z| " + math:Round(math:AbsoluteValue(Statistic(table)), 6)
+        output label + ": degrees of freedom " + DegreesOfFreedom(table)
+        output label + ": effect size " + EffectSize(pairResult, combo)
+    end
+
+    /* The result whose information has the pair, keyed first_second by the library, or undefined. */
+    action Find(Array<CompareMeansResult> results, text combo) returns CompareMeansResult
+        integer i = 0
+        repeat while i < results:GetSize()
+            CompareMeansResult pairResult = results:Get(i)
+            HashTable<text, HashTable<text, number>> information = pairResult:GetInformation()
+            if information:HasKey(combo)
+                return pairResult
+            end
+            i = i + 1
+        end
+        return undefined
+    end
+
+    /* The pair's statistic: its one entry that isn't the p-value, degrees of freedom, difference or error. */
+    action Statistic(HashTable<text, number> table) returns number
+        Iterator<text> keys = table:GetKeyIterator()
+        repeat while keys:HasNext()
+            text key = keys:Next()
+            text lowered = key:ToLowerCase()
+            if lowered not= "p" and lowered not= "df" and lowered not= "difference" and lowered not= "error"
+                return table:GetValue(key)
+            end
+        end
+        number missing = 0
+        return missing:GetNotANumberValue()
+    end
+
+    /* "none" when the pair has no "df" entry or it is NaN; otherwise the value. */
+    action DegreesOfFreedom(HashTable<text, number> table) returns text
+        if not table:HasKey("df")
+            return "none"
+        end
+        number df = table:GetValue("df")
+        if df not= df
+            return "none"
+        end
+        return "" + df
+    end
+
+    /* The pair's effect size (whatever its name), rounded, or "none". */
+    action EffectSize(CompareMeansResult pairResult, text combo) returns text
+        HashTable<text, HashTable<text, number>> effects = pairResult:GetEffectSizesTable()
+        if not effects:HasKey(combo)
+            return "none"
+        end
+        HashTable<text, number> sizes = effects:GetValue(combo)
+        Iterator<text> names = sizes:GetKeyIterator()
+        if not names:HasNext()
+            return "none"
+        end
+        number size = sizes:GetValue(names:Next())
+        Math math
+        return "" + math:Round(math:AbsoluteValue(size), 6)
+    end
+end

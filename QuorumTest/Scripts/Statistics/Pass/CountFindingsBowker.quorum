@@ -1,0 +1,65 @@
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Tests.CompareCounts
+use Libraries.Compute.Statistics.Reporting.CompareCountsResult
+use Libraries.Compute.Math
+
+/*
+CompareCounts' McNemar-Bowker test of symmetry reports Cohen's g: for each
+pair of categories, g = max(b, c) / (b + c) - 0.5, where b and c are the two
+directions of change, so g is at most 0.5 (Cohen, 1988). McNemarBowker
+(CompareCounts.quorum:1116-1139) adds the pairs' g values and divides by k,
+the number of categories (line 1136), not by the number of pairs,
+k (k - 1) / 2. The two agree only for three categories, the design system's
+example (Log [39/79], g = 0.3667, the mean of 0.2, 0.5 and 0.4). With four
+categories (six pairs) it divides by 4.
+
+Made-up data: four categories A to D measured before and after, every
+change going up the scale: A to B 2, A to C 3, A to D 1, B to C 4, B to D 2,
+C to D 1, and 3 who stayed in each category (25 people). Every pair has
+b > 0 and c = 0, so each pair's g is 0.5, their mean is 0.5, and g from the
+pooled counts (13 changes up, 0 down) is 13 / 13 - 0.5 = 0.5 as well: 0.5
+whichever way the pairs are combined. The library gives (6 x 0.5) / 4 = 0.75,
+above g's largest possible value. Expected values from R 4.6.2:
+
+lv <- c("A", "B", "C", "D")
+tab <- matrix(0, 4, 4, dimnames = list(before = lv, after = lv))
+diag(tab) <- 3
+tab["A", "B"] <- 2; tab["A", "C"] <- 3; tab["A", "D"] <- 1
+tab["B", "C"] <- 4; tab["B", "D"] <- 2; tab["C", "D"] <- 1
+mcnemar.test(tab)    # McNemar's chi-squared = 13, df = 6, p-value = 0.04304 (0.043036)
+g <- c(); for (i in 1:3) for (j in (i + 1):4) g <- c(g, max(tab[i, j], tab[j, i]) / (tab[i, j] + tab[j, i]) - 0.5)
+mean(g)              # 0.5
+
+Numbers are rounded to 6 decimal places.
+*/
+class Main
+    action Main
+        text upward = "before,after;A,A;A,A;A,A;A,B;A,B;A,C;A,C;A,C;A,D;B,B;B,B;B,B;B,C;B,C;B,C;B,C;B,D;B,D;C,C;C,C;C,C;C,D;D,D;D,D;D,D"
+        Run("McNemar-Bowker, four categories", upward)
+    end
+
+    action Run(text label, text data)
+        check
+            DataFrame frame
+            // rows are written on one line with ; between them
+            text lf = ""
+            lf = lf:GetLineFeed()
+            frame:LoadFromCommaSeparatedValue(data:Replace(";", lf))
+            // the test uses the frame's selected columns: the header row, before,after
+            frame:AddSelectedColumns(data:GetSubtext(0, data:IndexOf(";")))
+            CompareCounts compare
+            compare:RepeatedMeasures(true)
+            frame:Calculate(compare)
+            CompareCountsResult result = compare:GetResult()
+            output label + ": chi-squared " + Round(result:GetTestStatistic()) + ", df " + result:GetDegreesOfFreedom() + ", p " + Round(result:GetProbabilityValue())
+            output label + ": Cohen's g " + Round(result:GetEffectSize())
+        detect e
+            output label + " unexpected error: " + e:GetErrorMessage()
+        end
+    end
+
+    action Round(number value) returns number
+        Math math
+        return math:Round(value, 6)
+    end
+end

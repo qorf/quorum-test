@@ -45,6 +45,16 @@ class StatisticsTester
         //library that would loop forever fails instead of hanging the run
         scripts:Check(path + "VarianceRatioInverse", true, false)
         scripts:Check(path + "WindowingActions", true, false)
+        //problems found while writing the statistics lessons (ComputeShaders
+        //Compute/Lessons/Findings.md, 2026-11-30); they fail until the library
+        //is fixed. Expected values from R, given in each script's comment.
+        scripts:Check(path + "PairwiseMeansSign", true, false)
+        scripts:Check(path + "PairwiseMeansDifference", true, false)
+        scripts:Check(path + "RankFindingsDunn", true, false)
+        scripts:Check(path + "RankFindingsPairwiseWilcoxon", true, false)
+        scripts:Check(path + "CountFindingsCochran", true, false)
+        scripts:Check(path + "CountFindingsBowker", true, false)
+        scripts:Check(path + "CountFindingsManovaOrder", true, false)
     end
 
     action GetName returns text

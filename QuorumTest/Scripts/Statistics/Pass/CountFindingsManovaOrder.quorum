@@ -1,0 +1,92 @@
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Tests.ExperimentalDesign
+use Libraries.Compute.Statistics.Tests.CompareMeans
+use Libraries.Compute.Statistics.Reporting.CompareMeansResult
+use Libraries.Containers.Array
+use Libraries.Containers.HashTable
+use Libraries.Compute.Math
+
+/*
+A factorial MANOVA's effects come back in the order of a HashTable's keys,
+not the design's. CompareMeans:CompareSeveralMeans takes the factors and
+their interaction from dfFactors:CopyToKeyArray() (CompareMeans.quorum:1422)
+and adds each to the result's sources in that order (:1484), and
+HashTable's key iterator walks its buckets, so the order follows the
+names' hash codes. With program added before track, the sources come back
+track, program:track, program, and the design system's formal summary
+reports the effects in that order (Log [16/79]). R, and the library's own
+univariate ANOVA when the hash codes happen to fall in order, give the main
+effects in the order added, then the interaction.
+
+The data are the design system's StudentChoices example ThreeOutcomes.csv
+(imaginary data, ComputeShaders/Compute/StudentChoices/Data), copied row for
+row: 60 students, three programs by two tracks, 10 per cell, with three
+scores. Expected values from R 4.6.2 (the design system's reference,
+StudentChoices/References/Multivariate/CompareMeansOfSeveralOutputsAcrossFactorsExample.txt):
+
+d <- read.csv("ThreeOutcomes.csv")
+fit <- manova(cbind(reading, writing, speaking) ~ program * track, data = d)
+summary(fit, test = "Pillai")
+    program 0.529086, track 0.071606, program:track 0.161440
+(balanced, so Type I, II and III agree; car::Manova(type = 2) gives the
+same). The residual source comes last. Numbers are rounded to 6 decimal
+places.
+*/
+class Main
+    action Main
+        text outcomes = "student,program,track,reading,writing,speaking;S01,Immersion,Morning,75,65.5,67.3;S02,Immersion,Morning,73.2,67.8,69.5;S03,Immersion,Morning,61.6,67.8,69.2;S04,Immersion,Morning,70.1,69.4,65.3;S05,Immersion,Morning,86.6,72.4,73.9;S06,Immersion,Morning,84.2,86.6,80.2;S07,Immersion,Morning,67.6,68.6,75.7;S08,Immersion,Morning,90.4,82.2,77;S09,Immersion,Morning,82.5,66.2,78.9;S10,Immersion,Morning,75.3,68.4,59.3;S11,Immersion,Evening,82.9,63.2,77.8;S12,Immersion,Evening,70.7,67,74.5;S13,Immersion,Evening,71,77.6,75.3;S14,Immersion,Evening,68.2,67.7,70.6;S15,Immersion,Evening,66.9,61.8,74.4;S16,Immersion,Evening,71.7,72.3,69.8;S17,Immersion,Evening,80.3,67.4,76.6;S18,Immersion,Evening,82.3,77.4,85;S19,Immersion,Evening,73.1,72.4,75.4;S20,Immersion,Evening,66.8,68.2,64.7;S21,Classroom,Morning,71.6,73.6,64.7;S22,Classroom,Morning,70.3,67.1,63.7;S23,Classroom,Morning,68,69.8,74.6;S24,Classroom,Morning,87.6,81.8,70.3;S25,Classroom,Morning,74,73.5,72.4;S26,Classroom,Morning,67,69.4,65.3;S27,Classroom,Morning,69,66.4,69.3;S28,Classroom,Morning,69.1,64.2,66.2;S29,Classroom,Morning,79.5,82.5,72.1;S30,Classroom,Morning,59.5,71.8,64.6;S31,Classroom,Evening,70.2,72,62.4;S32,Classroom,Evening,69.6,63.1,56.2;S33,Classroom,Evening,71.2,64.1,54.3;S34,Classroom,Evening,77.5,73.5,57.1;S35,Classroom,Evening,71,68.2,54.9;S36,Classroom,Evening,75.3,72.9,72.4;S37,Classroom,Evening,80.6,77.2,68.6;S38,Classroom,Evening,68.8,69.2,63.9;S39,Classroom,Evening,62.1,71,73.8;S40,Classroom,Evening,62.8,62.3,62.8;S41,Online,Morning,71.4,67.1,61.8;S42,Online,Morning,83.7,75.4,60;S43,Online,Morning,68.6,64.9,72.4;S44,Online,Morning,66.1,57.6,66.2;S45,Online,Morning,73.6,66,66.4;S46,Online,Morning,71.6,66.4,63.5;S47,Online,Morning,79.3,73.3,72.3;S48,Online,Morning,60.1,47.6,65.9;S49,Online,Morning,71.9,66.4,60.7;S50,Online,Morning,72.9,65.8,65;S51,Online,Evening,59.1,59.1,55.4;S52,Online,Evening,64.6,57.8,60.5;S53,Online,Evening,71.9,73.6,56.2;S54,Online,Evening,66,60.8,77.2;S55,Online,Evening,66,66.7,62.1;S56,Online,Evening,79,62.2,66.4;S57,Online,Evening,63,64.6,56.9;S58,Online,Evening,60.3,56.9,58.7;S59,Online,Evening,65.1,62.5,68;S60,Online,Evening,64.6,69.7,59.6"
+        Run("factorial MANOVA, program then track", outcomes)
+    end
+
+    action Run(text label, text data)
+        check
+            DataFrame frame
+            // rows are written on one line with ; between them
+            text lf = ""
+            lf = lf:GetLineFeed()
+            frame:LoadFromCommaSeparatedValue(data:Replace(";", lf))
+            ExperimentalDesign design
+            design:AddBetweenSubjectsFactor("program")
+            design:AddBetweenSubjectsFactor("track")
+            design:AddDependentVariable("reading")
+            design:AddDependentVariable("writing")
+            design:AddDependentVariable("speaking")
+            CompareMeans means
+            means:SetExperimentalDesign(design)
+            means:TestPairwise(false)
+            means:Calculate(frame)
+            CompareMeansResult result = means:GetResults():Get(0)
+            Array<text> sources = result:GetSources()
+            text line = label + ": sources"
+            integer i = 0
+            repeat while i < sources:GetSize()
+                if i = 0
+                    line = line + " " + sources:Get(i)
+                else
+                    line = line + ", " + sources:Get(i)
+                end
+                i = i + 1
+            end
+            output line
+            HashTable<text, HashTable<text, number>> information = result:GetInformation()
+            i = 0
+            repeat while i < sources:GetSize()
+                text source = sources:Get(i)
+                if information:HasKey(source)
+                    HashTable<text, number> values = information:GetValue(source)
+                    if values:HasKey("pillai")
+                        output label + ": " + source + " Pillai's trace " + Round(values:GetValue("pillai"))
+                    end
+                end
+                i = i + 1
+            end
+        detect e
+            output label + " unexpected error: " + e:GetErrorMessage()
+        end
+    end
+
+    action Round(number value) returns number
+        Math math
+        return math:Round(value, 6)
+    end
+end

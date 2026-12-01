@@ -1,0 +1,73 @@
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Tests.CompareCounts
+use Libraries.Compute.Statistics.Reporting.CompareCountsResult
+use Libraries.Compute.Math
+
+/*
+CompareCounts' Cochran's Q test reports an effect size, the chance-corrected
+R of Berry, Johnston and Mielke (2007), the measure its comments point to
+(CompareCounts.quorum:1173, https://alexisdinno.com/stata/cochranq.txt):
+
+    delta = sum over measurements j of ones_j * zeros_j / (k * choose(n, 2))
+    mu    = 2 / (n (n - 1)) * ((sum p_i)(n - sum p_i) - sum p_i (1 - p_i))
+    R     = 1 - delta / mu
+    (n subjects, k measurements, p_i the proportion of ones for subject i)
+
+CompareCounts.quorum:1165-1166 gets the arithmetic wrong:
+choose(n, 2) is written Factorial(n) / Factorial(2) * Factorial(n - 2), which
+multiplies by (n - 2)! instead of dividing, with Math:Factorial returning an
+integer that overflows for n above 12 (Math.quorum:635); and
+(1.0 / k * nChoose2) is nChoose2 / k, not 1 / (k nChoose2). For the design
+system's example (Log [40/79]) it reports R = 1.0, a perfect effect.
+
+The data are the design system's StudentChoices example
+PassFailCheckpoints.csv (imaginary data, ComputeShaders/Compute/StudentChoices/Data),
+30 people at three checkpoints, turned wide (one row per person). Expected
+values from R 4.6.2:
+
+d <- read.csv("PassFailCheckpoints.csv")
+w <- reshape(d, idvar = "person", timevar = "checkpoint", direction = "wide")
+x <- (as.matrix(w[, c("result.First", "result.Second", "result.Third")]) == "Pass") * 1
+n <- nrow(x); k <- ncol(x); cs <- colSums(x); rs <- rowSums(x)
+(k - 1) * (k * sum(cs^2) - sum(cs)^2) / (k * sum(cs) - sum(rs^2))      # Q = 14
+delta <- sum(cs * (n - cs)) / (k * choose(n, 2))                      # 0.4758621
+p <- rs / k
+mu <- 2 / (n * (n - 1)) * (sum(p) * (n - sum(p)) - sum(p * (1 - p)))  # 0.5034483
+1 - delta / mu                                                        # 0.05479452
+
+R is the same whichever category counts as one. Q (14, df 2) is printed to
+show the test itself is right; it matches R's reference
+(StudentChoices/References/Categories/CompareSeveralRelatedCategoriesExample.txt).
+Numbers are rounded to 6 decimal places.
+*/
+class Main
+    action Main
+        text checkpoints = "First,Second,Third;Pass,Pass,Pass;Fail,Pass,Pass;Fail,Fail,Fail;Pass,Pass,Pass;Pass,Pass,Pass;Fail,Fail,Pass;Fail,Fail,Fail;Fail,Fail,Fail;Fail,Fail,Fail;Fail,Pass,Pass;Fail,Fail,Fail;Pass,Pass,Pass;Pass,Pass,Pass;Fail,Pass,Pass;Fail,Fail,Pass;Fail,Fail,Fail;Pass,Pass,Pass;Pass,Pass,Pass;Pass,Pass,Pass;Fail,Fail,Pass;Pass,Pass,Pass;Pass,Pass,Pass;Pass,Pass,Pass;Fail,Fail,Fail;Fail,Fail,Fail;Fail,Fail,Pass;Pass,Pass,Pass;Fail,Fail,Pass;Fail,Fail,Pass;Pass,Pass,Pass"
+        Run("Cochran's Q, three checkpoints", checkpoints)
+    end
+
+    action Run(text label, text data)
+        check
+            DataFrame frame
+            // rows are written on one line with ; between them
+            text lf = ""
+            lf = lf:GetLineFeed()
+            frame:LoadFromCommaSeparatedValue(data:Replace(";", lf))
+            // the test uses the frame's selected columns: the header row, First,Second,Third
+            frame:AddSelectedColumns(data:GetSubtext(0, data:IndexOf(";")))
+            CompareCounts compare
+            compare:RepeatedMeasures(true)
+            frame:Calculate(compare)
+            CompareCountsResult result = compare:GetResult()
+            output label + ": Q " + Round(result:GetTestStatistic()) + ", df " + result:GetDegreesOfFreedom()
+            output label + ": chance-corrected R " + Round(result:GetEffectSize())
+        detect e
+            output label + " unexpected error: " + e:GetErrorMessage()
+        end
+    end
+
+    action Round(number value) returns number
+        Math math
+        return math:Round(value, 6)
+    end
+end

@@ -7,6 +7,12 @@ use Libraries.Compute.Statistics.Reporting.CompareMeansResult
 
 /*
     This class tests a bonferroni procedure on pairwise comparisons with bonferroni corrections
+
+    The signs of t follow each pair's order, first column minus second, as R's
+    t.test(first, second) gives them (checked in R 2026-11-30). Before the
+    2026-11-30 fix to CompareMeansPairwise, the Welch's and paired pairs took
+    their sign from a hash table's order, and these checks had recorded those
+    signs.
 */
 class UndefinedCompareMeansPairwiseUnfittedStrictCorrectionTest is Test
 
@@ -60,12 +66,12 @@ class UndefinedCompareMeansPairwiseUnfittedStrictCorrectionTest is Test
         Check(result3:GetProbabilityValue(), 1.0)
         // Compare y-x2
         CompareMeansResult result4 = compare2:GetResults():Get(1)
-        Check(result4:GetTestStatistic(), -4.681076771500411)
+        Check(result4:GetTestStatistic(), 4.681076771500411)
         Check(result4:GetDegreesOfFreedom(), 9.074870440383508)
         Check(result4:GetProbabilityValue(), 0.0033751540917961566)
         // Compare x1-x2
         CompareMeansResult result5 = compare2:GetResults():Get(2)
-        Check(result5:GetTestStatistic(), -5.0349195096571755)
+        Check(result5:GetTestStatistic(), 5.0349195096571755)
         Check(result5:GetDegreesOfFreedom(), 8.879613355658485)
         Check(result5:GetProbabilityValue(), 0.002202581082799627)
 
@@ -82,12 +88,12 @@ class UndefinedCompareMeansPairwiseUnfittedStrictCorrectionTest is Test
         Check(result6:GetProbabilityValue(), 0.42578234332216613)
         // Compare y-x2
         CompareMeansResult result7 = compare3:GetResults():Get(1)
-        Check(result7:GetTestStatistic(), -7.462405778299647)
+        Check(result7:GetTestStatistic(), 7.462405778299647)
         Check(result7:GetDegreesOfFreedom(), 4.0)
         Check(result7:GetProbabilityValue(), 0.005169813037995326)
         // Compare x1-x2
         CompareMeansResult result8 = compare3:GetResults():Get(2)
-        Check(result8:GetTestStatistic(), -9.174486700937603)
+        Check(result8:GetTestStatistic(), 9.174486700937603)
         Check(result8:GetDegreesOfFreedom(), 4.0)
         Check(result8:GetProbabilityValue(), 0.002351296769437996)
 

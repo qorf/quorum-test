@@ -1,0 +1,4 @@
+factorial MANOVA, program then track: sources program, track, program:track, Residual Error
+factorial MANOVA, program then track: program Pillai's trace 0.529086
+factorial MANOVA, program then track: track Pillai's trace 0.071606
+factorial MANOVA, program then track: program:track Pillai's trace 0.16144

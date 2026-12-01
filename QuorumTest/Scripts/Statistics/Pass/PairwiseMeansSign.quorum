@@ -1,0 +1,101 @@
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Tests.ExperimentalDesign
+use Libraries.Compute.Statistics.Tests.CompareMeansPairwise
+use Libraries.Compute.Statistics.Reporting.CompareMeansResult
+use Libraries.Containers.Array
+use Libraries.Containers.HashTable
+use Libraries.Compute.Math
+
+/*
+CompareMeansPairwise's unfitted approach (UseUnfittedApproach, with
+UseStrictCorrection) runs a two-sample CompareMeans test on each pair and
+saves its t under the pair's name, first group then second
+(CompareMeansPairwise.quorum:879, :898 and :937). The two-sample test takes its
+groups in its HashTable's key order (CompareMeans.quorum:617-623 for
+Welch's t-test, :460-466 for the paired t-test: groups:CopyToKeyArray()),
+not in the pair's order, so for some pairs t has the wrong sign. The
+p-values are right. t for "A - B" should be positive when A's mean is
+higher, as the fitted approach's t is (meanL - meanR,
+CompareMeansPairwise.quorum:534-573).
+
+The data are the design system's StudentChoices examples (imaginary data,
+ComputeShaders/Compute/StudentChoices/Data): UnevenSpread.csv (score by
+section, three sections) and RecallOverWeeks.csv (recall by week, 25 people
+measured in four weeks), copied row for row.
+
+Expected t from R 4.6.2 (the design system's references,
+StudentChoices/References/Pairwise/CompareMeansPairwiseUnfitted
+UnequalVariancesExample.txt and CompareRelatedMeansPairwiseUnfittedExample.txt):
+
+d <- read.csv("UnevenSpread.csv")
+t.test(d$score[d$section == "Small"], d$score[d$section == "Medium"])$statistic
+    Small - Medium 0.640763, Small - Large 3.109503, Medium - Large 2.490465
+w <- read.csv("RecallOverWeeks.csv"); w <- w[order(w$person), ]
+t.test(w$recall[w$week == "Week1"], w$recall[w$week == "Week2"], paired = TRUE)$statistic
+    Week1 - Week2 3.734826, Week1 - Week3 5.431206, Week1 - Week4 5.370752,
+    Week2 - Week3 4.696986, Week2 - Week4 4.97903, Week3 - Week4 4.622158
+(recall falls every week, so every earlier-minus-later t is positive).
+Found by the design system's lessons (Log [55/79] gives Small - Medium
+-0.64; Log [56/79] gives Week1 - Week2, Week1 - Week3 and Week2 - Week3
+negative). Numbers are rounded to 6 decimal places.
+*/
+class Main
+    action Main
+        text uneven = "student,section,score;S01,Small,76;S02,Small,71;S03,Small,71;S04,Small,72.5;S05,Small,70.8;S06,Small,74.4;S07,Small,72.7;S08,Small,82.4;S09,Small,85.5;S10,Small,70;S11,Small,72.7;S12,Small,84.9;S13,Medium,65.3;S14,Medium,76;S15,Medium,64.2;S16,Medium,90.5;S17,Medium,53.9;S18,Medium,63.6;S19,Medium,58.8;S20,Medium,71.6;S21,Medium,76.3;S22,Medium,85.8;S23,Medium,82.1;S24,Medium,73.5;S25,Medium,96.6;S26,Medium,76.7;S27,Medium,81.6;S28,Medium,69.9;S29,Medium,75.6;S30,Medium,60.3;S31,Medium,73.3;S32,Medium,74.1;S33,Medium,64.7;S34,Medium,82.6;S35,Medium,74;S36,Medium,73.3;S37,Medium,77.6;S38,Large,46.5;S39,Large,88.9;S40,Large,76.5;S41,Large,55;S42,Large,9.5;S43,Large,75;S44,Large,87.8;S45,Large,67.8;S46,Large,56.2;S47,Large,53.2;S48,Large,88.7;S49,Large,27.7;S50,Large,35.6;S51,Large,52.6;S52,Large,91.1;S53,Large,74.8;S54,Large,66.6;S55,Large,57.3;S56,Large,65.8;S57,Large,64.4;S58,Large,60.4;S59,Large,87.8;S60,Large,56.5;S61,Large,70.4;S62,Large,70;S63,Large,50.1;S64,Large,65.1;S65,Large,56.1;S66,Large,78.5;S67,Large,51.8;S68,Large,76.8;S69,Large,78.6;S70,Large,89.2;S71,Large,43.7;S72,Large,91.1;S73,Large,69.5;S74,Large,81.3;S75,Large,75.4;S76,Large,66;S77,Large,32.4"
+        text recall = "person,week,recall;P01,Week1,31.5;P01,Week2,31.8;P01,Week3,34.2;P01,Week4,32.6;P02,Week1,33.1;P02,Week2,31.6;P02,Week3,29;P02,Week4,27.4;P03,Week1,33;P03,Week2,29.5;P03,Week3,21.8;P03,Week4,4.3;P04,Week1,29.1;P04,Week2,27.7;P04,Week3,25.3;P04,Week4,22.5;P05,Week1,24;P05,Week2,23.1;P05,Week3,20.2;P05,Week4,18.2;P06,Week1,35.3;P06,Week2,33.6;P06,Week3,32.3;P06,Week4,28.4;P07,Week1,23.5;P07,Week2,22.1;P07,Week3,17.2;P07,Week4,6.4;P08,Week1,34.5;P08,Week2,32.9;P08,Week3,30.5;P08,Week4,30.6;P09,Week1,32.5;P09,Week2,34.1;P09,Week3,28.4;P09,Week4,20.1;P10,Week1,29.6;P10,Week2,29.6;P10,Week3,26.9;P10,Week4,22.8;P11,Week1,35.6;P11,Week2,34.6;P11,Week3,32.8;P11,Week4,27.5;P12,Week1,43;P12,Week2,40.8;P12,Week3,38.9;P12,Week4,36.3;P13,Week1,27.3;P13,Week2,26.7;P13,Week3,28.8;P13,Week4,27.8;P14,Week1,26.4;P14,Week2,25.4;P14,Week3,23;P14,Week4,17.4;P15,Week1,27.3;P15,Week2,26.9;P15,Week3,27.6;P15,Week4,24.4;P16,Week1,27.3;P16,Week2,28.4;P16,Week3,27;P16,Week4,22.5;P17,Week1,28.1;P17,Week2,26.8;P17,Week3,19.2;P17,Week4,6.2;P18,Week1,28;P18,Week2,28.2;P18,Week3,27.5;P18,Week4,24.6;P19,Week1,34.7;P19,Week2,35.3;P19,Week3,35.1;P19,Week4,35.6;P20,Week1,34.7;P20,Week2,35;P20,Week3,30.2;P20,Week4,27;P21,Week1,25.1;P21,Week2,23.7;P21,Week3,22.6;P21,Week4,19.4;P22,Week1,32.2;P22,Week2,30.9;P22,Week3,28.3;P22,Week4,28.6;P23,Week1,31.6;P23,Week2,30.6;P23,Week3,24.3;P23,Week4,17.9;P24,Week1,32.7;P24,Week2,29.6;P24,Week3,29.6;P24,Week4,30.5;P25,Week1,29.5;P25,Week2,28.6;P25,Week3,25.1;P25,Week4,25.1"
+
+        Run("pairwise Welch", uneven, true)
+        Run("pairwise paired", recall, false)
+    end
+
+    /* welch: true runs pairwise Welch's t-tests on the sections, false pairwise paired t-tests on the weeks. */
+    action Run(text label, text data, boolean welch)
+        check
+            DataFrame frame
+            // rows are written on one line with ; between them
+            text lf = ""
+            lf = lf:GetLineFeed()
+            frame:LoadFromCommaSeparatedValue(data:Replace(";", lf))
+            ExperimentalDesign design
+            if welch
+                design:AddBetweenSubjectsFactor("section")
+                design:AddDependentVariable("score")
+            else
+                design:AddSubjectIdentifier("person")
+                design:AddWithinSubjectsFactor("week")
+                design:AddDependentVariable("recall")
+            end
+            // the strict unfitted approach: each pair tested on its own, Bonferroni's correction
+            CompareMeansPairwise pairs
+            pairs:SetExperimentalDesign(design)
+            if welch
+                pairs:AssumeEqualVariances(false)
+            end
+            pairs:UseUnfittedApproach(true)
+            pairs:UseStrictCorrection(true)
+            pairs:Calculate(frame)
+            Array<CompareMeansResult> results = pairs:GetResults()
+            integer i = 0
+            repeat while i < results:GetSize()
+                CompareMeansResult pair = results:Get(i)
+                DataFrame pairFrame = pair:GetGroupsFrame()
+                text first = pairFrame:GetColumn(0):GetHeader()
+                text second = pairFrame:GetColumn(1):GetHeader()
+                output label + " " + first + " - " + second + ": " + Describe(pair, first, second)
+                i = i + 1
+            end
+        detect e
+            output label + " unexpected error: " + e:GetErrorMessage()
+        end
+    end
+
+    /* The pair's t. */
+    action Describe(CompareMeansResult pair, text first, text second) returns text
+        return "t " + Round(pair:GetTestStatistic())
+    end
+
+    action Round(number value) returns number
+        Math math
+        return math:Round(value, 6)
+    end
+end

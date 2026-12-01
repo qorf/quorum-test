@@ -1,0 +1,164 @@
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Tests.CompareMeansPairwise
+use Libraries.Compute.Statistics.Tests.ExperimentalDesign
+use Libraries.Compute.Statistics.Reporting.CompareMeansResult
+use Libraries.Containers.Array
+use Libraries.Containers.HashTable
+use Libraries.Containers.Iterator
+use Libraries.Compute.Math
+
+/*
+Dunn's test (CompareMeansPairwise, ranked, strict fitted approach with
+unequal variances) compares each pair with z, a standard normal statistic,
+which has no degrees of freedom. CalculatePairwiseUsingFittedApproachRanked
+starts each pair with "number df = 0" (CompareMeansPairwise.quorum line 648)
+and the two Dunn branches (lines 745 and 799) never change it, so each pair's
+information carries df = 0 (line 834). The design system then prints
+"z(0) = 3.38" in its formal summaries. This test expects no degrees of
+freedom: the "df" entry missing or NaN. Nemenyi's and Conover-Iman's pairs
+set theirs and aren't checked here.
+
+It runs the steps the Compute design system runs for these examples
+(TestChooser, COMPARE_RANKED_MEANS_PAIRWISE): an ExperimentalDesign on long
+data, Ranked, AssumeEqualVariances(false) and UseStrictCorrection(true).
+
+The data are the Compute project's StudentChoices data sets (imaginary):
+- SatisfactionRatings: clinic and rating (1 to 5), 30 patients per clinic.
+- RecallOverWeeks: 25 people, recall at four weeks.
+
+The z values (each pair's statistic, so the test also shows the right pairs
+were read) are from R 4.6.2, by the formula Dunn (1964) gives:
+
+    s <- read.csv("SatisfactionRatings.csv")
+    N <- nrow(s); r <- rank(s$rating)
+    T <- sum(table(s$rating)^3 - table(s$rating))
+    m <- tapply(r, s$clinic, mean)
+    se <- sqrt((N*(N+1)/12 - T/(12*(N-1))) * (1/30 + 1/30))
+    (m["North"] - m["East"]) / se    # 3.384663 (and 2.566618, -0.818046)
+
+The related-samples z values are in the Compute project's
+StudentChoices/References/Pairwise/CompareRelatedRankedMeansPairwiseUnequalVariancesExample.txt
+(z = difference of mean ranks / sqrt(k(k + 1) / 6n)): 1.369306, 3.669741,
+5.477226, 2.300435, 4.107919, 1.807484. The z values are printed without
+their sign, which depends on the order of the pair; numbers are rounded to
+6 decimal places.
+*/
+class Main
+    action Main
+        text ratings = "clinic,rating;North,5;North,3;North,4;North,5;North,4;North,4;North,4;North,3;North,4;North,4;North,3;North,2;North,4;North,2;North,4;North,3;North,5;North,3;North,5;North,5;North,2;North,5;North,4;North,5;North,3;North,3;North,3;North,3;North,4;North,3;East,1;East,1;East,2;East,3;East,2;East,2;East,2;East,2;East,1;East,4;East,5;East,3;East,5;East,2;East,3;East,3;East,1;East,4;East,3;East,3;East,3;East,3;East,5;East,3;East,1;East,3;East,3;East,3;East,2;East,2;West,1;West,1;West,3;West,3;West,4;West,5;West,2;West,2;West,3;West,5;West,3;West,3;West,4;West,4;West,1;West,3;West,3;West,3;West,1;West,2;West,5;West,5;West,3;West,1;West,1;West,3;West,1;West,3;West,4;West,4"
+        text recall = "person,week,recall;P01,Week1,31.5;P01,Week2,31.8;P01,Week3,34.2;P01,Week4,32.6;P02,Week1,33.1;P02,Week2,31.6;P02,Week3,29;P02,Week4,27.4;P03,Week1,33;P03,Week2,29.5;P03,Week3,21.8;P03,Week4,4.3;P04,Week1,29.1;P04,Week2,27.7;P04,Week3,25.3;P04,Week4,22.5;P05,Week1,24;P05,Week2,23.1;P05,Week3,20.2;P05,Week4,18.2;P06,Week1,35.3;P06,Week2,33.6;P06,Week3,32.3;P06,Week4,28.4;P07,Week1,23.5;P07,Week2,22.1;P07,Week3,17.2;P07,Week4,6.4;P08,Week1,34.5;P08,Week2,32.9;P08,Week3,30.5;P08,Week4,30.6;P09,Week1,32.5;P09,Week2,34.1;P09,Week3,28.4;P09,Week4,20.1;P10,Week1,29.6;P10,Week2,29.6;P10,Week3,26.9;P10,Week4,22.8;P11,Week1,35.6;P11,Week2,34.6;P11,Week3,32.8;P11,Week4,27.5;P12,Week1,43;P12,Week2,40.8;P12,Week3,38.9;P12,Week4,36.3;P13,Week1,27.3;P13,Week2,26.7;P13,Week3,28.8;P13,Week4,27.8;P14,Week1,26.4;P14,Week2,25.4;P14,Week3,23;P14,Week4,17.4;P15,Week1,27.3;P15,Week2,26.9;P15,Week3,27.6;P15,Week4,24.4;P16,Week1,27.3;P16,Week2,28.4;P16,Week3,27;P16,Week4,22.5;P17,Week1,28.1;P17,Week2,26.8;P17,Week3,19.2;P17,Week4,6.2;P18,Week1,28;P18,Week2,28.2;P18,Week3,27.5;P18,Week4,24.6;P19,Week1,34.7;P19,Week2,35.3;P19,Week3,35.1;P19,Week4,35.6;P20,Week1,34.7;P20,Week2,35;P20,Week3,30.2;P20,Week4,27;P21,Week1,25.1;P21,Week2,23.7;P21,Week3,22.6;P21,Week4,19.4;P22,Week1,32.2;P22,Week2,30.9;P22,Week3,28.3;P22,Week4,28.6;P23,Week1,31.6;P23,Week2,30.6;P23,Week3,24.3;P23,Week4,17.9;P24,Week1,32.7;P24,Week2,29.6;P24,Week3,29.6;P24,Week4,30.5;P25,Week1,29.5;P25,Week2,28.6;P25,Week3,25.1;P25,Week4,25.1"
+
+        Independent(ratings)
+        Related(recall)
+    end
+
+    action Independent(text data)
+        text name = "Dunn, independent groups"
+        check
+            ExperimentalDesign design
+            design:AddBetweenSubjectsFactor("clinic")
+            design:AddDependentVariable("rating")
+            Array<CompareMeansResult> results = Dunn(Frame(data), design)
+            Show(name, results, "North", "East")
+            Show(name, results, "North", "West")
+            Show(name, results, "East", "West")
+        detect e
+            output name + " unexpected error: " + e:GetErrorMessage()
+        end
+    end
+
+    action Related(text data)
+        text name = "Dunn, related samples"
+        check
+            ExperimentalDesign design
+            design:AddSubjectIdentifier("person")
+            design:AddWithinSubjectsFactor("week")
+            design:AddDependentVariable("recall")
+            Array<CompareMeansResult> results = Dunn(Frame(data), design)
+            Show(name, results, "Week1", "Week2")
+            Show(name, results, "Week1", "Week3")
+            Show(name, results, "Week1", "Week4")
+            Show(name, results, "Week2", "Week3")
+            Show(name, results, "Week2", "Week4")
+            Show(name, results, "Week3", "Week4")
+        detect e
+            output name + " unexpected error: " + e:GetErrorMessage()
+        end
+    end
+
+    /* Dunn's test with Bonferroni's correction, as the design system runs it. */
+    action Dunn(DataFrame frame, ExperimentalDesign design) returns Array<CompareMeansResult>
+        CompareMeansPairwise pairs
+        pairs:SetExperimentalDesign(design)
+        pairs:Ranked(true)
+        pairs:AssumeEqualVariances(false)
+        pairs:UseStrictCorrection(true)
+        pairs:Calculate(frame)
+        return pairs:GetResults()
+    end
+
+    /* Rows are written on one line with ; between them. */
+    action Frame(text data) returns DataFrame
+        DataFrame frame
+        text lf = ""
+        lf = lf:GetLineFeed()
+        frame:LoadFromCommaSeparatedValue(data:Replace(";", lf))
+        return frame
+    end
+
+    /* One line for the pair's z and one for its degrees of freedom. */
+    action Show(text name, Array<CompareMeansResult> results, text first, text second)
+        text label = name + ", " + first + " and " + second
+        HashTable<text, number> table = Find(results, first + "_" + second)
+        if table = undefined
+            table = Find(results, second + "_" + first)
+        end
+        if table = undefined
+            output label + ": no result for this pair"
+            return now
+        end
+        Math math
+        output label + ": |z| " + math:Round(math:AbsoluteValue(Statistic(table)), 6)
+        output label + ": degrees of freedom " + DegreesOfFreedom(table)
+    end
+
+    /* The pair's information, keyed first_second by the library, or undefined. */
+    action Find(Array<CompareMeansResult> results, text combo) returns HashTable<text, number>
+        integer i = 0
+        repeat while i < results:GetSize()
+            CompareMeansResult pairResult = results:Get(i)
+            HashTable<text, HashTable<text, number>> information = pairResult:GetInformation()
+            if information:HasKey(combo)
+                return information:GetValue(combo)
+            end
+            i = i + 1
+        end
+        return undefined
+    end
+
+    /* The pair's statistic: its one entry that isn't the p-value, degrees of freedom, difference or error. */
+    action Statistic(HashTable<text, number> table) returns number
+        Iterator<text> keys = table:GetKeyIterator()
+        repeat while keys:HasNext()
+            text key = keys:Next()
+            text lowered = key:ToLowerCase()
+            if lowered not= "p" and lowered not= "df" and lowered not= "difference" and lowered not= "error"
+                return table:GetValue(key)
+            end
+        end
+        number missing = 0
+        return missing:GetNotANumberValue()
+    end
+
+    /* "none" when the pair has no "df" entry or it is NaN; otherwise the value. */
+    action DegreesOfFreedom(HashTable<text, number> table) returns text
+        if not table:HasKey("df")
+            return "none"
+        end
+        number df = table:GetValue("df")
+        if df not= df
+            return "none"
+        end
+        return "" + df
+    end
+end
