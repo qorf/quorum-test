@@ -116,6 +116,7 @@ class CompareMeansPairwiseFittedStrictCorrectionTest is Test
         CompareMeansPairwise compare4
         compare4:Ranked(true)
         compare4:AssumeEqualVariances(true)
+        compare4:BuildOnSignificantTest(true)
         compare4:UseFittedApproach(true)
         compare4:UseStrictCorrection(true)
         frame:Calculate(compare4)
@@ -140,6 +141,7 @@ class CompareMeansPairwiseFittedStrictCorrectionTest is Test
         compare5:Ranked(true)
         compare5:Paired(true)
         compare5:AssumeEqualVariances(true)
+        compare5:BuildOnSignificantTest(true)
         compare5:UseFittedApproach(true)
         compare5:UseStrictCorrection(true)
         frame:Calculate(compare5)
