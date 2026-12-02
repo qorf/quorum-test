@@ -2,14 +2,18 @@ use Libraries.Multitasking.Lines
 
 /*
     Main waits for a task directly. In JavaScript and Python mode, Main
-    becomes async and the call to Wait is awaited.
+    becomes async and the call to Wait is awaited. The task is on the main
+    line, whose tasks run only when Main waits, so it can't finish early.
 */
 class Main
     action Main
         ValueTask task
         task:Setup(7)
         Lines lines
-        lines:LineUp(task)
+        // the main line runs its tasks only when Main waits, so the task is
+        // never finished before Main waits for it, on any computer (on the
+        // general line, a desktop worker thread could finish it first)
+        lines:LineUp(task, lines:GetMain())
         output "finished before waiting: " + task:IsFinished()
         task:Wait()
         output "finished after waiting: " + task:IsFinished()
