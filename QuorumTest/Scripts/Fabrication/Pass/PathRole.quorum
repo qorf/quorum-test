@@ -10,21 +10,37 @@ class Main
 
     action Main
         // role numbers and feature names
-        output "OUTER_WALL: " + roles:OUTER_WALL
-        output "INNER_WALL: " + roles:INNER_WALL
-        output "SKIN: " + roles:SKIN
-        output "INFILL: " + roles:INFILL
-        output "SKIRT: " + roles:SKIRT
-        output "SUPPORT_WALL: " + roles:SUPPORT_WALL
-        output "SUPPORT_FILL: " + roles:SUPPORT_FILL
-        output "outer wall name: " + roles:GetFeatureName(roles:OUTER_WALL)
-        output "inner wall name: " + roles:GetFeatureName(roles:INNER_WALL)
-        output "skin name: " + roles:GetFeatureName(roles:SKIN)
-        output "infill name: " + roles:GetFeatureName(roles:INFILL)
-        output "skirt name: " + roles:GetFeatureName(roles:SKIRT)
-        output "support name: " + roles:GetFeatureName(roles:SUPPORT_FILL)
+        output "OUTER_WALL: " + (roles:OUTER_WALL)
+        output "INNER_WALL: " + (roles:INNER_WALL)
+        output "SKIN: " + (roles:SKIN)
+        output "INFILL: " + (roles:INFILL)
+        output "SKIRT: " + (roles:SKIRT)
+        output "SUPPORT_WALL: " + (roles:SUPPORT_WALL)
+        output "SUPPORT_FILL: " + (roles:SUPPORT_FILL)
+        output "TOP_SURFACE: " + (roles:TOP_SURFACE)
+        output "IRONING: " + (roles:IRONING)
+        output "outer wall name: " + (roles:GetFeatureName(roles:OUTER_WALL))
+        output "inner wall name: " + (roles:GetFeatureName(roles:INNER_WALL))
+        output "skin name: " + (roles:GetFeatureName(roles:SKIN))
+        output "infill name: " + (roles:GetFeatureName(roles:INFILL))
+        output "skirt name: " + (roles:GetFeatureName(roles:SKIRT))
+        output "support name: " + (roles:GetFeatureName(roles:SUPPORT_FILL))
         output "an unset role: " + (roles:GetFeatureName(-1))
+        output "top surface name (Cura calls it skin): " + (roles:GetFeatureName(roles:TOP_SURFACE))
+        output "ironing name (Cura calls it skin): " + (roles:GetFeatureName(roles:IRONING))
+        output "IsTopSurface for top surfaces: " + (roles:IsTopSurface(roles:TOP_SURFACE) and roles:IsTopSurface(roles:IRONING))
+        // Bambu Studio's names (its ExtrusionEntity::role_to_string)
+        output "Bambu outer wall: " + (roles:GetBambuFeatureName(roles:OUTER_WALL))
+        output "Bambu inner wall: " + (roles:GetBambuFeatureName(roles:INNER_WALL))
+        output "Bambu solid infill: " + (roles:GetBambuFeatureName(roles:SKIN))
+        output "Bambu sparse infill: " + (roles:GetBambuFeatureName(roles:INFILL))
+        output "Bambu top surface: " + (roles:GetBambuFeatureName(roles:TOP_SURFACE))
+        output "Bambu ironing: " + (roles:GetBambuFeatureName(roles:IRONING))
+        output "Bambu skirt: " + (roles:GetBambuFeatureName(roles:SKIRT))
+        output "Bambu support: " + (roles:GetBambuFeatureName(roles:SUPPORT_WALL))
+        output "IsTopSurface for anything else: " + (not (roles:IsTopSurface(roles:SKIN) or roles:IsTopSurface(-1)))
         output "IsSupport for support: " + (roles:IsSupport(roles:SUPPORT_WALL) and roles:IsSupport(roles:SUPPORT_FILL))
         output "IsSupport for anything else: " + (not (roles:IsSupport(roles:INFILL) or roles:IsSupport(-1)))
     end
+
 end

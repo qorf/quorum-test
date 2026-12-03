@@ -1,6 +1,6 @@
 layers: 62
-lines: 6770
-printing moves: 2915
+lines: 7596
+printing moves: 3515
 retracts: 148
 filament (mm): 760.5
 X: 112.37 to 143.63
@@ -11,4 +11,4 @@ skin paths: 762
 infill paths: 521
 support paths: 0
 skirt / brim paths: 4
-md5: 31399705BE0979418106D2A409232A14
+md5: 5981547369348EEBAC2DB0E3884995AA

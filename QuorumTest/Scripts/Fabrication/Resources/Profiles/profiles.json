@@ -1,5 +1,5 @@
 {
-    "_about": "Lamprey slicer profiles. Each profile lists only what it changes; 'inherits' names the profile it starts from, and anything not set anywhere uses the default in SourceCode/Profiles/ProfileSchema.quorum. Keys starting with _ are comments.",
+    "_about": "Lamprey slicer profiles. Each profile lists only what it changes; 'inherits' names the profile it starts from, and anything not set anywhere uses the default in SourceCode/Libraries/Fabrication/Profiles/ProfileSchema.quorum. Keys starting with _ are comments.",
 
     "bambu-p2s": {
         "_note": "Values from Main.BambuRun, except the bed: the P2S is 256 x 256 x 256 (Main used 220, which centred prints at 110, 110 and would tell Bambu Studio the plate is 220 mm).",
@@ -35,16 +35,53 @@
         "topLayers": 3,
         "bottomLayers": 3,
 
+        "_topNote": "Top surfaces: Bambu Studio's own top surface speed (200) and acceleration (accelSkin, 2000). Set ironing to true to iron them with Bambu Studio's ironing values below.",
+        "topSurfaceLayers": 1,
+        "topSurfaceSpeed": 100,
+        "topSurfaceFlow": 1.0,
+        "ironing": false,
+        "ironingSpeed": 30,
+        "ironingFlow": 0.1,
+        "ironingSpacing": 0.15,
+        "ironingInset": 0.21,
+
+        "_adhesionNote": "Brim about 5 mm wide, touching the model (see brimSupportGap for the support feet). 1.15 first-layer flow over-fills 0.4 mm-spaced lines and raises ridges; 1.05 still squishes well on the textured plate.",
+        "adhesionType": "brim",
+        "brimLoops": 12,
+        "brimGap": 0,
+        "_brimSupportNote": "The brim goes around the model only and stays 1 mm from the support feet, so supports snap off without pulling on the brim or the model's bottom edge.",
+        "brimSupportGap": 1.0,
+        "firstLayerFlow": 1.05,
+
         "supportsEnabled": false,
-        "adhesionType": "none",
+        "_supportNote": "With the defaults (1.0 mm tips, branches thickening at only 5 degrees, leaning up to 40 degrees), branches stayed about 1 mm thick for 5-10 mm and snapped. Thicker tips, branches that thicken faster and lean less, and a wider foot on the bed.",
+        "supportTipDiameter": 1.6,
+        "supportGrowthAngle": 5,
+        "supportMaxRadius": 3.0,
+        "supportBranchAngle": 30,
+        "supportBaseFlare": 2.0,
+        "_minHeightNote": "No posts under overhangs lower than 2 mm above the bed (they caused stringing at the base). Needs supportMinHeight in ProfileSchema, SliceJob and TreeSupport.",
+        "supportMinHeight": 2.0,
+        "supportFirstLayerDensity": 1.0,
+        "_supportWallNote": "Two walls on every branch thick enough for them, so trunks don't peel apart like a spring when bumped.",
+        "supportWallCount": 2,
 
         "outerWallSpeed": 200,
         "innerWallSpeed": 300,
         "skinSpeed": 200,
         "infillSpeed": 270,
-        "supportSpeed": 150,
-        "firstLayerSpeed": 50,
+        "supportSpeed": 100,
+        "firstLayerSpeed": 30,
         "travelSpeed": 600,
+        "_overhangNote": "Walls hanging past the layer below slow down like Bambu Studio's: 25-50% of the line unsupported 50 mm/s, 50-75% 30 mm/s, 75% and more 10 mm/s.",
+        "overhangSpeed25": 50,
+        "overhangSpeed50": 30,
+        "overhangSpeed75": 10,
+
+        "_seamNote": "Seams like Bambu Studio's: on the corner nearest the back where there is one (aligned), loops stop 0.06 mm (15% of the nozzle) short, then wipe 2 mm along the wall while retracting.",
+        "seamCorners": true,
+        "seamGap": 0.06,
+        "wipeDistance": 2,
 
         "accelOuterWall": 6000,
         "accelInnerWall": 10000,
@@ -62,7 +99,39 @@
         "zHopMinTravel": 1.5,
 
         "minLayerTime": 4,
-        "minPrintSpeed": 20
+        "minPrintSpeed": 20,
+
+        "_joinNote": "Solid fill and sparse infill are chained into zigzags, so each layer has a few long paths instead of a separate start, stop and jump for every line.",
+        "joinSkin": true,
+        "joinInfill": true
+    },
+
+    "bambu-p2s-adaptive": {
+        "_note": "Adaptive (variable-width) walls, with the filament and cooling settings of Bambu Studio's own slice of this plate (3dbenchy_BAMBU_arachne.gcode). bambu-p2s is left unchanged, so uniform slices still match the baseline G-code.",
+        "inherits": "bambu-p2s",
+        "adaptive": true,
+
+        "_flowNote": "Bambu's profile for this filament: filament_max_volumetric_speed 12, filament_flow_ratio 0.98, 220 C. bambu-p2s uses 21 mm3/s (Bambu PLA Basic) at 210 C, which pushed walls and infill to 200-260 mm/s.",
+        "maxFlow": 12,
+        "flow": 0.98,
+        "nozzleTemperature": 220,
+
+        "_firstLayerNote": "Bambu doesn't boost the first layer (it uses 0.5 mm lines instead); 1.05 put down 5-6% more than Bambu on layer 0.",
+        "firstLayerFlow": 1.0,
+
+        "_coolingNote": "Bambu's slow_down_layer_time 8 and slow_down_min_speed 20. With 4 s, the hull and cabin layers printed in 3-4 s, too soon for the layer below to cool: rope-like walls and sagging overhangs.",
+        "minLayerTime": 8,
+        "minPrintSpeed": 20,
+        "overhangSpeed75": 30,
+
+        "_fillNote": "Infill reaches 15% of a line width into the innermost adaptive wall, like Bambu's infill_wall_overlap.",
+        "adaptiveFillOverlap": 0.15
+    },
+
+    "bambu-p2s-uniform-fair": {
+        "_note": "Uniform walls with the same settings as bambu-p2s-adaptive, for comparing the two on a real print: only the walls differ.",
+        "inherits": "bambu-p2s-adaptive",
+        "adaptive": false
     },
 
     "bambu-p2s-petg": {
@@ -76,25 +145,70 @@
     },
 
     "bambu-a1": {
-        "_note": "Bambu Lab A1 (bed slinger, 256 x 256 x 256, like the P2S), 0.4 mm stainless steel nozzle, PLA on the Textured PEI plate. Speeds, accelerations, walls and temperatures from Bambu Studio's '0.20mm Standard @BBL A1' and 'Generic PLA @BBL A1'. Travel is 500 because the A1 firmware caps moves there (Bambu's profile asks for 700). The start G-code is resolved for PLA; see the CHANGE notes in it before printing other filaments. a1_project_settings.json was built from Bambu Studio's own A1 machine, process and filament profiles (Bambu Studio 02.08.02.61 keys); a plate you export from Bambu Studio for the A1 can replace it.",
+        "_note": "Bambu Lab A1 (bed slinger, 256 x 256 x 256, like the P2S), 0.4 mm stainless steel nozzle, PLA on the Textured PEI plate. Starts from Bambu Studio's '0.20mm Standard @BBL A1' and 'Generic PLA @BBL A1', then slowed down and given supports and a brim for tall prints on small feet (see the notes below). Travel is capped by the A1 firmware at 500 (Bambu's profile asks for 700). The start G-code is resolved for PLA; see the CHANGE notes in it before printing other filaments. a1_project_settings.json was built from Bambu Studio's own A1 machine, process and filament profiles (Bambu Studio 02.08.02.61 keys); a plate you export from Bambu Studio for the A1 can replace it.",
         "inherits": "bambu-p2s",
         "startGcodeFile": "../../Scripts/Fabrication/Resources/Templates/bambu-a1/start.gcode",
         "endGcodeFile": "../../Scripts/Fabrication/Resources/Templates/bambu-a1/end.gcode",
         "printerModelId": "N2S",
         "bambuSettingsTemplate": "../../Scripts/Fabrication/Resources/Templates/bambu-a1/a1_project_settings.json",
 
-        "nozzleTemperature": 220,
+        "_tempNote": "Bambu uses 220; 215 strings less between support posts.",
+        "nozzleTemperature": 215,
         "bedTemperature": 65,
+        "_flowNote": "21 mm3/s suits Bambu PLA Basic. Bambu Studio's Generic PLA profile is much lower; use 12 for third-party PLA.",
+        "maxFlow": 21,
 
-        "wallCount": 2,
-        "topLayers": 5,
+        "lineWidth": 0.4,
+        "wallCount": 3,
+        "infillDensity": 0.15,
+        "topLayers": 3,
+        "bottomLayers": 3,
 
-        "travelSpeed": 500,
+        "_speedNote": "Slower and gentler than Bambu's defaults, so the A1's moving bed doesn't shake a tall part on small feet loose. Roughly the printer's Silent mode, set in the profile.",
+        "outerWallSpeed": 150,
+        "innerWallSpeed": 200,
+        "infillSpeed": 200,
+        "travelSpeed": 300,
 
         "accelOuterWall": 5000,
-        "accelInnerWall": 6000,
-        "accelInfill": 6000,
-        "accelSupport": 6000
+        "accelInnerWall": 4000,
+        "accelInfill": 4000,
+
+        "supportsEnabled": false,
+        "_supportNote": "With the defaults (1.0 mm tips, branches thickening at only 5 degrees, leaning up to 40 degrees), branches stayed about 1 mm thick for 5-10 mm and snapped. Thicker tips, branches that thicken faster and lean less, and a wider foot on the bed.",
+        "supportTipDiameter": 1.6,
+        "supportGrowthAngle": 12,
+        "supportMaxRadius": 5,
+        "supportBranchAngle": 20,
+        "supportBaseFlare": 4.0,
+        "_minHeightNote": "No posts under overhangs lower than 2 mm above the bed (they caused stringing at the base). Needs supportMinHeight in ProfileSchema, SliceJob and TreeSupport.",
+        "supportMinHeight": 2.0,
+        "supportFirstLayerDensity": 1.0,
+        "_supportWallNote": "Two walls on every branch thick enough for them, so trunks don't peel apart like a spring when bumped.",
+        "supportWallCount": 2,
+        "supportSpeed": 70,
+        "accelSupport": 2000,
+
+        "_adhesionNote": "Brim about 5 mm wide, touching the model (see brimSupportGap for the support feet). 1.15 first-layer flow over-fills 0.4 mm-spaced lines and raises ridges; 1.05 still squishes well on the textured plate.",
+        "adhesionType": "brim",
+        "brimLoops": 12,
+        "brimGap": 0,
+        "_brimSupportNote": "The brim goes around the model only and stays 1 mm from the support feet, so supports snap off without pulling on the brim or the model's bottom edge.",
+        "brimSupportGap": 1.0,
+        "firstLayerFlow": 1.05,
+
+        "fanOffLayers": 2,
+        "fanFullLayer": 5,
+
+        "adaptive": true,
+
+        "_fillNote": "Infill reaches 15% of a line width into the innermost adaptive wall, like Bambu's infill_wall_overlap.",
+        "adaptiveFillOverlap": 0.15,
+
+
+        "_joinNote": "Solid fill and sparse infill are chained into zigzags, so each layer has a few long paths instead of a separate start, stop and jump for every line.",
+        "joinSkin": true,
+        "joinInfill": true
     },
 
     "ender3-v2": {
@@ -124,8 +238,18 @@
         "lineWidth": 0.4,
         "wallCount": 3,
         "infillDensity": 0.15,
-        "topLayers": 4,
+        "topLayers": 3,
         "bottomLayers": 3,
+
+        "_topNote": "Top surfaces print slower than the rest of the skin. Set ironing to true to iron them.",
+        "topSurfaceLayers": 1,
+        "topSurfaceSpeed": 30,
+        "topSurfaceFlow": 1.0,
+        "ironing": false,
+        "ironingSpeed": 15,
+        "ironingFlow": 0.15,
+        "ironingSpacing": 0.1,
+        "ironingInset": 0.2,
 
         "supportsEnabled": true,
         "supportTipDiameter": 0.8,
@@ -135,6 +259,7 @@
         "supportTopGapLayers": 1,
         "supportRestWidth": 3.0,
         "supportRestLookAhead": 3.0,
+        "supportFirstLayerDensity": 1.0,
         "adhesionType": "none",
 
         "outerWallSpeed": 25,
@@ -144,6 +269,12 @@
         "supportSpeed": 40,
         "firstLayerSpeed": 15,
         "travelSpeed": 150,
+        "overhangSpeed25": 0,
+        "overhangSpeed50": 20,
+        "overhangSpeed75": 15,
+        "seamCorners": true,
+        "seamGap": 0.06,
+        "wipeDistance": 1,
 
         "retractLength": 6.0,
         "retractSpeed": 40,
@@ -156,7 +287,11 @@
         "minPrintSpeed": 10,
         "fanMax": 255,
         "fanOffLayers": 1,
-        "fanFullLayer": 3
+        "fanFullLayer": 3,
+
+        "_joinNote": "Solid fill and sparse infill are chained into zigzags, so each layer has a few long paths instead of a separate start, stop and jump for every line.",
+        "joinSkin": true,
+        "joinInfill": true
     },
 
     "ender3-v2-fine": {

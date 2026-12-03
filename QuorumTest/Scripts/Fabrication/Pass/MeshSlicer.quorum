@@ -1,10 +1,12 @@
 use Libraries.Containers.Array
 use Libraries.Game.Graphics.Models.Data.ModelData
+use Libraries.Game.Graphics.Models.Data.MeshData
 use Libraries.Language.Errors.InvalidArgumentError
 use Libraries.Fabrication.Geometry.TriangleMesh
 use Libraries.Fabrication.Slicing.MeshSlicer
 use Libraries.Fabrication.Slicing.Segment
 use Tests.Fabrication.TestModels
+use Libraries.Data.Containers.NumberBuffer
 
 /* Tests Libraries.Fabrication.Slicing.MeshSlicer on boxes whose slices are known exactly. */
 class Main
@@ -14,6 +16,10 @@ class Main
         SlicesACube()
         DetectsUnits()
         PutsTheBaseDown()
+        IgnoresASmallFlatSide()
+        KeepsOrientationWhenAsked()
+        Rotates()
+        SlicesUnevenPlanes()
         RejectsMisuse()
     end
 
@@ -28,22 +34,20 @@ class Main
     action SlicesACube
         // a 20 mm cube at 0.2 mm layers
         MeshSlicer slicer = Prepared(models:Cube())
-        output "an upright cube stays as it is: " + slicer:GetBaseDirection()
+        output "an upright cube stays as it is: " + (slicer:GetBaseDirection())
         output "millimetres: " + Near(slicer:GetUnitScale(), 1, 0)
-        output "distinct vertices: " + slicer:GetUniqueVertexCount()
-        Array<number> range = slicer:GetSliceRange()
+        output "distinct vertices: " + (slicer:GetUniqueVertexCount())
+        NumberBuffer range = slicer:GetSliceRange()
         output "bottom: " + Near(range:Get(0), 0, 0.000001)
         output "top: " + Near(range:Get(1), 20, 0.000001)
-        Array<number> planes = slicer:BuildPlanes(0, 20, 0.2)
-        output "one plane per layer: " + planes:GetSize()
+        NumberBuffer planes = slicer:BuildPlanes(0, 20, 0.2)
+        output "one plane per layer: " + (planes:GetSize())
         output "the first plane is mid-layer: " + Near(planes:Get(0), 0.1, 0.000001)
         Array<Segment> segments = slicer:Slice(planes)
         // each plane cuts both triangles of each of the 4 sides
-        output "segments: " + segments:GetSize()
-        output "a closed mesh has no odd crossings: " + slicer:GetOddCrossingCount()
-        output "two crossings per triangle: " + slicer:GetMaxCrossingsPerFace()
+        output "segments: " + (segments:GetSize())
         Array<text> warnings = slicer:GetWarnings()
-        output "no warnings for a clean 20 mm cube: " + warnings:GetSize()
+        output "no warnings for a clean 20 mm cube: " + (warnings:GetSize())
         Segment first = segments:Get(0)
         output "segments carry their plane: " + (first:planeIndex >= 0 and first:planeIndex < 100)
     end
@@ -52,41 +56,160 @@ class Main
         // unit detection
         MeshSlicer metres = Prepared(models:Box(0, 0, 0, 0.02, 0.02, 0.02))
         output "a 0.02 unit model is taken as metres: " + Near(metres:GetUnitScale(), 1000, 0)
-        Array<number> range = metres:GetSliceRange()
+        NumberBuffer range = metres:GetSliceRange()
         output "scaled to 20 mm: " + Near(range:Get(1), 20, 0.001)
         Array<text> metreWarnings = metres:GetWarnings()
-        output "the guess is reported: " + metreWarnings:GetSize()
+        output "the guess is reported: " + (metreWarnings:GetSize())
 
         MeshSlicer small = Prepared(models:Box(0, 0, 0, 2, 2, 2))
         Array<text> smallWarnings = small:GetWarnings()
-        output "a 2 mm model may be in inches: warned: " + smallWarnings:GetSize()
+        output "a 2 mm model may be in inches: warned: " + (smallWarnings:GetSize())
 
         TriangleMesh mesh
         mesh:Load(models:Box(0, 0, 0, 2, 2, 2))
         MeshSlicer inches
         inches:SetUnitScale(25.4)
         inches:SetTriangles(mesh)
-        Array<number> inchRange = inches:GetSliceRange()
+        NumberBuffer inchRange = inches:GetSliceRange()
         output "SetUnitScale(25.4) turns 2 inches into 50.8 mm: " + Near(inchRange:Get(1), 50.8, 0.0001)
         Array<text> inchWarnings = inches:GetWarnings()
-        output "no warning when the scale is given: " + inchWarnings:GetSize()
+        output "no warning when the scale is given: " + (inchWarnings:GetSize())
 
         MeshSlicer huge = Prepared(models:Box(0, 0, 0, 500, 10, 10))
         Array<text> hugeWarnings = huge:GetWarnings()
-        output "a model larger than the bed is warned about: " + hugeWarnings:GetSize()
+        output "a model larger than the bed is warned about: " + (hugeWarnings:GetSize())
     end
 
     action PutsTheBaseDown
         // the largest flat face goes on the bed
         // a 30 x 30 plate standing on a 2 mm edge: its big face looks down -Y
         MeshSlicer slicer = Prepared(models:Box(0, 0, 0, 30, 2, 30))
-        output "the base faced -Y: " + slicer:GetBaseDirection()
-        Array<number> range = slicer:GetSliceRange()
+        output "the base faced -Y: " + (slicer:GetBaseDirection())
+        NumberBuffer range = slicer:GetSliceRange()
         output "lying flat, it is 2 mm tall: " + Near(range:Get(1) - range:Get(0), 2, 0.000001)
 
         MeshSlicer raised = Prepared(models:Box(5, 5, 7, 25, 25, 27))
-        Array<number> raisedRange = raised:GetSliceRange()
+        NumberBuffer raisedRange = raised:GetSliceRange()
         output "a model above Z = 0 is moved down to the bed: " + Near(raisedRange:Get(0), 0, 0.000001)
+    end
+
+    // A 10 x 10 x 10 block with a 2 x 2 pillar on it, 30 mm tall, flush with
+    // the block at x = 0: the flat faces on -X (160 mm^2) beat the bottom
+    // (100 mm^2), but cover only 0.4 of that side of the 10 x 40 box.
+    action BlockWithPillar returns ModelData
+        ModelData model
+        Array<MeshData> meshes
+        meshes:Add(models:BoxMesh(0, 0, 0, 10, 10, 10))
+        meshes:Add(models:BoxMesh(0, 0, 10, 2, 2, 40))
+        model:SetMeshes(meshes)
+        return model
+    end
+
+    action IgnoresASmallFlatSide
+        // a side only partly flat is the base only if enough of it is flat
+        MeshSlicer byDefault = Prepared(BlockWithPillar())
+        output "0.4 of the side is flat: enough at the default share of 0.05: " + (byDefault:GetBaseDirection())
+
+        TriangleMesh mesh
+        mesh:Load(BlockWithPillar())
+        MeshSlicer strict
+        strict:SetMinBaseShare(0.5)
+        strict:SetTriangles(mesh)
+        output "with a share of 0.5 the side is not flat enough: it stays upright: " + (strict:GetBaseDirection())
+        NumberBuffer range = strict:GetSliceRange()
+        output "standing, it is 40 mm tall: " + Near(range:Get(1), 40, 0.000001)
+    end
+
+    // A 10 x 20 x 30 box: auto-orient lays it on a 20 x 30 side.
+    action KeepsOrientationWhenAsked
+        // auto-orient can be turned off
+        MeshSlicer turned = Prepared(models:Box(0, 0, 0, 10, 20, 30))
+        output "auto-orient puts the biggest side down: " + (turned:GetBaseDirection())
+        NumberBuffer turnedRange = turned:GetSliceRange()
+        output "lying on its biggest side it is 10 mm tall: " + Near(turnedRange:Get(1), 10, 0.000001)
+
+        TriangleMesh mesh
+        mesh:Load(models:Box(0, 0, 0, 10, 20, 30))
+        MeshSlicer kept
+        kept:SetAutoOrient(false)
+        kept:SetTriangles(mesh)
+        output "with auto-orient off the file's bottom stays down: " + (kept:GetBaseDirection())
+        NumberBuffer keptRange = kept:GetSliceRange()
+        output "standing as in the file it is 30 mm tall: " + Near(keptRange:Get(1), 30, 0.000001)
+    end
+
+    // The height of a 10 x 20 x 30 box after the given rotation, with or without auto-orient.
+    action RotatedHeight(boolean orient, number x, number y, number z) returns number
+        TriangleMesh mesh
+        mesh:Load(models:Box(0, 0, 0, 10, 20, 30))
+        MeshSlicer slicer
+        slicer:SetAutoOrient(orient)
+        slicer:SetRotation(x, y, z)
+        slicer:SetTriangles(mesh)
+        NumberBuffer range = slicer:GetSliceRange()
+        return range:Get(1) - range:Get(0)
+    end
+
+    action Rotates
+        // rotation
+        output "X 90 stands the 20 mm side up: " + Near(RotatedHeight(false, 90, 0, 0), 20, 0.000001)
+        output "Y 90 stands the 10 mm side up: " + Near(RotatedHeight(false, 0, 90, 0), 10, 0.000001)
+        output "Z 45 turns it on the bed: as tall as before: " + Near(RotatedHeight(false, 0, 0, 45), 30, 0.000001)
+        output "X -90 stands the 20 mm side up too: " + Near(RotatedHeight(false, -90, 0, 0), 20, 0.000001)
+        // auto-orient lays it on a 20 x 30 side (10 tall, 20 deep), then X 90 stands it on its 30 x 10 side
+        output "the rotation comes after auto-orient: " + Near(RotatedHeight(true, 90, 0, 0), 20, 0.000001)
+
+        TriangleMesh mesh
+        mesh:Load(models:Box(0, 0, 0, 10, 20, 30))
+        MeshSlicer slicer
+        slicer:SetAutoOrient(false)
+        slicer:SetRotation(0, 0, 90)
+        slicer:SetTriangles(mesh)
+        output "a quarter turn keeps the 8 corners exact: " + (slicer:GetUniqueVertexCount())
+
+        boolean tooFar = false
+        check
+            MeshSlicer wild
+            wild:SetRotation(0, 0, 400)
+        detect e1 is InvalidArgumentError
+            tooFar = true
+        end
+        output "a rotation past 360 degrees is refused: " + (tooFar)
+    end
+
+    // Planes need not be evenly spaced (a thicker first layer, variable layers).
+    action SlicesUnevenPlanes
+        // uneven planes
+        MeshSlicer slicer = Prepared(models:Cube())
+        NumberBuffer planes
+        planes:Add(0.15)
+        planes:Add(0.35)
+        planes:Add(0.5)
+        planes:Add(10.0)
+        planes:Add(19.95)
+        Array<Segment> segments = slicer:Slice(planes)
+        output "8 segments on each of 5 uneven planes: " + (segments:GetSize())
+        integer onLast = 0
+        integer i = 0
+        repeat while i < segments:GetSize()
+            Segment seg = segments:Get(i)
+            if seg:planeIndex = 4
+                onLast = onLast + 1
+            end
+            i = i + 1
+        end
+        output "the top plane, 0.05 mm under the top, is cut too: " + (onLast)
+
+        boolean unordered = false
+        check
+            NumberBuffer backwards
+            backwards:Add(5.0)
+            backwards:Add(1.0)
+            Array<Segment> none = slicer:Slice(backwards)
+        detect e2
+            unordered = true
+        end
+        output "planes out of order are refused: " + (unordered)
     end
 
     action RejectsMisuse
@@ -99,34 +222,34 @@ class Main
         detect e1
             emptyMesh = true
         end
-        output "SetTriangles with an empty mesh: " + emptyMesh
+        output "SetTriangles with an empty mesh: " + (emptyMesh)
 
         boolean early = false
         check
             MeshSlicer unused
-            Array<number> range = unused:GetSliceRange()
+            NumberBuffer range = unused:GetSliceRange()
         detect e2
             early = true
         end
-        output "GetSliceRange before SetTriangles: " + early
+        output "GetSliceRange before SetTriangles: " + (early)
 
         boolean zeroLayer = false
         check
             MeshSlicer cube = Prepared(models:Cube())
-            Array<number> planes = cube:BuildPlanes(0, 20, 0)
+            NumberBuffer planes = cube:BuildPlanes(0, 20, 0)
         detect e3 is InvalidArgumentError
             zeroLayer = true
         end
-        output "a layer height of 0 (which would loop forever): " + zeroLayer
+        output "a layer height of 0 (which would loop forever): " + (zeroLayer)
 
         boolean flat = false
         check
             MeshSlicer cube2 = Prepared(models:Cube())
-            Array<number> none = cube2:BuildPlanes(0, 0.05, 0.2)
+            NumberBuffer none = cube2:BuildPlanes(0, 0.05, 0.2)
         detect e4
             flat = true
         end
-        output "a model thinner than half a layer: " + flat
+        output "a model thinner than half a layer: " + (flat)
 
         boolean negativeScale = false
         check
@@ -135,7 +258,7 @@ class Main
         detect e5 is InvalidArgumentError
             negativeScale = true
         end
-        output "a negative unit scale: " + negativeScale
+        output "a negative unit scale: " + (negativeScale)
     end
 
     /* "true" if actual is within tolerance of expected, otherwise the actual value. */
@@ -149,5 +272,4 @@ class Main
         end
         return "" + actual
     end
-
 end

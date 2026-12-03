@@ -12,6 +12,7 @@ layers of 0.2 mm, 3 walls, 4 top and 4 bottom layers) and on outlines too
 thin for a wall.
 */
 class Main
+    text failedChecks = ""
     TestModels models
     TestSlices slices
     Math math
@@ -22,11 +23,77 @@ class Main
         cube = slices:Outlines(models:Cube(), 0.2)
         planes = slices:GetLastPlaneCount()
         Walls()
+        output "Walls checks that failed:" + TakeFailures()
         TouchingIslandsBothGetWalls()
         SkinOnlyNearSurfaces()
         NoInfillAtZeroDensity()
         ThinParts()
+        output "ThinParts checks that failed:" + TakeFailures()
+        CurvedThinPart()
+        TopSurfaces()
+        TopSurfaceOfALedge()
+        Ironing()
+        output "Ironing checks that failed:" + TakeFailures()
+        GapFill()
+        JaggedOutline()
+        output "JaggedOutline checks that failed:" + TakeFailures()
         RejectsBadSettings()
+    end
+
+    /*
+    A 20 mm square whose sides are 0.1 mm sawteeth, like a layer of a
+    decimated mesh. The offsetter's moved edges fold over at the notches;
+    the folds wind the other way and PolygonOperations drops them, so no
+    loop needs its spurs cut off and no island needs the exact inset (which
+    made such models take hours).
+    */
+    action JaggedOutline
+        // a jagged outline
+        Contour jagged
+        integer side = 0
+        repeat while side < 4
+            integer i = 0
+            repeat while i < 40
+                number t = 0.5 * cast(number, i)
+                number tooth = 0.0
+                if i mod 2 = 1
+                    tooth = 0.1
+                end
+                if side = 0
+                    jagged:AddPoint(t, tooth)
+                elseif side = 1
+                    jagged:AddPoint(20 - tooth, t)
+                elseif side = 2
+                    jagged:AddPoint(20 - t, 20 - tooth)
+                else
+                    jagged:AddPoint(tooth, 20 - t)
+                end
+                i = i + 1
+            end
+            side = side + 1
+        end
+        jagged:closed = true
+        jagged:planeIndex = 0
+        Array<Contour> outline
+        outline:Add(jagged)
+
+        PathGenerator paths
+        paths:SetLineWidth(0.4)
+        paths:SetWallCount(3)
+        paths:SetInfillDensity(0.2)
+        paths:Generate(outline, 1)
+        Array<Contour> walls = paths:GetWalls()
+        output "three walls: " + (walls:GetSize())
+        output "no island needed the exact inset: " + (paths:GetRebuiltIslandCount())
+        output "no spurs to cut off: the folds were dropped: " + (paths:GetTrimmedLoopCount())
+        integer w = 0
+        repeat while w < walls:GetSize()
+            Contour wall = walls:Get(w)
+            if wall:wallIndex = 0
+                CheckNumber(wall:Area(), 379.906, 0.01, "the outer wall is where the exact inset puts it")
+            end
+            w = w + 1
+        end
     end
 
     action Generated(number density) returns PathGenerator
@@ -44,38 +111,30 @@ class Main
         // walls
         PathGenerator paths = Generated(0.2)
         Array<Contour> walls = paths:GetWalls()
-        output "three walls on every layer: " + (walls:GetSize() = 3 * planes)
-        text wrongArea = ""
-        integer openWalls = 0
+        output "three walls on every layer: " + ((walls:GetSize()) = (3 * planes))
         integer i = 0
         repeat while i < walls:GetSize()
             Contour wall = walls:Get(i)
             if wall:planeIndex = 50
                 // wall w's centre line is (w + 0.5) line widths inside the outline
                 number side = 20 - 0.4 - 0.8 * wall:wallIndex
-                if Near(wall:Area(), side * side, 0.5) not= "true"
-                    wrongArea = wrongArea + " " + wall:wallIndex
-                end
-                if not wall:closed
-                    openWalls = openWalls + 1
-                end
+                CheckNumber(wall:Area(), side * side, 0.5, "layer 50 wall " + wall:wallIndex + " area")
+                CheckTrue(wall:closed, "walls are loops")
             end
             i = i + 1
         end
-        output "layer 50 walls whose area is wrong:" + wrongArea
-        output "layer 50 walls that aren't loops: " + openWalls
         integer outer = 0
         i = 0
         repeat while i < walls:GetSize()
             Contour candidate = walls:Get(i)
             if candidate:planeIndex = 50 and candidate:wallIndex = 0
                 outer = outer + 1
-                output "the outer wall is exactly 0.2 mm in: " + Near(candidate:Area(), 19.6 * 19.6, 0.000001)
+                CheckNumber(candidate:Area(), 19.6 * 19.6, 0.000001, "the outer wall is exactly 0.2 mm in")
             end
             i = i + 1
         end
-        output "one outer wall on layer 50: " + outer
-        output "no bad inset loops on a cube: " + paths:GetDroppedLoopCount()
+        output "one outer wall on layer 50: " + (outer)
+        output "no bad inset loops on a cube: " + (paths:GetDroppedLoopCount())
     end
 
     /*
@@ -113,8 +172,8 @@ class Main
             i = i + 1
         end
         output "the ledge layers have two islands: " + (outlineCount > ledgePlanes)
-        output "one outer wall per island: " + (outerWalls = outlineCount)
-        output "three walls per island: " + (walls:GetSize() = 3 * outlineCount)
+        output "one outer wall per island: " + ((outerWalls) = (outlineCount))
+        output "three walls per island: " + ((walls:GetSize()) = (3 * outlineCount))
     end
 
     action SkinOnlyNearSurfaces
@@ -124,23 +183,234 @@ class Main
         Array<Contour> infill = paths:GetInfill()
         output "skin on the first layer: " + (models:CountOnPlane(skin, 0) > 0)
         output "skin on the 4th layer: " + (models:CountOnPlane(skin, 3) > 0)
-        output "no skin on the 5th layer: " + models:CountOnPlane(skin, 4)
-        output "no skin in the middle: " + models:CountOnPlane(skin, 50)
-        output "no skin 5 layers from the top: " + models:CountOnPlane(skin, 95)
+        output "no skin on the 5th layer: " + (models:CountOnPlane(skin, 4))
+        output "no skin in the middle: " + (models:CountOnPlane(skin, 50))
+        output "no skin 5 layers from the top: " + (models:CountOnPlane(skin, 95))
         output "skin 4 layers from the top: " + (models:CountOnPlane(skin, 96) > 0)
         output "skin on the top layer: " + (models:CountOnPlane(skin, 99) > 0)
-        output "no sparse infill on the solid first layer: " + models:CountOnPlane(infill, 0)
+        output "no sparse infill on the solid first layer: " + (models:CountOnPlane(infill, 0))
         output "sparse infill in the middle: " + (models:CountOnPlane(infill, 50) > 0)
         // the first layer's skin is joined into zigzags: far fewer paths than lines
         output "first layer skin is joined: " + AtMost(models:CountOnPlane(skin, 0), 4)
         output "other skin layers are separate lines: " + (models:CountOnPlane(skin, 1) > 10)
     end
 
+    action TopSurfaces
+        // top surfaces kept apart from the skin
+        PathGenerator off = Generated(0.2)
+        Array<Contour> none = off:GetTopSurface()
+        Array<Contour> noIroning = off:GetIroning()
+        output "off by default: no top surface paths: " + (none:GetSize())
+        output "off by default: no ironing: " + (noIroning:GetSize())
+
+        PathGenerator paths
+        paths:SetLineWidth(0.4)
+        paths:SetWallCount(3)
+        paths:SetTopLayers(4)
+        paths:SetBottomLayers(4)
+        paths:SetTopSurfaceLayers(1)
+        paths:Generate(cube, planes)
+        Array<Contour> top = paths:GetTopSurface()
+        Array<Contour> skin = paths:GetSkin()
+        output "the top layer is top surface: " + (models:CountOnPlane(top, 99) > 0)
+        output "and none of it is ordinary skin: " + (models:CountOnPlane(skin, 99))
+        output "the layer under it is not top surface: " + (models:CountOnPlane(top, 98))
+        output "it is ordinary skin: " + (models:CountOnPlane(skin, 98) > 0)
+        output "the bottom is not a top surface: " + (models:CountOnPlane(top, 0))
+        // one sweep: the 18.7 mm square comes out as a few long zigzags
+        output "the top surface is joined into zigzags: " + AtMost(models:CountOnPlane(top, 99), 4)
+
+        PathGenerator two
+        two:SetLineWidth(0.4)
+        two:SetWallCount(3)
+        two:SetTopSurfaceLayers(2)
+        two:Generate(cube, planes)
+        Array<Contour> top2 = two:GetTopSurface()
+        output "two top surface layers: " + (models:CountOnPlane(top2, 98) > 0 and models:CountOnPlane(top2, 99) > 0)
+        output "but not three: " + (models:CountOnPlane(top2, 97))
+    end
+
+    /*
+    The ledge model: a 20 x 20 x 10 mm block with a 10 mm ledge from z 4 to
+    6 beside it. The ledge finishes on plane 29, partway up the print, and
+    its top is a top surface there; the block's is on plane 49.
+    */
+    action TopSurfaceOfALedge
+        // a part that finishes partway up gets a top surface
+        Array<Contour> ledge = slices:Outlines(models:Ledge(), 0.2)
+        integer ledgePlanes = slices:GetLastPlaneCount()
+        PathGenerator paths
+        paths:SetLineWidth(0.4)
+        paths:SetWallCount(3)
+        paths:SetTopSurfaceLayers(1)
+        paths:Generate(ledge, ledgePlanes)
+        Array<Contour> top = paths:GetTopSurface()
+        output "the ledge's last layer is top surface: " + (models:CountOnPlane(top, 29) > 0)
+        output "the layer under it is not: " + (models:CountOnPlane(top, 28))
+        output "the block's last layer is top surface: " + (models:CountOnPlane(top, 49) > 0)
+        output "the block's middle is not: " + (models:CountOnPlane(top, 40))
+        boolean onLedge = true
+        integer i = 0
+        repeat while i < top:GetSize()
+            Contour path = top:Get(i)
+            if path:planeIndex = 29
+                integer k = 0
+                repeat while k < path:GetSize()
+                    if path:xs:Get(k) < 20
+                        onLedge = false
+                    end
+                    k = k + 1
+                end
+            end
+            i = i + 1
+        end
+        output "on plane 29 only the ledge (x > 20) is top surface, not the block that goes on up: " + (onLedge)
+    end
+
+    action Ironing
+        // ironing
+        PathGenerator paths
+        paths:SetLineWidth(0.4)
+        paths:SetWallCount(3)
+        paths:SetTopSurfaceLayers(1)
+        paths:SetIroning(true, 0.1, 0.2)
+        paths:Generate(cube, planes)
+        Array<Contour> ironing = paths:GetIroning()
+        Array<Contour> top = paths:GetTopSurface()
+        output "the top is ironed: " + (models:CountOnPlane(ironing, 99) > 0)
+        output "nothing else is: " + ((ironing:GetSize()) = (models:CountOnPlane(ironing, 99)))
+
+        // the solid fill reaches 0.4 * (3 + 0.5 - 0.25) = 1.3 mm in from the
+        // outside; ironing stops 0.2 mm inside that
+        boolean inside = true
+        integer i = 0
+        repeat while i < ironing:GetSize()
+            Contour line = ironing:Get(i)
+            integer k = 0
+            repeat while k < line:GetSize()
+                number x = line:xs:Get(k)
+                number y = line:ys:Get(k)
+                if x < 1.49 or x > 18.51 or y < 1.49 or y > 18.51
+                    inside = false
+                end
+                k = k + 1
+            end
+            i = i + 1
+        end
+        output "ironing stays 1.5 mm in from the cube's sides: " + (inside)
+
+        // across the top surface's lines: 45 degrees against 135
+        if ironing:GetSize() > 0 and models:CountOnPlane(top, 99) > 0
+            Contour iron = ironing:Get(0)
+            Contour surface = top:Get(0)
+            i = 0
+            repeat while i < top:GetSize()
+                Contour candidate = top:Get(i)
+                if candidate:planeIndex = 99
+                    surface = candidate
+                end
+                i = i + 1
+            end
+            number ironTurn = (iron:xs:Get(1) - iron:xs:Get(0)) * (iron:ys:Get(1) - iron:ys:Get(0))
+            number surfaceTurn = (surface:xs:Get(1) - surface:xs:Get(0)) * (surface:ys:Get(1) - surface:ys:Get(0))
+            CheckTrue(ironTurn * surfaceTurn < 0, "ironing runs across the top surface's lines")
+        end
+
+        PathGenerator ironOnly
+        ironOnly:SetLineWidth(0.4)
+        ironOnly:SetWallCount(3)
+        ironOnly:SetIroning(true, 0.1, 0.2)
+        ironOnly:Generate(cube, planes)
+        Array<Contour> ironed = ironOnly:GetIroning()
+        Array<Contour> notTop = ironOnly:GetTopSurface()
+        Array<Contour> skin = ironOnly:GetSkin()
+        output "ironing works without top surfaces kept apart: " + (models:CountOnPlane(ironed, 99) > 0)
+        output "then there is no top surface fill: " + (notTop:GetSize())
+        output "and the top layer stays ordinary skin: " + (models:CountOnPlane(skin, 99) > 0)
+
+        boolean refused = false
+        check
+            PathGenerator bad
+            bad:SetIroning(true, 0, 0.2)
+        detect e is InvalidArgumentError
+            refused = true
+        end
+        output "an ironing spacing of 0: " + (refused)
+    end
+
+    /*
+    A wall 2 mm thick and 20 mm long, 20 layers high, with 2 walls of 0.4 mm
+    on each side: the walls take 1.6 mm and leave a 0.4 mm slot down the
+    middle (y 0.8 to 1.2), too narrow for fill lines.
+    */
+    action GapFill
+        // gap fill between the innermost walls
+        Array<Contour> slab
+        integer q = 0
+        repeat while q < 20
+            slab:Add(models:Rectangle(0, 0, 20, 2.0, q))
+            q = q + 1
+        end
+
+        PathGenerator noGaps
+        noGaps:SetLineWidth(0.4)
+        noGaps:SetWallCount(2)
+        noGaps:SetGapFill(false)
+        noGaps:Generate(slab, 20)
+        Array<Contour> openSkin = noGaps:GetSkin()
+        Array<Contour> openInfill = noGaps:GetInfill()
+        integer openLines = models:CountOnPlane(openSkin, 10) + models:CountOnPlane(openInfill, 10)
+        output "without gap fill the slot in the middle layer stays empty: " + (openLines)
+
+        PathGenerator filled
+        filled:SetLineWidth(0.4)
+        filled:SetWallCount(2)
+        filled:Generate(slab, 20)
+        Array<Contour> skin = filled:GetSkin()
+        Array<Contour> infill = filled:GetInfill()
+        output "with gap fill the slot gets solid lines: " + (models:CountOnPlane(skin, 10) > 20)
+        output "and no infill on top of them: " + (models:CountOnPlane(infill, 10))
+        boolean inSlot = true
+        boolean kept = true
+        number covered = 0.0
+        integer i = 0
+        repeat while i < skin:GetSize()
+            Contour line = skin:Get(i)
+            if line:planeIndex = 10
+                integer k = 0
+                repeat while k < line:GetSize()
+                    number y = line:ys:Get(k)
+                    if y < 0.79 or y > 1.21
+                        inSlot = false
+                    end
+                    k = k + 1
+                end
+                if not line:keepShort
+                    kept = false
+                end
+                number dx = line:xs:Get(1) - line:xs:Get(0)
+                number dy = line:ys:Get(1) - line:ys:Get(0)
+                covered = covered + math:SquareRoot(dx * dx + dy * dy) * 0.4
+            end
+            i = i + 1
+        end
+        output "the lines stay inside the slot, between the inner walls: " + (inSlot)
+        output "they are marked keepShort, so PathOrderer keeps them: " + (kept)
+        // lines one line width apart lay plastic for the area they cross:
+        // the slot is 18.4 x 0.4 mm
+        output "they fill about the slot's area: " + Near(covered, 7.36, 0.8)
+
+        // a wide part has no gaps: only its corners, which are too small
+        PathGenerator cubePaths = Generated(0.2)
+        Array<Contour> cubeSkin = cubePaths:GetSkin()
+        output "no gap fill in the middle of a cube: " + (models:CountOnPlane(cubeSkin, 50))
+    end
+
     action NoInfillAtZeroDensity
         // infill density 0
         PathGenerator paths = Generated(0)
         Array<Contour> infill = paths:GetInfill()
-        output "no sparse infill at all: " + infill:GetSize()
+        output "no sparse infill at all: " + (infill:GetSize())
         Array<Contour> skin = paths:GetSkin()
         output "top skin is still made: " + (models:CountOnPlane(skin, 99) > 0)
     end
@@ -155,12 +425,10 @@ class Main
         paths:SetWallCount(2)
         paths:Generate(outlines, 1)
         Array<Contour> walls = paths:GetWalls()
-        output "no wall fits in 0.3 mm: " + walls:GetSize()
+        output "no wall fits in 0.3 mm: " + (walls:GetSize())
         Array<Contour> skin = paths:GetSkin()
         integer lines = 0
         integer dots = 0
-        number lineLength = -1
-        number dotLength = -1
         integer i = 0
         repeat while i < skin:GetSize()
             Contour line = skin:Get(i)
@@ -170,28 +438,101 @@ class Main
                 number length = math:SquareRoot(dx * dx + dy * dy)
                 if line:HeadX() < 25
                     lines = lines + 1
-                    lineLength = length
+                    // the strip's long axis, half a line width short of each end
+                    CheckNumber(length, 19.6, 0.01, "center line length")
                 else
                     dots = dots + 1
-                    dotLength = length
+                    // a dab holding about the island's plastic: 0.09 mm^2 / 0.4 mm
+                    CheckNumber(length, 0.225, 0.001, "dot length")
                 end
             end
             i = i + 1
         end
-        // the strip's long axis, half a line width short of each end
-        output "center line length: " + Near(lineLength, 19.6, 0.01)
-        // a dab holding about the island's plastic: 0.09 mm^2 / 0.4 mm
-        output "dot length: " + Near(dotLength, 0.225, 0.001)
-        output "the thin strip gets one center line: " + lines
-        output "the tiny square gets one dot: " + dots
+        output "the thin strip gets one center line: " + (lines)
+        output "the tiny square gets one dot: " + (dots)
+    end
+
+    /*
+    A half ring 0.3 mm wide (radius 9.85 to 10.15 mm), too thin for a wall.
+    Its centroid is in the empty middle, so a straight centre line along its
+    long axis would cut across the gap; the centre line has to follow the
+    arc and stay inside the ring.
+    */
+    action CurvedThinPart
+        // a curved part too thin for a wall
+        Contour ring
+        integer steps = 36
+        integer k = 0
+        repeat while k <= steps
+            number angle = math:pi * cast(number, k) / cast(number, steps)
+            ring:AddPoint(10.15 * math:Cosine(angle), 10.15 * math:Sine(angle))
+            k = k + 1
+        end
+        k = steps
+        repeat while k >= 0
+            number back = math:pi * cast(number, k) / cast(number, steps)
+            ring:AddPoint(9.85 * math:Cosine(back), 9.85 * math:Sine(back))
+            k = k - 1
+        end
+        ring:closed = true
+        ring:planeIndex = 0
+        Array<Contour> outlines
+        outlines:Add(ring)
+
+        PathGenerator paths
+        paths:SetLineWidth(0.4)
+        paths:SetWallCount(2)
+        paths:Generate(outlines, 1)
+        Array<Contour> ringWalls = paths:GetWalls()
+        output "no wall fits in 0.3 mm: " + (ringWalls:GetSize())
+
+        Array<Contour> skin = paths:GetSkin()
+        integer lines = 0
+        number total = 0.0
+        boolean inside = true
+        integer i = 0
+        repeat while i < skin:GetSize()
+            Contour line = skin:Get(i)
+            if line:keepShort
+                lines = lines + 1
+                integer j = 0
+                repeat while j < line:GetSize()
+                    if not OnRing(line:xs:Get(j), line:ys:Get(j))
+                        inside = false
+                    end
+                    if j + 1 < line:GetSize()
+                        number mx = (line:xs:Get(j) + line:xs:Get(j + 1)) / 2.0
+                        number my = (line:ys:Get(j) + line:ys:Get(j + 1)) / 2.0
+                        if not OnRing(mx, my)
+                            inside = false
+                        end
+                        number dx = line:xs:Get(j + 1) - line:xs:Get(j)
+                        number dy = line:ys:Get(j + 1) - line:ys:Get(j)
+                        total = total + math:SquareRoot(dx * dx + dy * dy)
+                    end
+                    j = j + 1
+                end
+            end
+            i = i + 1
+        end
+        output "the half ring gets one centre line: " + (lines)
+        output "every point of the centre line, and the middle of every piece, is inside the ring: " + (inside)
+        // the arc is 31.4 mm along its middle; the ends stop half a line width short
+        output "the centre line follows most of the arc: " + AtLeast(total, 29.0)
+    end
+
+    // inside the half ring of CurvedThinPart (with a micrometre to spare)
+    action OnRing(number x, number y) returns boolean
+        number r = math:SquareRoot(x * x + y * y)
+        return r >= 9.849 and r <= 10.151 and y >= -0.001
     end
 
     action RejectsBadSettings
         // bad settings are refused
-        output "a line width of 0: " + Refuses(0, 0.2)
-        output "an infill density above 1: " + Refuses(0.4, 1.5)
+        output "a line width of 0: " + (Refuses(0, 0.2))
+        output "an infill density above 1: " + (Refuses(0.4, 1.5))
         output "a negative infill density: " + (Refuses(0.4, -0.1))
-        output "a solid infill density is fine: " + (not Refuses(0.4, 1))
+        output "a solid infill density is fine: " + (not (Refuses(0.4, 1)))
     end
 
     action Refuses(number width, number density) returns boolean
@@ -206,14 +547,6 @@ class Main
         return refused
     end
 
-    /* "true" if actual is at most maximum, otherwise the actual value. */
-    action AtMost(number actual, number maximum) returns text
-        if actual <= maximum
-            return "true"
-        end
-        return "" + actual
-    end
-
     /* "true" if actual is within tolerance of expected, otherwise the actual value. */
     action Near(number actual, number expected, number tolerance) returns text
         number difference = actual - expected
@@ -226,4 +559,48 @@ class Main
         return "" + actual
     end
 
+    /* "true" if actual is at least minimum, otherwise the actual value. */
+    action AtLeast(number actual, number minimum) returns text
+        if actual >= minimum
+            return "true"
+        end
+        return "" + actual
+    end
+
+    /* "true" if actual is at most maximum, otherwise the actual value. */
+    action AtMost(number actual, number maximum) returns text
+        if actual <= maximum
+            return "true"
+        end
+        return "" + actual
+    end
+
+    /*
+    Checks inside loops, ifs and helper actions don't print a line each:
+    their failures are kept here, and Main prints them after the case that
+    ran them ("... checks that failed:" ends at the colon when all passed).
+    */
+    action Record(boolean passed, text what)
+        if not passed
+            failedChecks = failedChecks + " [" + what + "]"
+        end
+    end
+
+    action TakeFailures returns text
+        text result = failedChecks
+        failedChecks = ""
+        return result
+    end
+
+    action CheckTrue(boolean condition, text what)
+        Record(condition, what)
+    end
+
+    action CheckNumber(number actual, number expected, number tolerance, text what)
+        number difference = actual - expected
+        if difference < 0
+            difference = -difference
+        end
+        Record(difference <= tolerance, what + ": expected " + expected + " (+/- " + tolerance + "), got " + actual)
+    end
 end

@@ -10,6 +10,7 @@ in it must load without warnings and pass Profile:Validate, so a typo in a
 profile is caught here rather than at the printer.
 */
 class Main
+    text failedChecks = ""
     TestFiles files
     text dq = ""
     text lf = ""
@@ -21,10 +22,12 @@ class Main
 
     action Main
         ShippedProfiles()
+        output "ShippedProfiles checks that failed:" + TakeFailures()
         InheritanceFromFile()
         SaveAndLoadAgain()
         FileProblems()
         WarningsForTypos()
+        output "WarningsForTypos checks that failed:" + TakeFailures()
     end
 
     /* Turns ' into " so the JSON in these tests stays readable. */
@@ -37,53 +40,51 @@ class Main
         ProfileManager profiles
         profiles:Load("../../Scripts/Fabrication/Resources/Profiles/profiles.json")
         Array<text> warnings = profiles:GetWarnings()
-        output "profiles.json loads without warnings: " + warnings:GetSize()
+        output "profiles.json loads without warnings: " + (warnings:GetSize())
         Array<text> problems = profiles:ValidateAll()
-        text found = ""
         integer i = 0
         repeat while i < problems:GetSize()
-            found = found + " " + problems:Get(i)
+            CheckFail(problems:Get(i))
             i = i + 1
         end
-        output "problems in the shipped profiles:" + found
         text names = "bambu-p2s bambu-p2s-petg bambu-a1 ender3-v2 ender3-v2-fine"
         Array<text> expected = names:Split(" ")
-        text missing = ""
         i = 0
         repeat while i < expected:GetSize()
-            if profiles:Find(expected:Get(i)) = undefined
-                missing = missing + " " + expected:Get(i)
-            end
+            CheckTrue(profiles:Find(expected:Get(i)) not= undefined, "profile " + expected:Get(i) + " exists")
             i = i + 1
         end
-        output "missing profiles:" + missing
         Profile p2s = profiles:Require("bambu-p2s")
         output "the P2S profile makes a 3MF: " + (p2s:GetBoolean("write3mf") and p2s:GetBoolean("bambuExtras"))
         output "the P2S bed: " + Near(p2s:GetNumber("bedWidth"), 256, 0)
 
         Profile a1 = profiles:Require("bambu-a1")
-        output "the A1's Bambu model id: " + a1:GetText("printerModelId")
+        output "the A1's Bambu model id: " + (a1:GetText("printerModelId"))
         output "the A1 profile makes a 3MF: " + (a1:GetBoolean("write3mf") and a1:GetBoolean("bambuExtras"))
         output "the A1 bed, inherited from the P2S: " + Near(a1:GetNumber("bedWidth"), 256, 0)
         output "the A1 build height, inherited from the P2S: " + Near(a1:GetNumber("bedHeight"), 256, 0)
-        output "travel at the A1 firmware's speed cap: " + Near(a1:GetNumber("travelSpeed"), 500, 0)
-        output "the A1's own start G-code: " + a1:GetText("startGcodeFile")
-        output "the A1's own settings template: " + a1:GetText("bambuSettingsTemplate")
+        output "travel within the A1 firmware's 500 mm/s cap: " + AtMost(a1:GetNumber("travelSpeed"), 500)
+        output "the A1's own start G-code: " + (a1:GetText("startGcodeFile"))
+        output "the A1's own settings template: " + (a1:GetText("bambuSettingsTemplate"))
     end
 
     action InheritanceFromFile
         // inherits in the file
         ProfileManager profiles
         profiles:Load("../../Scripts/Fabrication/Resources/Profiles/profiles.json")
+        // compared with the parent, not with numbers from profiles.json, so
+        // tuning either profile doesn't break this
         Profile fine = profiles:Require("ender3-v2-fine")
-        output "its own layer height: " + Near(fine:GetNumber("layerHeight"), 0.12, 0.0000001)
-        output "the parent's wall count: " + fine:GetInteger("wallCount")
-        output "GetSource: " + fine:GetSource("wallCount")
+        Profile parentProfile = profiles:Require("ender3-v2")
+        output "its own layer height: " + (fine:SetsOwn("layerHeight"))
+        output "finer than its parent's: " + (fine:GetNumber("layerHeight") < parentProfile:GetNumber("layerHeight"))
+        output "the parent's wall count: " + ((fine:GetInteger("wallCount")) = (parentProfile:GetInteger("wallCount")))
+        output "GetSource: " + (fine:GetSource("wallCount"))
         Profile derived = profiles:Derive("ender3-v2", "ender3-test")
         derived:SetNumber("layerHeight", 0.3)
-        output "Derive inherits: " + Near(derived:GetNumber("retractLength"), 6, 0)
+        output "Derive inherits: " + Near(derived:GetNumber("retractLength"), parentProfile:GetNumber("retractLength"), 0)
         profiles:Remove("ender3-v2")
-        output "removing a parent unlinks its children: " + (fine:GetInherits() = "")
+        output "removing a parent unlinks its children: " + ((fine:GetInherits()) = (""))
     end
 
     action SaveAndLoadAgain
@@ -95,20 +96,20 @@ class Main
         profiles:Save(saved)
         ProfileManager again
         again:Load(saved)
-        output "the same number of profiles: " + (again:GetSize() = profiles:GetSize())
+        output "the same number of profiles: " + ((again:GetSize()) = (profiles:GetSize()))
         Profile before = profiles:Require("bambu-p2s-petg")
         Profile after = again:Require("bambu-p2s-petg")
-        output "own values survive: " + (after:GetText("filamentType") = before:GetText("filamentType"))
-        output "inherited values survive: " + (after:GetText("lineWidth") = before:GetText("lineWidth"))
-        output "inherits survives: " + after:GetInherits()
+        output "own values survive: " + ((after:GetText("filamentType")) = (before:GetText("filamentType")))
+        output "inherited values survive: " + ((after:GetText("lineWidth")) = (before:GetText("lineWidth")))
+        output "inherits survives: " + (after:GetInherits())
 
         text flat = files:Path("profiles/flat.json")
         profiles:Save(flat, true)
         ProfileManager flattened
         flattened:Load(flat)
         Profile flatPetg = flattened:Require("bambu-p2s-petg")
-        output "a flattened profile inherits nothing: " + (flatPetg:GetInherits() = "")
-        output "and holds every value itself: " + flatPetg:GetText("bedWidth")
+        output "a flattened profile inherits nothing: " + ((flatPetg:GetInherits()) = (""))
+        output "and holds every value itself: " + (flatPetg:GetText("bedWidth"))
     end
 
     action FileProblems
@@ -120,13 +121,13 @@ class Main
         detect e1 is FileNotFoundError
             missing = true
         end
-        output "a missing file: " + missing
-        output "a value outside its range: " + LoadFails("{ 'a': { 'layerHeight': 9 } }")
-        output "an inheritance loop: " + LoadFails("{ 'a': { 'inherits': 'b' }, 'b': { 'inherits': 'a' } }")
-        output "a parent that isn't in the file: " + LoadFails("{ 'a': { 'inherits': 'nobody' } }")
-        output "a profile that isn't an object: " + LoadFails("{ 'a': 5 }")
-        output "JSON that is never closed: " + LoadFails("{ 'a': { 'layerHeight': 0.2 }")
-        output "a valid file (control): " + (not LoadFails("{ '_comment': 'x', 'a': { 'layerHeight': 0.3 } }"))
+        output "a missing file: " + (missing)
+        output "a value outside its range: " + (LoadFails("{ 'a': { 'layerHeight': 9 } }"))
+        output "an inheritance loop: " + (LoadFails("{ 'a': { 'inherits': 'b' }, 'b': { 'inherits': 'a' } }"))
+        output "a parent that isn't in the file: " + (LoadFails("{ 'a': { 'inherits': 'nobody' } }"))
+        output "a profile that isn't an object: " + (LoadFails("{ 'a': 5 }"))
+        output "JSON that is never closed: " + (LoadFails("{ 'a': { 'layerHeight': 0.2 }"))
+        output "a valid file (control): " + (not (LoadFails("{ '_comment': 'x', 'a': { 'layerHeight': 0.3 } }")))
 
         boolean noProfile = false
         check
@@ -135,7 +136,7 @@ class Main
         detect e2
             noProfile = true
         end
-        output "Require of a profile that isn't loaded: " + noProfile
+        output "Require of a profile that isn't loaded: " + (noProfile)
     end
 
     action WarningsForTypos
@@ -144,9 +145,9 @@ class Main
         profiles:Load(files:Write("profiles/typo.json", Json("{ 'a': { 'layerHieght': 0.3, 'wallCount': 3 }, 'b': { } }")))
         Array<text> warnings = profiles:GetWarnings()
         // the misspelt key, and profile b which sets nothing
-        output "two warnings: " + warnings:GetSize()
+        output "two warnings: " + (warnings:GetSize())
         if warnings:GetSize() > 0
-            output "the warning names the key: " + warnings:Get(0):Contains("layerHieght")
+            CheckContains(warnings:Get(0), "layerHieght", "the warning names the key")
         end
     end
 
@@ -174,4 +175,40 @@ class Main
         return "" + actual
     end
 
+    /* "true" if actual is at most maximum, otherwise the actual value. */
+    action AtMost(number actual, number maximum) returns text
+        if actual <= maximum
+            return "true"
+        end
+        return "" + actual
+    end
+
+    /*
+    Checks inside loops, ifs and helper actions don't print a line each:
+    their failures are kept here, and Main prints them after the case that
+    ran them ("... checks that failed:" ends at the colon when all passed).
+    */
+    action Record(boolean passed, text what)
+        if not passed
+            failedChecks = failedChecks + " [" + what + "]"
+        end
+    end
+
+    action TakeFailures returns text
+        text result = failedChecks
+        failedChecks = ""
+        return result
+    end
+
+    action CheckTrue(boolean condition, text what)
+        Record(condition, what)
+    end
+
+    action CheckContains(text haystack, text needle, text what)
+        Record(haystack:Contains(needle), what + ": expected to contain '" + needle + "'")
+    end
+
+    action CheckFail(text what)
+        Record(false, what)
+    end
 end
