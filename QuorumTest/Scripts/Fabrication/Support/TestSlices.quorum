@@ -6,6 +6,7 @@ use Libraries.Fabrication.Geometry.Contour
 use Libraries.Fabrication.Geometry.TriangleMesh
 use Libraries.Fabrication.Slicing.MeshSlicer
 use Libraries.Fabrication.Slicing.ContourGenerator
+use Libraries.Data.Containers.NumberBuffer
 
 /*
 The TestSlices class slices a TestModels model with default settings, for
@@ -24,8 +25,8 @@ class TestSlices
         mesh:Load(model)
         MeshSlicer slicer
         slicer:SetTriangles(mesh)
-        Array<number> range = slicer:GetSliceRange()
-        Array<number> planes = slicer:BuildPlanes(range:Get(0), range:Get(1), layerHeight)
+        NumberBuffer range = slicer:GetSliceRange()
+        NumberBuffer planes = slicer:BuildPlanes(range:Get(0), range:Get(1), layerHeight)
         lastPlaneCount = planes:GetSize()
         ContourGenerator generator
         return generator:Build(slicer:Slice(planes), lastPlaneCount, 0.2)

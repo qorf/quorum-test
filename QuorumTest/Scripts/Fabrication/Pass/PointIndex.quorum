@@ -1,0 +1,108 @@
+use Libraries.Fabrication.Geometry.PointIndex
+
+/* Tests Libraries.Fabrication.Geometry.PointIndex, which numbers the end points and end pairs in PolygonOperations. */
+class Main
+    action Main
+        NumbersInOrder()
+        ExactMatching()
+        ManyPoints()
+        LargeNodeNumbers()
+        EmptyStartsOver()
+    end
+
+    // Node pairs past 2.1 million (2^31 / 1024), as a whole layer's bands in
+    // PolygonOperations can reach: they must spread over the buckets rather
+    // than share one, so these 20000 lookups take a moment.
+    action LargeNodeNumbers
+        // node numbers past 2.1 million
+        PointIndex pairs
+        integer count = 20000
+        integer first = 3000000
+        integer i = 0
+        repeat while i < count
+            integer id = pairs:IdOf(first + i, first + i + 1)
+            i = i + 1
+        end
+        output "every pair is new: " + ((pairs:GetSize()) = (count))
+        output "the first pair keeps number 0: " + (pairs:IdOf(first, first + 1))
+        output "the last pair keeps its number: " + ((pairs:IdOf(first + count - 1, first + count)) = (count - 1))
+        output "the order inside a pair still matters: " + (pairs:Find(first + 1, first))
+    end
+
+    action NumbersInOrder
+        // pairs are numbered in the order first seen
+        PointIndex points
+        output "the first pair is 0: " + (points:IdOf(1.5, 2.0))
+        output "a new pair is 1: " + (points:IdOf(3.0, 4.0))
+        output "a pair seen before keeps its number: " + (points:IdOf(1.5, 2.0))
+        output "the order inside a pair matters: " + (points:IdOf(2.0, 1.5))
+        output "three distinct pairs: " + (points:GetSize())
+        output "GetX gives the pair's first number: " + Near(points:GetX(2), 2.0, 0)
+        output "GetY gives the pair's second number: " + Near(points:GetY(2), 1.5, 0)
+        output "integers work as pairs too (node pairs): " + (points:IdOf(4, 7))
+        output "and match again: " + (points:IdOf(4, 7))
+    end
+
+    action ExactMatching
+        // pairs match exactly
+        PointIndex points
+        integer a = points:IdOf(0.1 + 0.2, 1)
+        output "the same computed number matches: " + ((points:IdOf(0.1 + 0.2, 1)) = (a))
+        output "0.1 + 0.2 is not 0.3 exactly, so it is a different point: " + (points:IdOf(0.3, 1) not= a)
+        integer zero = points:IdOf(0.0, 5)
+        number negativeZero = 0.0 * -1.0
+        boolean textsDiffer = ("" + negativeZero) not= ("" + 0.0)
+        output "0 and -0 match exactly when their old text keys did: " + ((points:IdOf(negativeZero, 5) not= zero) = textsDiffer)
+        output "0 still matches 0: " + ((points:IdOf(0.0, 5)) = (zero))
+        integer near = points:IdOf(10.0, 10.0)
+        output "points a hair apart are different points: " + (points:IdOf(10.000000000001, 10.0) not= near)
+    end
+
+    action ManyPoints
+        // growing keeps every pair findable
+        PointIndex points
+        integer i = 0
+        repeat while i < 5000
+            integer id = points:IdOf(i * 0.37, (i mod 71) * 1.5)
+            i = i + 1
+        end
+        output "5000 distinct pairs: " + (points:GetSize())
+        boolean allFound = true
+        i = 0
+        repeat while i < 5000
+            if points:IdOf(i * 0.37, (i mod 71) * 1.5) not= i
+                allFound = false
+            end
+            i = i + 1
+        end
+        output "every pair still has its first number after the table grew: " + (allFound)
+        output "asking again adds nothing: " + (points:GetSize())
+    end
+
+    action EmptyStartsOver
+        // Empty
+        PointIndex points
+        integer i = 0
+        repeat while i < 300
+            integer id = points:IdOf(i, i)
+            i = i + 1
+        end
+        points:Empty()
+        output "no pairs after Empty: " + (points:GetSize())
+        output "numbering starts over at 0: " + (points:IdOf(299, 299))
+        output "an old pair is new again: " + (points:IdOf(5, 5))
+        output "and pairs added after Empty match: " + (points:IdOf(299, 299))
+    end
+
+    /* "true" if actual is within tolerance of expected, otherwise the actual value. */
+    action Near(number actual, number expected, number tolerance) returns text
+        number difference = actual - expected
+        if difference < 0
+            difference = -difference
+        end
+        if difference <= tolerance
+            return "true"
+        end
+        return "" + actual
+    end
+end

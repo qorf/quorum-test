@@ -1,0 +1,234 @@
+use Libraries.Containers.Array
+use Libraries.System.File
+use Libraries.System.FileWriter
+use Libraries.Language.Errors.Error
+use Libraries.Data.Compression.ZipWriter
+use Libraries.Data.Compression.ZipReader
+
+/*
+Tests Libraries.Data.Compression.ZipWriter, which writes archives through its
+Java plugin, and ZipReader, which reads them in Quorum (BinaryFileReader and
+ByteArray:Decompress).
+*/
+class Main
+    text failedChecks = ""
+    text folder = "FabricationScratch/zip"
+    text lf = ""
+
+    on create
+        lf = lf:GetLineFeed()
+    end
+
+    action Main
+        RoundTrip()
+        output "RoundTrip checks that failed:" + TakeFailures()
+        FileEntries()
+        Checksums()
+        ReaderErrors()
+        output "ReaderErrors checks that failed:" + TakeFailures()
+        WriterErrors()
+    end
+
+    /* Writes the archive the cases read, with entries in and out of folders. */
+    action Archive(text name) returns text
+        text archive = folder + "/" + name
+        ZipWriter zip
+        zip:Open(archive)
+        zip:AddText("a.txt", "plain text")
+        zip:AddText("Metadata/b.txt", "second entry")
+        zip:BeginImage(4, 4)
+        zip:SetPixel(1, 1, 255, 0, 0, 255)
+        zip:SetPixel(99, 99, 0, 0, 0, 255)
+        zip:AddImage("Metadata/_rels/image.png")
+        zip:AddCopy("copy.png", "Metadata/_rels/image.png")
+        zip:AddMd5("empty.md5", "")
+        zip:AddMd5("hello.md5", "hello")
+        zip:Close()
+        zip:Close()
+        return archive
+    end
+
+    action FileEntries
+        // AddFile and AddMd5OfFile read a file a piece at a time
+        text source = folder + "/files/source.gcode"
+        File file
+        file:SetPath(source)
+        File parentPath = file:GetParentDirectory()
+        if not parentPath:Exists()
+            parentPath:CreateDirectories()
+        end
+        FileWriter writer
+        writer:OpenForWrite(file)
+        writer:Write("; HEADER_BLOCK_START" + lf + "; old" + lf + "; HEADER_BLOCK_END" + lf + "G1 X1 Y2 E0.5" + lf)
+        writer:Close()
+        text original = file:Read()
+        integer first = original:IndexOf("; old")
+        integer stop = original:IndexOf("; HEADER_BLOCK_END")
+        text spliced = original:GetSubtext(0, first) + "; new" + lf + original:GetSubtext(stop)
+
+        ZipWriter zip
+        output "ReadStart reads the first characters: " + (zip:ReadStart(source, 5))
+        output "ReadStart stops at the end of the file: " + ((zip:ReadStart(source, 100000)) = (original))
+        text archive = folder + "/files/files.zip"
+        zip:Open(archive)
+        zip:AddMd5OfFile("plate.gcode.md5", source, first, stop, "; new" + lf)
+        zip:AddFile("plate.gcode", source, first, stop, "; new" + lf)
+        zip:AddMd5("text.md5", spliced)
+        zip:AddFile("whole.gcode", source, 0, 0, "")
+        zip:Close()
+
+        ZipReader reader
+        output "AddFile swaps in the replacement: " + ((reader:ReadText(archive, "plate.gcode")) = (spliced))
+        output "AddFile with no replacement copies the file: " + ((reader:ReadText(archive, "whole.gcode")) = (original))
+        output "AddMd5OfFile matches AddMd5 of the same text: " + ((reader:ReadText(archive, "plate.gcode.md5")) = (reader:ReadText(archive, "text.md5")))
+    end
+
+    action RoundTrip
+        // ZipWriter then ZipReader
+        text archive = Archive("round-trip/test.zip")
+        ZipReader reader
+        Array<text> entries = reader:GetEntries(archive)
+        output "six entries: " + (entries:GetSize())
+        if entries:GetSize() = 6
+            CheckText(entries:Get(0), "a.txt", "entries are in the order they were added")
+            CheckText(entries:Get(2), "Metadata/_rels/image.png", "the image entry")
+            CheckText(entries:Get(5), "hello.md5", "the last entry")
+        end
+        output "HasEntry a.txt: " + (reader:HasEntry(archive, "a.txt"))
+        output "HasEntry in a folder: " + (reader:HasEntry(archive, "Metadata/b.txt"))
+        output "HasEntry for the copy: " + (reader:HasEntry(archive, "copy.png"))
+        output "HasEntry for a missing entry: " + (not (reader:HasEntry(archive, "nope.txt")))
+        output "HasEntry on a missing archive: " + (not (reader:HasEntry(folder + "/missing.zip", "a.txt")))
+        output "ReadText: " + (reader:ReadText(archive, "a.txt"))
+        output "ReadText in a folder: " + (reader:ReadText(archive, "Metadata/b.txt"))
+        text big = ""
+        integer i = 0
+        repeat while i < 200
+            big = big + "G1 X" + i + " Y" + (200 - i) + " E0.5" + lf
+            i = i + 1
+        end
+        ZipWriter zip
+        zip:Open(folder + "/round-trip/big.zip")
+        zip:AddText("plate.gcode", big)
+        zip:Close()
+        output "a deflated multi-kilobyte entry comes back exactly: " + ((reader:ReadText(folder + "/round-trip/big.zip", "plate.gcode")) = (big))
+
+        File unpacked
+        unpacked:SetPath(folder + "/round-trip/a.txt")
+        output "nothing is unpacked to disk: " + (not (unpacked:Exists()))
+    end
+
+    action Checksums
+        // ZipWriter:AddMd5
+        text archive = Archive("md5/test.zip")
+        ZipReader reader
+        output "MD5 of empty text: " + (reader:ReadText(archive, "empty.md5"))
+        output "MD5 of hello: " + (reader:ReadText(archive, "hello.md5"))
+    end
+
+    action ReaderErrors
+        // ZipReader stops with a clear error
+        text archive = Archive("errors/test.zip")
+        ZipReader reader
+        boolean missingEntry = false
+        check
+            text nothing = reader:ReadText(archive, "missing.txt")
+        detect first is Error
+            missingEntry = true
+            CheckContains(first:GetErrorMessage(), "missing.txt", "the error names the entry")
+        end
+        output "reading a missing entry: " + (missingEntry)
+
+        boolean missingArchive = false
+        check
+            Array<text> none = reader:GetEntries(folder + "/errors/none.zip")
+        detect second is Error
+            missingArchive = true
+            CheckContains(second:GetErrorMessage(), "none.zip", "the error names the archive")
+        end
+        output "listing a missing archive: " + (missingArchive)
+
+        File notZip
+        notZip:SetPath(folder + "/errors/not-a-zip.zip")
+        notZip:Write("hello, this is plain text")
+        boolean notArchive = false
+        check
+            boolean found = reader:HasEntry(folder + "/errors/not-a-zip.zip", "a.txt")
+        detect third is Error
+            notArchive = true
+            CheckContains(third:GetErrorMessage(), "is not a ZIP archive", "the error says why")
+        end
+        output "a file that isn't a ZIP archive: " + (notArchive)
+    end
+
+    action WriterErrors
+        // ZipWriter misuse stops with a clear error
+        ZipWriter notOpen
+        boolean addBeforeOpen = false
+        check
+            notOpen:AddText("a.txt", "x")
+        detect first
+            addBeforeOpen = true
+        end
+        output "adding before Open: " + (addBeforeOpen)
+
+        ZipWriter zip
+        zip:Open(folder + "/errors/writer.zip")
+        zip:AddText("a.txt", "x")
+        boolean duplicate = false
+        check
+            zip:AddMd5("a.txt", "y")
+        detect second
+            duplicate = true
+        end
+        output "adding the same entry twice: " + (duplicate)
+        boolean badCopy = false
+        check
+            zip:AddCopy("b.txt", "never-added.txt")
+        detect third
+            badCopy = true
+        end
+        output "copying an entry that was never added: " + (badCopy)
+        text sourcePath = folder + "/errors/source.txt"
+        File source
+        source:SetPath(sourcePath)
+        FileWriter sourceWriter
+        sourceWriter:OpenForWrite(source)
+        sourceWriter:Write("streamed text")
+        sourceWriter:Close()
+        zip:AddFile("streamed.txt", sourcePath, 0, 0, "")
+        boolean fileCopy = false
+        check
+            zip:AddCopy("c.txt", "streamed.txt")
+        detect fourth
+            fileCopy = true
+        end
+        output "copying an entry added with AddFile: " + (fileCopy)
+        zip:Close()
+    end
+
+    /*
+    Checks inside loops, ifs and helper actions don't print a line each:
+    their failures are kept here, and Main prints them after the case that
+    ran them ("... checks that failed:" ends at the colon when all passed).
+    */
+    action Record(boolean passed, text what)
+        if not passed
+            failedChecks = failedChecks + " [" + what + "]"
+        end
+    end
+
+    action TakeFailures returns text
+        text result = failedChecks
+        failedChecks = ""
+        return result
+    end
+
+    action CheckText(text actual, text expected, text what)
+        Record(actual = expected, what + ": expected '" + expected + "', got '" + actual + "'")
+    end
+
+    action CheckContains(text haystack, text needle, text what)
+        Record(haystack:Contains(needle), what + ": expected to contain '" + needle + "'")
+    end
+end

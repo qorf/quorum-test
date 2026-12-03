@@ -1,0 +1,154 @@
+use Libraries.Data.Containers.NumberBuffer
+use Libraries.Data.Containers.IntegerBuffer
+use Libraries.Language.Errors.InvalidLocationError
+
+/* Tests Libraries.Data.Containers.NumberBuffer and IntegerBuffer, which hold every coordinate and index list in the slicer. */
+class Main
+    action Main
+        AddAndGet()
+        GrowsPastFirstBlock()
+        InsertAndRemove()
+        EmptyReusesMemory()
+        SetSizeZeroFills()
+        BoundsAreChecked()
+    end
+
+    action AddAndGet
+        // Add, Get, Set and GetSize
+        NumberBuffer xs
+        output "a new buffer is empty: " + (xs:GetSize())
+        xs:Add(1.5)
+        xs:Add(2)
+        xs:Set(0, 3.25)
+        output "two numbers added: " + (xs:GetSize())
+        output "Set replaces the first number: " + Near(xs:Get(0), 3.25, 0)
+        output "an integer added to a NumberBuffer reads back as a number: " + Near(xs:Get(1), 2.0, 0)
+
+        IntegerBuffer ids
+        ids:Add(-1)
+        ids:Add(7)
+        output "integers read back exactly: " + (ids:Get(0) + ids:Get(1))
+    end
+
+    action GrowsPastFirstBlock
+        // growing keeps every item
+        NumberBuffer xs
+        IntegerBuffer ids
+        integer i = 0
+        repeat while i < 1000
+            xs:Add(i * 0.5)
+            ids:Add(i)
+            i = i + 1
+        end
+        output "1000 numbers: " + (xs:GetSize())
+        output "1000 integers: " + (ids:GetSize())
+        output "the first number survives growing: " + Near(xs:Get(0), 0.0, 0)
+        output "the last number of the first block survives: " + Near(xs:Get(15), 7.5, 0)
+        output "the last number: " + Near(xs:Get(999), 499.5, 0)
+        output "the first integer of the second block: " + (ids:Get(16))
+        output "the last integer: " + (ids:Get(999))
+        // full precision: a Number64BitArray holds doubles, not floats
+        xs:Add(0.1 + 0.2)
+        output "numbers keep full 64-bit precision: " + (xs:Get(1000) = 0.1 + 0.2)
+    end
+
+    action InsertAndRemove
+        // Add at a location and RemoveAt
+        NumberBuffer xs
+        xs:Add(1)
+        xs:Add(3)
+        xs:Add(1, 2)
+        xs:Add(0, 0)
+        xs:Add(xs:GetSize(), 4)
+        output "five numbers after inserting: " + (xs:GetSize())
+        integer i = 0
+        boolean ordered = true
+        repeat while i < 5
+            if xs:Get(i) not= i
+                ordered = false
+            end
+            i = i + 1
+        end
+        output "inserts land in order: 0, 1, 2, 3, 4: " + (ordered)
+        output "RemoveAt returns the last number: " + Near(xs:RemoveAt(xs:GetSize() - 1), 4, 0)
+        output "RemoveAt returns the first number: " + Near(xs:RemoveAt(0), 0, 0)
+        output "three numbers left: " + (xs:GetSize())
+        output "the rest moved down: " + Near(xs:Get(0), 1, 0)
+        output "the rest kept their order: " + Near(xs:Get(2), 3, 0)
+    end
+
+    action EmptyReusesMemory
+        // Empty
+        IntegerBuffer ids
+        integer i = 0
+        repeat while i < 40
+            ids:Add(i)
+            i = i + 1
+        end
+        ids:Empty()
+        output "Empty leaves no items: " + (ids:GetSize())
+        ids:Add(5)
+        output "adding after Empty starts from the front: " + (ids:GetSize())
+        output "the new item is at 0: " + (ids:Get(0))
+    end
+
+    action SetSizeZeroFills
+        // SetSize
+        NumberBuffer xs
+        xs:Add(9)
+        xs:Add(9)
+        xs:Empty()
+        xs:SetSize(3)
+        output "SetSize sets the count: " + (xs:GetSize())
+        output "slots reused after Empty are cleared to 0: " + Near(xs:Get(1), 0, 0)
+        xs:SetSize(100)
+        output "slots past the old capacity are 0: " + Near(xs:Get(99), 0, 0)
+        xs:SetSize(1)
+        output "SetSize can shrink: " + (xs:GetSize())
+    end
+
+    action BoundsAreChecked
+        // reading past the end stops with InvalidLocationError
+        NumberBuffer xs
+        xs:Add(1)
+        xs:Add(2)
+        xs:Empty()
+        xs:Add(1)
+        boolean stopped = false
+        check
+            number stale = xs:Get(1)
+        detect e is InvalidLocationError
+            stopped = true
+        end
+        output "Get past the count fails even where old values are still in memory: " + (stopped)
+
+        IntegerBuffer ids
+        boolean setStopped = false
+        check
+            ids:Set(0, 1)
+        detect setError is InvalidLocationError
+            setStopped = true
+        end
+        output "Set on an empty buffer fails: " + (setStopped)
+
+        boolean removeStopped = false
+        check
+            integer gone = ids:RemoveAt(0)
+        detect removeError is InvalidLocationError
+            removeStopped = true
+        end
+        output "RemoveAt on an empty buffer fails: " + (removeStopped)
+    end
+
+    /* "true" if actual is within tolerance of expected, otherwise the actual value. */
+    action Near(number actual, number expected, number tolerance) returns text
+        number difference = actual - expected
+        if difference < 0
+            difference = -difference
+        end
+        if difference <= tolerance
+            return "true"
+        end
+        return "" + actual
+    end
+end

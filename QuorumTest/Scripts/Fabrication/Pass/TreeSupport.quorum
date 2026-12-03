@@ -13,10 +13,12 @@ space under it is open down to the bed.
 */
 class Main
     TestModels models
-    TestSlices slices
 
+    TestSlices slices
     action Main
         SupportsTheLedge()
+        TrunkCapacity()
+        ThicknessFollowsLoad()
         NothingUnderACube()
         RejectsBadSettings()
     end
@@ -33,7 +35,7 @@ class Main
         // supports under the ledge
         Array<Contour> outlines = slices:Outlines(models:Ledge(), 0.2)
         integer planes = slices:GetLastPlaneCount()
-        output "10 mm at 0.2 mm layers: " + planes
+        output "10 mm at 0.2 mm layers: " + (planes)
         TreeSupport trees = Grown(outlines, planes)
         output "tines are seeded under the ledge: " + (trees:GetTipCount() > 0)
         output "trunks reach the bed (nothing is in the way): " + (trees:GetReachedBed() > 0)
@@ -65,18 +67,82 @@ class Main
             end
             i = i + 1
         end
-        output "every support path is below the ledge (layer 20): " + belowLedge
-        output "no support path cuts into the block: " + clearOfBlock
-        output "supports stay near the ledge (within a branch radius and the base flare): " + underLedge
+        output "every support path is below the ledge (layer 20): " + (belowLedge)
+        output "no support path cuts into the block: " + (clearOfBlock)
+        output "supports stay near the ledge (within a branch radius and the base flare): " + (underLedge)
     end
 
     action NothingUnderACube
         // a cube needs no support
         Array<Contour> outlines = slices:Outlines(models:Cube(), 0.2)
         TreeSupport trees = Grown(outlines, slices:GetLastPlaneCount())
-        output "no tines: " + trees:GetTipCount()
+        output "no tines: " + (trees:GetTipCount())
         Array<Contour> paths = trees:GetPaths()
-        output "no support paths: " + paths:GetSize()
+        output "no support paths: " + (paths:GetSize())
+    end
+
+    /*
+    Branches merge pairwise into trunks, but no trunk carries more tines
+    than SetBranching allows: a wide overhang gets several separate trees
+    instead of one fused clump.
+    */
+    action TrunkCapacity
+        // trunks carry a limited number of tines
+        Array<Contour> outlines = slices:Outlines(models:Ledge(), 0.2)
+        integer planes = slices:GetLastPlaneCount()
+        TreeSupport merged = Grown(outlines, planes)
+        output "branches under the ledge merge into trunks: " + AtLeast(merged:GetMaxTrunkLoad(), 2)
+        output "no trunk carries more than the default 8 tines: " + AtMost(merged:GetMaxTrunkLoad(), 8)
+
+        TreeSupport capped
+        capped:SetLayerHeight(0.2)
+        capped:SetLineWidth(0.4)
+        capped:SetBranching(2, 1.0)
+        capped:Generate(outlines, planes)
+        output "with a limit of 2, no trunk carries more: " + AtMost(capped:GetMaxTrunkLoad(), 2)
+        output "the lighter trunks still reach the bed: " + (capped:GetReachedBed() > 0)
+    end
+
+    /*
+    Branches thicken with height, but only a full trunk may reach the
+    maximum radius: tall supports carrying a few tines stay thin. With one
+    tine per trunk every trunk counts as full, so the branches thicken with
+    height alone.
+    */
+    action ThicknessFollowsLoad
+        // trunks are only as thick as their load
+        Array<Contour> outlines = slices:Outlines(models:HighLedge(), 0.2)
+        integer planes = slices:GetLastPlaneCount()
+        TreeSupport sharedt = FastGrowing(outlines, planes, 8)
+        TreeSupport single = FastGrowing(outlines, planes, 1)
+        number sharedArea = AreaOnPlane(sharedt:GetAreas(), 20)
+        number singleArea = AreaOnPlane(single:GetAreas(), 20)
+        output "the high ledge is supported down to layer 20: " + (sharedArea > 0)
+        output "trunks sharing their tines take less than half the room of one thick trunk per tine: " + (sharedArea < 0.5 * singleArea)
+    end
+
+    action FastGrowing(Array<Contour> outlines, integer planes, integer maxTines) returns TreeSupport
+        TreeSupport trees
+        trees:SetLayerHeight(0.2)
+        trees:SetLineWidth(0.4)
+        trees:SetBranchGrowth(20, 4.0)      // fast: height alone reaches 4 mm within 10 mm
+        trees:SetBranching(maxTines, 1.0)
+        trees:Generate(outlines, planes)
+        return trees
+    end
+
+    /* The support's area on one plane (holes subtract). */
+    action AreaOnPlane(Array<Contour> loops, integer plane) returns number
+        number total = 0.0
+        integer i = 0
+        repeat while i < loops:GetSize()
+            Contour loop = loops:Get(i)
+            if loop:planeIndex = plane
+                total = total + loop:SignedArea2() / 2.0
+            end
+            i = i + 1
+        end
+        return total
     end
 
     action RejectsBadSettings
@@ -88,7 +154,7 @@ class Main
         detect e1 is InvalidArgumentError
             zeroHeight = true
         end
-        output "a layer height of 0: " + zeroHeight
+        output "a layer height of 0: " + (zeroHeight)
         boolean steep = false
         check
             TreeSupport trees2
@@ -96,6 +162,30 @@ class Main
         detect e2 is InvalidArgumentError
             steep = true
         end
-        output "a branch angle of 90 degrees (horizontal): " + steep
+        output "a branch angle of 90 degrees (horizontal): " + (steep)
+        boolean negativeGap = false
+        check
+            TreeSupport trees3
+            trees3:SetBranching(8, -1)
+        detect e3 is InvalidArgumentError
+            negativeGap = true
+        end
+        output "a negative gap between trunks: " + (negativeGap)
+    end
+
+    /* "true" if actual is at least minimum, otherwise the actual value. */
+    action AtLeast(number actual, number minimum) returns text
+        if actual >= minimum
+            return "true"
+        end
+        return "" + actual
+    end
+
+    /* "true" if actual is at most maximum, otherwise the actual value. */
+    action AtMost(number actual, number maximum) returns text
+        if actual <= maximum
+            return "true"
+        end
+        return "" + actual
     end
 end

@@ -1,5 +1,7 @@
 use Libraries.Containers.Array
+use Libraries.Data.Compression.ZipReader
 use Libraries.Data.Formats.JavaScriptObjectNotationTemplate
+use Libraries.Data.Formats.NumberFormatter
 use Libraries.Fabrication.Geometry.Contour
 use Libraries.Fabrication.Slicing.PathGenerator
 use Libraries.Fabrication.Slicing.PathOrderer
@@ -16,8 +18,14 @@ use Tests.Fabrication.TestFiles
 /*
 Tests the Bambu Lab printing classes (BambuPackager, BambuProjectSettings,
 BambuSettingsMap) with the P2S settings template in Templates/bambu-p2s.
+
+Nothing here expects a value that profiles.json happens to hold, so tuning a
+profile doesn't break these tests: a case either sets the settings it checks
+itself, or takes the expected value from the profile it loaded. Only what the
+printer itself fixes (the A1 firmware's travel speed cap) is written here.
 */
 class Main
+    text failedChecks = ""
     TestModels models
     TestSlices slices
     TestFiles files
@@ -46,10 +54,42 @@ class Main
         gcode:Write(ordered, gcodePath)
 
         PackagesACube()
+        output "PackagesACube checks that failed:" + TakeFailures()
+        ScanReadsIrregularLines()
         PackagingProblems()
         ProjectSettings()
         SettingsFromAProfile()
         A1Settings()
+        output "A1Settings checks that failed:" + TakeFailures()
+    end
+
+    /*
+    Scan reads moves in place rather than splitting lines into words; the
+    results must be what splitting gave: runs of spaces and tabs count as
+    one, a later X replaces an earlier one, a lone "X" is ignored, and
+    numbers like 1e-1, .25 and +0.75 are read. G01, g1 and G1X5 aren't moves.
+    */
+    action ScanReadsIrregularLines
+        // Scan reads moves however they are spaced
+        text tab = ""
+        tab = tab:GetTab()
+        text g = "; total layer number: 3" + lf + ";========== END OF START G-CODE" + lf + ";LAYER:0" + lf
+        g = g + "G1 X10 Y0 E1 F600" + lf
+        g = g + "G1  X20" + tab + "Y0 E0.5 ;comment" + lf
+        g = g + "G1 X20 Y10 E1e-1" + lf
+        g = g + "G1 X-0.000 Y10" + lf
+        g = g + "G01 X99 E5" + lf
+        g = g + "g1 X99 E5" + lf
+        g = g + "G1X5 E5" + lf
+        g = g + "G1 X E5" + lf
+        g = g + "G1 X30 X40 Y10 E.25" + lf
+        g = g + "G1 X40 Y20 E+0.75 F1200" + lf
+        g = g + "G1 X40 Y20 E2 ;no move" + lf
+        g = g + "G0 X0 Y0 E-1" + lf
+        BambuPackager packer
+        packer:Scan(g)
+        output "layers from the header: " + (packer:GetLayerCount())
+        output "filament from every E value a move gives: " + Near(packer:GetFilamentLength(), 9.6, 0.000001)
     end
 
     action PackagesACube
@@ -58,37 +98,35 @@ class Main
         packer:SetSettingsTemplate(settingsTemplate)
         packer:SetFilamentColor("#ff0000")
         text archive = packer:Pack(gcodePath)
-        output "the archive goes next to the G-code: " + (archive = files:Path("bambu/cube.gcode.3mf"))
+        output "the archive goes next to the G-code: " + ((archive) = (files:Path("bambu/cube.gcode.3mf")))
         Array<text> warnings = packer:GetWarnings()
-        output "no warnings: " + warnings:GetSize()
-        output "layers read from the header: " + packer:GetLayerCount()
-        output "a plausible weight for a 20 mm cube: " + (packer:GetFilamentGrams() > 1 and packer:GetFilamentGrams() < 15)
-        output "the template's Bambu Studio version: " + packer:GetSettingsVersion()
+        output "no warnings: " + (warnings:GetSize())
+        output "layers read from the header: " + (packer:GetLayerCount())
+        CheckTrue(packer:GetFilamentGrams() > 1 and packer:GetFilamentGrams() < 15, "a plausible weight for a 20 mm cube (" + packer:GetFilamentGrams() + " g)")
+        output "the template's Bambu Studio version: " + (packer:GetSettingsVersion())
+
+        ZipReader zip
         text entries = "[Content_Types].xml Metadata/plate_1.png Metadata/plate_1_small.png Metadata/plate_no_light_1.png Metadata/top_1.png Metadata/pick_1.png Metadata/plate_1.json 3D/3dmodel.model Metadata/project_settings.config Metadata/plate_1.gcode.md5 Metadata/plate_1.gcode Metadata/_rels/model_settings.config.rels Metadata/model_settings.config Metadata/cut_information.xml Metadata/slice_info.config Metadata/filament_sequence.json _rels/.rels"
         Array<text> names = entries:Split(" ")
-        text missing = ""
         integer i = 0
         repeat while i < names:GetSize()
-            if not files:HasZipEntry(archive, names:Get(i))
-                missing = missing + " " + names:Get(i)
-            end
+            CheckTrue(zip:HasEntry(archive, names:Get(i)), "the archive has " + names:Get(i))
             i = i + 1
         end
-        output "entries missing from the archive:" + missing
 
-        text plateGcode = files:ReadZipEntry(archive, "Metadata/plate_1.gcode")
-        output "the MD5 matches the G-code inside: " + (files:ReadZipEntry(archive, "Metadata/plate_1.gcode.md5") = files:Md5(plateGcode))
-        output "the header block is rewritten with the filament use: " + plateGcode:Contains("; total filament weight [g] :")
+        text plateGcode = zip:ReadText(archive, "Metadata/plate_1.gcode")
+        output "the MD5 matches the G-code inside: " + ((zip:ReadText(archive, "Metadata/plate_1.gcode.md5")) = (files:Md5(plateGcode)))
+        output "the header block is rewritten with the filament use: " + ContainsText(plateGcode, "; total filament weight [g] :")
 
         JavaScriptObjectNotationTemplate settings
-        settings:Load(files:ReadZipEntry(archive, "Metadata/project_settings.config"))
-        output "the colour, upper case: " + settings:GetText("filament_colour", "?")
-        output "the nozzle temperature read from the G-code: " + settings:GetText("nozzle_temperature", "?")
-        output "the bed temperature read from the G-code: " + settings:GetText("textured_plate_temp", "?")
-        output "the plate: " + settings:GetText("curr_bed_type", "?")
-        text sliceInfo = files:ReadZipEntry(archive, "Metadata/slice_info.config")
-        output "slice_info names the printer: " + sliceInfo:Contains("printer_model_id")
-        output "the P2S model id: " + sliceInfo:Contains("N7")
+        settings:Load(zip:ReadText(archive, "Metadata/project_settings.config"))
+        output "the colour, upper case: " + (settings:GetText("filament_colour", "?"))
+        output "the nozzle temperature read from the G-code: " + (settings:GetText("nozzle_temperature", "?"))
+        output "the bed temperature read from the G-code: " + (settings:GetText("textured_plate_temp", "?"))
+        output "the plate: " + (settings:GetText("curr_bed_type", "?"))
+        text sliceInfo = zip:ReadText(archive, "Metadata/slice_info.config")
+        output "slice_info names the printer: " + ContainsText(sliceInfo, "printer_model_id")
+        output "the P2S model id: " + ContainsText(sliceInfo, "N7")
     end
 
     action PackagingProblems
@@ -98,11 +136,11 @@ class Main
         text plain = files:Write("bambu/no-t0.gcode", "; HEADER_BLOCK_START" + lf + "; HEADER_BLOCK_END" + lf + "G1 X1 Y1 E1")
         text archive = noT0:Pack(plain)
         Array<text> warnings = noT0:GetWarnings()
-        output "G-code that never selects T0 is warned about: " + warnings:GetSize()
+        output "G-code that never selects T0 is warned about: " + (warnings:GetSize())
 
         output "G-code without Bambu's header block: " + (PackFails("#FFFFFF", "textured_plate", files:Write("bambu/no-header.gcode", "G1 X1 Y1 E1")))
-        output "a colour that isn't #RRGGBB: " + PackFails("red", "textured_plate", gcodePath)
-        output "an unknown bed type: " + PackFails("#FFFFFF", "glass_plate", gcodePath)
+        output "a colour that isn't #RRGGBB: " + (PackFails("red", "textured_plate", gcodePath))
+        output "an unknown bed type: " + (PackFails("#FFFFFF", "glass_plate", gcodePath))
         output "a missing G-code file: " + (PackFails("#FFFFFF", "textured_plate", files:Path("bambu/missing.gcode")))
     end
 
@@ -124,14 +162,14 @@ class Main
         // BambuProjectSettings
         BambuProjectSettings settings
         settings:LoadFile(settingsTemplate)
-        output "the template loads: " + settings:GetText("name", "?")
+        output "the template loads: " + (settings:GetText("name", "?"))
         boolean fine = true
         check
             settings:Check()
         detect e1
             fine = false
         end
-        output "the shipped template passes Bambu Studio's checks: " + fine
+        output "the shipped template passes Bambu Studio's checks: " + (fine)
 
         BambuProjectSettings wrong
         wrong:Load("{ " + Quoted("name") + ": " + Quoted("something_else") + " }")
@@ -141,7 +179,7 @@ class Main
         detect e2
             refused = true
         end
-        output "a file that isn't project_settings fails Check: " + refused
+        output "a file that isn't project_settings fails Check: " + (refused)
 
         boolean missing = false
         check
@@ -150,7 +188,7 @@ class Main
         detect e3
             missing = true
         end
-        output "a missing template file: " + missing
+        output "a missing template file: " + (missing)
     end
 
     action SettingsFromAProfile
@@ -158,16 +196,25 @@ class Main
         ProfileManager profiles
         profiles:Load("../../Scripts/Fabrication/Resources/Profiles/profiles.json")
         Profile profile = profiles:Require("bambu-p2s")
+        // known inputs (in memory only), so the expected text below checks
+        // how settings are mapped and written, not what the shipped profile holds
+        profile:SetNumber("layerHeight", 0.2)
+        profile:SetInteger("wallCount", 3)
+        profile:SetNumber("infillDensity", 0.15)
+        profile:Set("bedType", "textured_plate")
+        profile:SetInteger("bedTemperature", 60)
+        profile:Set("filamentType", "PLA")
+        profile:Set("adhesionType", "none")
         BambuSettingsMap map
         JavaScriptObjectNotationTemplate filled
         filled:Load(map:FilledTemplate(profile, settingsTemplate))
-        output "layer_height: " + filled:GetText("layer_height", "?")
-        output "wall_loops from wallCount: " + filled:GetText("wall_loops", "?")
-        output "the infill density as a percentage: " + filled:GetText("sparse_infill_density", "?")
-        output "the bed temperature: " + filled:GetText("textured_plate_temp", "?")
-        output "the filament: " + filled:GetText("filament_type", "?")
-        output "no brim: " + filled:GetText("brim_type", "?")
-        output "the bed corners: " + filled:Count("printable_area")
+        output "layer_height: " + (filled:GetText("layer_height", "?"))
+        output "wall_loops from wallCount: " + (filled:GetText("wall_loops", "?"))
+        output "the infill density as a percentage: " + (filled:GetText("sparse_infill_density", "?"))
+        output "the bed temperature: " + (filled:GetText("textured_plate_temp", "?"))
+        output "the filament: " + (filled:GetText("filament_type", "?"))
+        output "no brim: " + (filled:GetText("brim_type", "?"))
+        output "the bed corners: " + (filled:Count("printable_area"))
         output "most of the mapped settings were found in the template: " + (map:GetFilledCount() > 40)
 
         profile:SetNumber("nozzleDiameter", 0.6)
@@ -183,7 +230,7 @@ class Main
             end
             i = i + 1
         end
-        output "a template for another nozzle is warned about: " + nozzleWarned
+        output "a template for another nozzle is warned about: " + (nozzleWarned)
     end
 
     action A1Settings
@@ -197,28 +244,86 @@ class Main
         detect e1
             fine = false
         end
-        output "the A1 template passes Bambu Studio's checks: " + fine
-        output "it is for the A1: " + settings:GetText("printer_model", "?")
-        output "with a 0.4 mm nozzle: " + settings:GetText("printer_settings_id", "?")
-        output "a bed slinger: " + settings:GetText("printer_structure", "?")
-        output "the A1's stock nozzle: " + settings:GetText("nozzle_type", "?")
+        output "the A1 template passes Bambu Studio's checks: " + (fine)
+        output "it is for the A1: " + (settings:GetText("printer_model", "?"))
+        output "with a 0.4 mm nozzle: " + (settings:GetText("printer_settings_id", "?"))
+        output "a bed slinger: " + (settings:GetText("printer_structure", "?"))
+        output "the A1's stock nozzle: " + (settings:GetText("nozzle_type", "?"))
 
         ProfileManager profiles
         profiles:Load("../../Scripts/Fabrication/Resources/Profiles/profiles.json")
+        Profile a1 = profiles:Require("bambu-a1")
         BambuSettingsMap map
         JavaScriptObjectNotationTemplate filled
-        filled:Load(map:FilledTemplate(profiles:Require("bambu-a1"), a1Template))
+        filled:Load(map:FilledTemplate(a1, a1Template))
         Array<text> warnings = map:GetWarnings()
-        output "the bambu-a1 profile matches its template (nozzle, filament, keys): " + warnings:GetSize()
-        output "wall_loops from the A1 profile: " + filled:GetText("wall_loops", "?")
-        output "the A1's PLA bed temperature: " + filled:GetText("textured_plate_temp", "?")
-        output "the A1's PLA nozzle temperature: " + filled:GetText("nozzle_temperature", "?")
-        output "travel at the A1 firmware's cap: " + filled:GetText("travel_speed", "?")
+        output "the bambu-a1 profile matches its template (nozzle, filament, keys): " + (warnings:GetSize())
+
+        // whatever the profile is tuned to, each setting must reach the right
+        // key of the A1's template, written the way Bambu Studio writes it
+        NumberFormatter format
+        output "wall_loops from the A1 profile's wallCount: " + ((filled:GetText("wall_loops", "?")) = ("" + a1:GetInteger("wallCount")))
+        text bedKey = a1:GetText("bedType") + "_temp"
+        CheckText(filled:GetText(bedKey, "?"), "" + a1:GetInteger("bedTemperature"), "the A1's bed temperature, under " + bedKey)
+        output "the A1's nozzle temperature: " + ((filled:GetText("nozzle_temperature", "?")) = ("" + a1:GetInteger("nozzleTemperature")))
+        output "the A1's travel speed: " + ((filled:GetText("travel_speed", "?")) = (format:Short(a1:GetNumber("travelSpeed"))))
+
+        // tuning can't go past what the printer allows
+        output "travel within the A1 firmware's 500 mm/s cap: " + AtMost(a1:GetNumber("travelSpeed"), 500)
     end
 
     action Quoted(text value) returns text
         text dq = ""
         dq = dq:GetDoubleQuote()
         return dq + value + dq
+    end
+
+    /* "true" if actual is within tolerance of expected, otherwise the actual value. */
+    action Near(number actual, number expected, number tolerance) returns text
+        number difference = actual - expected
+        if difference < 0
+            difference = -difference
+        end
+        if difference <= tolerance
+            return "true"
+        end
+        return "" + actual
+    end
+
+    /* "true" if actual is at most maximum, otherwise the actual value. */
+    action AtMost(number actual, number maximum) returns text
+        if actual <= maximum
+            return "true"
+        end
+        return "" + actual
+    end
+
+    action ContainsText(text haystack, text needle) returns boolean
+        return haystack:Contains(needle)
+    end
+
+    /*
+    Checks inside loops, ifs and helper actions don't print a line each:
+    their failures are kept here, and Main prints them after the case that
+    ran them ("... checks that failed:" ends at the colon when all passed).
+    */
+    action Record(boolean passed, text what)
+        if not passed
+            failedChecks = failedChecks + " [" + what + "]"
+        end
+    end
+
+    action TakeFailures returns text
+        text result = failedChecks
+        failedChecks = ""
+        return result
+    end
+
+    action CheckTrue(boolean condition, text what)
+        Record(condition, what)
+    end
+
+    action CheckText(text actual, text expected, text what)
+        Record(actual = expected, what + ": expected '" + expected + "', got '" + actual + "'")
     end
 end

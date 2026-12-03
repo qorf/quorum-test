@@ -2,12 +2,14 @@ use Libraries.Containers.Array
 use Libraries.Fabrication.Geometry.Contour
 use Libraries.Fabrication.Geometry.PolygonOperations
 use Tests.Fabrication.TestModels
+use Libraries.Data.Containers.IntegerBuffer
 
 /*
 Tests Libraries.Fabrication.Geometry.PolygonOperations with shapes whose
 answers are known exactly: two 10 mm squares overlapping by 5 x 5 mm.
 */
 class Main
+    text failedChecks = ""
     PolygonOperations ops
     TestModels models
 
@@ -15,7 +17,131 @@ class Main
         Overlapping()
         Disjoint()
         Holes()
+        output "Holes checks that failed:" + TakeFailures()
         Contained()
+        Crossings()
+        output "Crossings checks that failed:" + TakeFailures()
+        FaceWindings()
+        output "FaceWindings checks that failed:" + TakeFailures()
+        ClipToBox()
+    end
+
+    /*
+    ClipToBox keeps what lies inside the box, the right way round, and
+    subtracting the clipped loops from a shape inside the box gives what
+    subtracting all of them does (how TreeSupport cuts branches out of the
+    model's clearance).
+    */
+    action ClipToBox
+        // clipping loops to a box
+        Array<Contour> square = models:ListOf(models:Square(0, 0, 20, 0))
+        Array<Contour> corner = ops:ClipToBox(square, 15, 15, 30, 30)
+        output "a corner of the square: " + (corner:GetSize())
+        output "its 5 x 5 corner: " + Near(models:NetArea(corner), 25, 0.000001)
+        output "a box inside the square comes back whole: " + Near(models:NetArea(ops:ClipToBox(square, 5, 5, 8, 9)), 12, 0.000001)
+        output "a box beside the square: nothing: " + (ops:ClipToBox(square, 25, 25, 30, 30):GetSize())
+
+        Array<Contour> ring
+        ring:Add(models:Square(0, 0, 30, 0))
+        ring:Add(models:HoleSquare(10, 10, 10, 0))
+        Array<Contour> clipped = ops:ClipToBox(ring, 5, 5, 15, 15)
+        output "the ring's outline and its hole: " + (clipped:GetSize())
+        output "the hole stays a hole: 100 - 25: " + Near(models:NetArea(clipped), 75, 0.000001)
+
+        // a square over the hole's corner, minus the ring: the part over the hole
+        Array<Contour> patch = models:ListOf(models:Square(8, 8, 4, 0))
+        Array<Contour> byAll = ops:Difference(patch, ring, 0)
+        Array<Contour> byClipped = ops:Difference(patch, ops:ClipToBox(ring, 7.99, 7.99, 12.01, 12.01), 0)
+        output "subtracting the whole ring: " + Near(models:NetArea(byAll), 4, 0.000001)
+        output "subtracting the ring clipped to the square's box: " + Near(models:NetArea(byClipped), 4, 0.000001)
+    end
+
+    /*
+    Windings come from the faces the pieces cut the plane into, started once
+    per connected group of pieces. These shapes check the cases that needs
+    to get right: overlaps, a shared edge, a hole, an island inside a hole
+    (a separate group, with its own starting winding), a square across a
+    hole's edge, and a loop that crosses itself.
+    */
+    action FaceWindings
+        // face windings give the exact shapes
+        Array<Contour> square = models:ListOf(models:Square(0, 0, 10, 0))
+        Array<Contour> moved = models:ListOf(models:Square(5, 5, 10, 0))
+        Array<Contour> beside = models:ListOf(models:Square(10, 0, 10, 0))
+        Expect("overlapping union", ops:Union(square, moved, 0), 1, 175)
+        Expect("overlapping intersection", ops:Intersect(square, moved, 0), 1, 25)
+        Expect("overlapping difference", ops:Difference(square, moved, 0), 1, 75)
+        Expect("union along a shared edge", ops:Union(square, beside, 0), 1, 200)
+
+        Array<Contour> ring
+        ring:Add(models:Square(0, 0, 30, 0))
+        ring:Add(models:HoleSquare(10, 10, 10, 0))
+        Array<Contour> island = models:ListOf(models:Square(13, 13, 4, 0))
+        Expect("an island inside a hole", ops:Union(ring, island, 0), 3, 900 - 100 + 16)
+        Expect("a square across the hole's edge", ops:Union(ring, models:ListOf(models:Square(15, 15, 10, 0)), 0), 2, 825)
+
+        // (0,0) (10,10) (10,0) (0,10): a left lobe wound +1 and a right lobe wound -1
+        Contour bowtie
+        bowtie:AddPoint(0, 0)
+        bowtie:AddPoint(10, 10)
+        bowtie:AddPoint(10, 0)
+        bowtie:AddPoint(0, 10)
+        bowtie:closed = true
+        Array<Contour> nothing
+        Expect("a loop that crosses itself keeps its positive lobe", ops:Union(models:ListOf(bowtie), nothing, 0), 1, 25)
+    end
+
+    action Expect(text what, Array<Contour> loops, integer count, number area)
+        CheckInteger(loops:GetSize(), count, what + ": " + count + " loops")
+        CheckNumber(models:NetArea(loops), area, 0.000001, what + ": " + area + " mm2")
+    end
+
+    action Crossings
+        // finding loops that cross
+        IntegerBuffer first
+        IntegerBuffer second
+        Array<Contour> overlapping
+        overlapping:Add(models:Square(0, 0, 10, 0))
+        overlapping:Add(models:Square(5, 5, 10, 0))
+        ops:FindCrossings(overlapping, first, second)
+        output "overlapping squares' outlines cross twice: " + (first:GetSize())
+        if first:GetSize() > 0
+            CheckTrue(first:Get(0) not= second:Get(0), "the crossing is between the two squares")
+        end
+
+        Array<Contour> sharingEdge
+        sharingEdge:Add(models:Square(0, 0, 10, 0))
+        sharingEdge:Add(models:Square(10, 0, 10, 0))
+        ops:FindCrossings(sharingEdge, first, second)
+        output "squares that share an edge only touch: " + (first:GetSize())
+
+        Array<Contour> sharingCorner
+        sharingCorner:Add(models:Square(0, 0, 10, 0))
+        sharingCorner:Add(models:Square(10, 10, 10, 0))
+        ops:FindCrossings(sharingCorner, first, second)
+        output "squares that share a corner only touch: " + (first:GetSize())
+
+        Array<Contour> ring
+        ring:Add(models:Square(0, 0, 20, 0))
+        ring:Add(models:HoleSquare(5, 5, 5, 0))
+        ops:FindCrossings(ring, first, second)
+        output "a hole inside an outline doesn't cross it: " + (first:GetSize())
+
+        Contour bowTie
+        bowTie:AddPoint(0, 0)
+        bowTie:AddPoint(10, 10)
+        bowTie:AddPoint(10, 0)
+        bowTie:AddPoint(0, 10)
+        bowTie:closed = true
+        ops:FindCrossings(models:ListOf(bowTie), first, second)
+        output "a bow tie crosses itself once: " + (first:GetSize())
+        if first:GetSize() > 0
+            CheckTrue(first:Get(0) = 0 and second:Get(0) = 0, "the crossing is reported as loop 0 with itself")
+        end
+
+        // FindCrossings leaves nothing behind for the next operation
+        Array<Contour> union = ops:Union(models:ListOf(models:Square(0, 0, 10, 0)), models:ListOf(models:Square(5, 5, 10, 0)), 0)
+        output "a union afterwards is unaffected: " + Near(models:NetArea(union), 175, 0.0001)
     end
 
     action Overlapping
@@ -23,17 +149,17 @@ class Main
         Array<Contour> a = models:ListOf(models:Square(0, 0, 10, 2))
         Array<Contour> b = models:ListOf(models:Square(5, 5, 10, 2))
         Array<Contour> union = ops:Union(a, b, 2)
-        output "the union is one loop: " + union:GetSize()
+        output "the union is one loop: " + (union:GetSize())
         output "union area 100 + 100 - 25: " + Near(models:NetArea(union), 175, 0.0001)
         Array<Contour> both = ops:Intersect(a, b, 2)
         output "intersection area: " + Near(models:NetArea(both), 25, 0.0001)
         Array<Contour> onlyA = ops:Difference(a, b, 2)
         output "difference area: " + Near(models:NetArea(onlyA), 75, 0.0001)
         Contour loop = union:Get(0)
-        output "results are on the requested plane: " + loop:planeIndex
+        output "results are on the requested plane: " + (loop:planeIndex)
         output "an outer loop: " + (loop:closed and not loop:isHole)
         output "outer loops run counter-clockwise: " + (loop:SignedArea2() > 0)
-        output "no broken chains: " + ops:GetBrokenChains()
+        output "no broken chains: " + (ops:GetBrokenChains())
     end
 
     action Disjoint
@@ -41,10 +167,10 @@ class Main
         Array<Contour> a = models:ListOf(models:Square(0, 0, 10, 0))
         Array<Contour> b = models:ListOf(models:Square(20, 0, 10, 0))
         Array<Contour> union = ops:Union(a, b, 0)
-        output "two loops: " + union:GetSize()
+        output "two loops: " + (union:GetSize())
         output "both areas: " + Near(models:NetArea(union), 200, 0.0001)
         Array<Contour> both = ops:Intersect(a, b, 0)
-        output "nothing in common: " + both:GetSize()
+        output "nothing in common: " + (both:GetSize())
         Array<Contour> onlyA = ops:Difference(a, b, 0)
         output "subtracting something far away changes nothing: " + Near(models:NetArea(onlyA), 100, 0.0001)
     end
@@ -54,7 +180,7 @@ class Main
         Array<Contour> outer = models:ListOf(models:Square(0, 0, 20, 0))
         Array<Contour> inner = models:ListOf(models:Square(5, 5, 10, 0))
         Array<Contour> ring = ops:Difference(outer, inner, 0)
-        output "an outline and a hole: " + ring:GetSize()
+        output "an outline and a hole: " + (ring:GetSize())
         output "400 - 100: " + Near(models:NetArea(ring), 300, 0.0001)
         integer holes = 0
         integer i = 0
@@ -62,11 +188,11 @@ class Main
             Contour loop = ring:Get(i)
             if loop:isHole
                 holes = holes + 1
-                output "holes run clockwise: " + (loop:SignedArea2() < 0)
+                CheckTrue(loop:SignedArea2() < 0, "holes run clockwise")
             end
             i = i + 1
         end
-        output "one loop is marked as a hole: " + holes
+        output "one loop is marked as a hole: " + (holes)
 
         // filling the hole back in gives the whole square
         Array<Contour> whole = ops:Union(ring, inner, 0)
@@ -80,10 +206,10 @@ class Main
         output "the union is the big square: " + Near(models:NetArea(ops:Union(outer, inner, 0)), 400, 0.0001)
         output "the intersection is the small one: " + Near(models:NetArea(ops:Intersect(outer, inner, 0)), 100, 0.0001)
         Array<Contour> smallMinusBig = ops:Difference(inner, outer, 0)
-        output "small minus big is empty: " + smallMinusBig:GetSize()
+        output "small minus big is empty: " + (smallMinusBig:GetSize())
         Array<Contour> nothing
         Array<Contour> unionOfNothing = ops:Union(nothing, nothing, 0)
-        output "the union of nothing: " + unionOfNothing:GetSize()
+        output "the union of nothing: " + (unionOfNothing:GetSize())
     end
 
     /* "true" if actual is within tolerance of expected, otherwise the actual value. */
@@ -98,4 +224,36 @@ class Main
         return "" + actual
     end
 
+    /*
+    Checks inside loops, ifs and helper actions don't print a line each:
+    their failures are kept here, and Main prints them after the case that
+    ran them ("... checks that failed:" ends at the colon when all passed).
+    */
+    action Record(boolean passed, text what)
+        if not passed
+            failedChecks = failedChecks + " [" + what + "]"
+        end
+    end
+
+    action TakeFailures returns text
+        text result = failedChecks
+        failedChecks = ""
+        return result
+    end
+
+    action CheckTrue(boolean condition, text what)
+        Record(condition, what)
+    end
+
+    action CheckInteger(integer actual, integer expected, text what)
+        Record(actual = expected, what + ": expected " + expected + ", got " + actual)
+    end
+
+    action CheckNumber(number actual, number expected, number tolerance, text what)
+        number difference = actual - expected
+        if difference < 0
+            difference = -difference
+        end
+        Record(difference <= tolerance, what + ": expected " + expected + " (+/- " + tolerance + "), got " + actual)
+    end
 end

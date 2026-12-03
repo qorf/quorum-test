@@ -4,6 +4,9 @@ use Libraries.Fabrication.SliceJob
 use Libraries.Fabrication.Profiles.Profile
 use Libraries.Fabrication.Profiles.ProfileManager
 use Libraries.System.File
+use Libraries.System.FileWriter
+use Libraries.Data.Containers.NumberBuffer
+use Libraries.Game.Graphics.Models.Data.ModelLoader
 use Tests.Fabrication.TestModels
 use Tests.Fabrication.TestFiles
 use Tests.Fabrication.GcodeReader
@@ -22,8 +25,10 @@ class Main
         profiles:Load("../../Scripts/Fabrication/Resources/Profiles/profiles.json")
         EveryProfileSlicesACube()
         SupportsAndAdhesion()
+        TopSurfaceAndIroning()
         BambuArchive()
         BambuA1Archive()
+        RunFileMatchesRun()
         UnusableInput()
         QuietRun()
     end
@@ -42,7 +47,7 @@ class Main
     action EveryProfileSlicesACube
         // every profile slices a cube
         output "profiles: " + profiles:GetSize()
-        text sliced = "bambu-p2s bambu-p2s-petg bambu-a1 ender3-v2 ender3-v2-fine"
+        text sliced = "bambu-p2s bambu-p2s-adaptive bambu-p2s-uniform-fair bambu-p2s-petg bambu-a1 ender3-v2 ender3-v2-fine"
         Array<text> names = sliced:Split(" ")
         integer i = 0
         repeat while i < names:GetSize()
@@ -93,6 +98,34 @@ class Main
         output "the brim's width: " + Near(withBrim:GetMaxX() - withBrim:GetMinX(), 20 + 2 * 3.0, 0.1)
     end
 
+    action TopSurfaceAndIroning
+        // top surfaces and ironing from a profile
+        Profile plain = profiles:Derive("ender3-v2", "test-top-plain")
+        plain:SetInteger("topSurfaceLayers", 0)
+        plain:SetNumber("topSurfaceSpeed", 31)
+        GcodeReader plainCube = Slice(models:Cube(), plain, "cube-top-plain")
+        text plainText = plainCube:GetText()
+        output "topSurfaceLayers 0: no top surface speed: " + (not plainText:Contains(" F1860"))
+
+        Profile top = profiles:Derive("ender3-v2", "test-top")
+        top:SetInteger("topSurfaceLayers", 1)
+        top:SetNumber("topSurfaceSpeed", 31)
+        GcodeReader topCube = Slice(models:Cube(), top, "cube-top")
+        text topText = topCube:GetText()
+        output "the top surface at its own speed: " + topText:Contains(" F1860")
+
+        Profile ironed = profiles:Derive("ender3-v2", "test-ironed")
+        ironed:SetInteger("topSurfaceLayers", 1)
+        ironed:SetBoolean("ironing", true)
+        ironed:SetNumber("ironingSpeed", 13)
+        GcodeReader ironedCube = Slice(models:Cube(), ironed, "cube-ironed")
+        text ironedText = ironedCube:GetText()
+        output "ironing at its own speed: " + ironedText:Contains(" F780")
+        output "ironing adds many moves: " + (ironedCube:GetPrintMoveCount() > topCube:GetPrintMoveCount() + 100)
+        output "and a little plastic: " + (ironedCube:GetExtruded() > topCube:GetExtruded())
+        output "only a little: " + (ironedCube:GetExtruded() < topCube:GetExtruded() * 1.05)
+    end
+
     action BambuArchive
         // the P2S profile makes a .gcode.3mf
         SliceJob job
@@ -112,7 +145,8 @@ class Main
         SliceJob job
         job:SetQuiet(true)
         text gcodePath = files:Path("slice/a1-archive.gcode")
-        text archive = job:Run(models:Cube(), profiles:Require("bambu-a1"), gcodePath)
+        Profile a1 = profiles:Require("bambu-a1")
+        text archive = job:Run(models:Cube(), a1, gcodePath)
         output "Run returns the archive: " + (archive = files:Path("slice/a1-archive.gcode.3mf"))
         output "the archive holds the G-code: " + (files:HasZipEntry(archive, "Metadata/plate_1.gcode"))
         text sliceInfo = files:ReadZipEntry(archive, "Metadata/slice_info.config")
@@ -124,7 +158,7 @@ class Main
         file:SetPath(gcodePath)
         text written = file:Read()
         output "the G-code has Bambu's header: " + written:StartsWith("; HEADER_BLOCK_START")
-        output "the start code names the filament: " + written:Contains("M1002 set_filament_type:PLA")
+        output "the start code names the profile's filament: " + written:Contains("M1002 set_filament_type:" + a1:GetText("filamentType"))
         output "filament 1 comes from the AMS lite or the external spool: " + written:Contains("M620 S0A")
         output "the bed mesh covers the print: " + written:Contains("G29 A1 X")
         text placeholders = "{FILAMENT_TYPE} {FIRST_CENTER_Y} {PARK_Z_UP} {PARK_Z_UP_BACK} {PRIME_FEED} {PRIME_FEED_SLOW} {LINE_FEED} {CALI_FEED} {CALI_FLOW} {FLOW_FEED} {NOZZLE_TEMP_LESS_50}"
@@ -153,6 +187,76 @@ class Main
         end
     end
 
+    action RunFileMatchesRun
+        // RunFile loads the model itself and slices the same as Run
+        text stlPath = files:Path("slice/runfile-cube.stl")
+        WriteCubeStl(stlPath, 20)
+        File stlFile
+        stlFile:SetPath(stlPath)
+        ModelLoader loader
+        ModelData model = loader:Load(stlFile)
+        Profile profile = profiles:Require("ender3-v2")
+
+        SliceJob first
+        first:SetQuiet(true)
+        text runPath = files:Path("slice/runfile-run.gcode")
+        text written = first:Run(model, profile, runPath)
+
+        SliceJob second
+        second:SetQuiet(true)
+        text fileRunPath = files:Path("slice/runfile-runfile.gcode")
+        text fileWritten = second:RunFile(stlPath, profile, fileRunPath)
+        output "RunFile returns the G-code path: " + (fileWritten = fileRunPath)
+
+        File one
+        one:SetPath(runPath)
+        File two
+        two:SetPath(fileRunPath)
+        text runText = one:Read()
+        text fileText = two:Read()
+        output "Run wrote the cube: " + (runText:GetSize() > 1000)
+        output "RunFile writes exactly the G-code Run does: " + (runText = fileText)
+    end
+
+    /* An ASCII STL of a cube from (0, 0, 0) to (size, size, size), faces wound outward. */
+    action WriteCubeStl(text path, number size)
+        text corners = "0 0 0 0 1 0 1 1 0  0 0 0 1 1 0 1 0 0  0 0 1 1 0 1 1 1 1  0 0 1 1 1 1 0 1 1  "
+            + "0 0 0 1 0 0 1 0 1  0 0 0 1 0 1 0 0 1  0 1 0 0 1 1 1 1 1  0 1 0 1 1 1 1 1 0  "
+            + "0 0 0 0 0 1 0 1 1  0 0 0 0 1 1 0 1 0  1 0 0 1 1 0 1 1 1  1 0 0 1 1 1 1 0 1"
+        Array<text> parts = corners:Split(" ")
+        NumberBuffer values
+        integer i = 0
+        repeat while i < parts:GetSize()
+            text part = parts:Get(i)
+            if part not= ""
+                values:Add(part:ParseNumber() * size)
+            end
+            i = i + 1
+        end
+        text lf = ""
+        lf = lf:GetLineFeed()
+        text stl = "solid cube" + lf
+        integer v = 0
+        repeat while v + 8 < values:GetSize()
+            stl = stl + "facet normal 0 0 0" + lf + "outer loop" + lf
+            integer c = 0
+            repeat while c < 3
+                integer at = v + 3 * c
+                stl = stl + "vertex " + values:Get(at) + " " + values:Get(at + 1) + " " + values:Get(at + 2) + lf
+                c = c + 1
+            end
+            stl = stl + "endloop" + lf + "endfacet" + lf
+            v = v + 9
+        end
+        stl = stl + "endsolid cube" + lf
+        File file
+        file:SetPath(path)
+        FileWriter writer
+        writer:OpenForWrite(file)
+        writer:Write(stl)
+        writer:Close()
+    end
+
     action UnusableInput
         // unusable input stops with a message
         boolean flat = false
@@ -173,6 +277,16 @@ class Main
             noPath = true
         end
         output "no G-code path: " + noPath
+
+        boolean noModel = false
+        check
+            SliceJob job3
+            job3:SetQuiet(true)
+            text result3 = job3:RunFile(files:Path("slice/no-such-model.stl"), profiles:Require("ender3-v2"), files:Path("slice/missing.gcode"))
+        detect e3
+            noModel = true
+        end
+        output "a model file that isn't there: " + noModel
     end
 
     action QuietRun

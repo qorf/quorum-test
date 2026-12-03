@@ -1,21 +1,29 @@
 use Libraries.Containers.Array
+use Libraries.Compute.Math
 use Libraries.Fabrication.Geometry.Contour
 use Libraries.Fabrication.Geometry.PathRole
 use Libraries.Fabrication.Slicing.PathGenerator
 use Libraries.Fabrication.Slicing.PathOrderer
 use Tests.Fabrication.TestModels
 use Tests.Fabrication.TestSlices
+use Libraries.Data.Containers.IntegerBuffer
 
 /* Tests Libraries.Fabrication.Slicing.PathOrderer: printing order, roles, seams and cleanup. */
 class Main
+    text failedChecks = ""
     TestModels models
     TestSlices slices
     PathRole roles
+    Math math
 
     action Main
         CubeOrder()
+        output "CubeOrder checks that failed:" + TakeFailures()
         SkirtFirst()
         Cleanup()
+        TopSurfaceLast()
+        SeamOnCorners()
+        output "SeamOnCorners checks that failed:" + TakeFailures()
     end
 
     action CubeOrder
@@ -45,8 +53,8 @@ class Main
             end
             i = i + 1
         end
-        output "layer by layer, bottom up: " + layersInOrder
-        output "every path has a role: " + rolesSet
+        output "layer by layer, bottom up: " + (layersInOrder)
+        output "every path has a role: " + (rolesSet)
 
         // layer 50: walls from the inside out, then sparse infill
         Array<Contour> layer
@@ -63,11 +71,11 @@ class Main
             Contour first = layer:Get(0)
             Contour second = layer:Get(1)
             Contour third = layer:Get(2)
-            output "the innermost wall first: " + (first:role = roles:INNER_WALL)
-            output "the innermost wall is wall 2: " + first:wallIndex
-            output "then wall 1: " + second:wallIndex
-            output "the outer wall third: " + (third:role = roles:OUTER_WALL)
-            output "the seam is at the back left corner, nearest the seam point: " + (third:HeadY() > 19 and third:HeadX() < 1)
+            CheckInteger(first:role, roles:INNER_WALL, "the innermost wall first")
+            CheckInteger(first:wallIndex, 2, "the innermost wall is wall 2")
+            CheckInteger(second:wallIndex, 1, "then wall 1")
+            CheckInteger(third:role, roles:OUTER_WALL, "the outer wall third")
+            CheckTrue(third:HeadY() > 19 and third:HeadX() < 1, "the seam is at the back left corner, nearest the seam point")
             boolean restInfill = true
             i = 3
             repeat while i < layer:GetSize()
@@ -77,7 +85,7 @@ class Main
                 end
                 i = i + 1
             end
-            output "the rest of layer 50 is infill: " + restInfill
+            CheckTrue(restInfill, "the rest of layer 50 is infill")
         end
     end
 
@@ -89,11 +97,11 @@ class Main
         PathOrderer orderer
         orderer:SetSkirt(models:ListOf(models:Square(-5, -5, 20, 0)))
         Array<Contour> ordered = orderer:Order(outlines, walls, none, none, 1)
-        output "the skirt and the wall: " + ordered:GetSize()
+        output "the skirt and the wall: " + (ordered:GetSize())
         Contour first = ordered:Get(0)
         Contour second = ordered:Get(1)
-        output "skirt first: " + (first:role = roles:SKIRT)
-        output "then the wall: " + (second:role = roles:OUTER_WALL)
+        output "skirt first: " + ((first:role) = (roles:SKIRT))
+        output "then the wall: " + ((second:role) = (roles:OUTER_WALL))
     end
 
     action Cleanup
@@ -116,7 +124,176 @@ class Main
         PathOrderer orderer
         orderer:SetCleanup(1.0, 0.4, 0.05)
         Array<Contour> ordered = orderer:Order(outlines, walls, skin, none, 1)
-        output "the wall and the keepShort line remain: " + ordered:GetSize()
-        output "the 0.4 mm loop and the 0.1 mm line are dropped: " + orderer:GetDroppedCount()
+        output "the wall and the keepShort line remain: " + (ordered:GetSize())
+        output "the 0.4 mm loop and the 0.1 mm line are dropped: " + (orderer:GetDroppedCount())
+    end
+
+    action TopSurfaceLast
+        // top surface and ironing, in one sweep
+        Array<Contour> outlines = slices:Outlines(models:Cube(), 0.2)
+        integer planes = slices:GetLastPlaneCount()
+        PathGenerator paths
+        paths:SetWallCount(3)
+        paths:SetTopSurfaceLayers(1)
+        paths:SetIroning(true, 0.1, 0.2)
+        paths:Generate(outlines, planes)
+        PathOrderer orderer
+        orderer:SetTopSurface(paths:GetTopSurface())
+        orderer:SetIroning(paths:GetIroning())
+        Array<Contour> ordered = orderer:Order(outlines, paths:GetWalls(), paths:GetSkin(), paths:GetInfill(), planes)
+
+        // layer 99: walls, then the top surface, then the ironing over it
+        IntegerBuffer layerRoles
+        Array<Contour> surface
+        integer i = 0
+        repeat while i < ordered:GetSize()
+            Contour path = ordered:Get(i)
+            if path:planeIndex = 99
+                layerRoles:Add(path:role)
+                if path:role = roles:TOP_SURFACE
+                    surface:Add(path)
+                end
+            end
+            i = i + 1
+        end
+        integer topCount = 0
+        integer ironCount = 0
+        boolean inOrder = true
+        integer stage = 0      // 0 walls, 1 top surface, 2 ironing
+        i = 0
+        repeat while i < layerRoles:GetSize()
+            integer role = layerRoles:Get(i)
+            integer kind = 0
+            if role = roles:TOP_SURFACE
+                kind = 1
+                topCount = topCount + 1
+            elseif role = roles:IRONING
+                kind = 2
+                ironCount = ironCount + 1
+            elseif role not= roles:OUTER_WALL and role not= roles:INNER_WALL
+                kind = 3
+            end
+            if kind < stage or kind = 3
+                inOrder = false
+            end
+            stage = kind
+            i = i + 1
+        end
+        output "the top layer has top surface paths: " + (topCount > 0)
+        output "and ironing: " + (ironCount > 0)
+        output "walls, then top surface, then ironing, and nothing else on the top layer: " + (inOrder)
+
+        // one sweep: across the surface (perpendicular to its 135 degree
+        // lines, measured by x + y) the nozzle only ever moves one way
+        boolean up = true
+        boolean down = true
+        boolean havePrevious = false
+        number previous = 0.0
+        i = 0
+        repeat while i < surface:GetSize()
+            Contour line = surface:Get(i)
+            integer k = 0
+            repeat while k < line:GetSize()
+                number across = line:xs:Get(k) + line:ys:Get(k)
+                if havePrevious
+                    if across < previous - 0.001
+                        up = false
+                    end
+                    if across > previous + 0.001
+                        down = false
+                    end
+                end
+                previous = across
+                havePrevious = true
+                k = k + 1
+            end
+            i = i + 1
+        end
+        output "the top surface is laid in one direction, line after line: " + (up or down)
+    end
+
+    /*
+    A loop like a boat seen from the side: a straight bottom and ends, and
+    a smooth arched top that peaks at (10, 13). Its corners are at (0, 0),
+    (20, 0), (0, 10) and (20, 10).
+    */
+    action ArchLoop returns Contour
+        Contour loop
+        loop:AddPoint(0, 0)
+        loop:AddPoint(20, 0)
+        loop:AddPoint(20, 10)
+        integer i = 39
+        repeat while i >= 1
+            number x = cast(number, i) * 0.5
+            loop:AddPoint(x, 10 + 3 * math:Sine(3.141592653589793 * x / 20))
+            i = i - 1
+        end
+        loop:AddPoint(0, 10)
+        loop:closed = true
+        loop:planeIndex = 0
+        loop:wallIndex = 0
+        return loop
+    end
+
+    action SeamOnCorners
+        // seams on corners
+        Array<Contour> outlines
+        outlines:Add(ArchLoop())
+        Array<Contour> walls
+        walls:Add(ArchLoop())
+        Array<Contour> none
+
+        PathOrderer plain
+        plain:SetSeamPoint(0, 1000000)
+        Array<Contour> plainOrder = plain:Order(outlines, walls, none, none, 1)
+        output "one wall: " + (plainOrder:GetSize())
+        if plainOrder:GetSize() = 1
+            Contour wall = plainOrder:Get(0)
+            CheckNumber(wall:HeadX(), 10, 0.01, "without corners: the seam at the top of the arch (x)")
+            CheckNumber(wall:HeadY(), 13, 0.01, "without corners: the seam at the top of the arch (y)")
+        end
+
+        PathOrderer cornered
+        cornered:SetSeamPoint(0, 1000000)
+        cornered:SetSeamCorners(true)
+        Array<Contour> cornerOrder = cornered:Order(outlines, walls, none, none, 1)
+        if cornerOrder:GetSize() = 1
+            Contour wall2 = cornerOrder:Get(0)
+            CheckNumber(wall2:HeadX(), 0, 0.01, "with corners: the seam on the corner nearest the back (x)")
+            CheckNumber(wall2:HeadY(), 10, 0.01, "with corners: the seam on the corner nearest the back (y)")
+        end
+    end
+
+    /*
+    Checks inside loops, ifs and helper actions don't print a line each:
+    their failures are kept here, and Main prints them after the case that
+    ran them ("... checks that failed:" ends at the colon when all passed).
+    */
+    action Record(boolean passed, text what)
+        if not passed
+            failedChecks = failedChecks + " [" + what + "]"
+        end
+    end
+
+    action TakeFailures returns text
+        text result = failedChecks
+        failedChecks = ""
+        return result
+    end
+
+    action CheckTrue(boolean condition, text what)
+        Record(condition, what)
+    end
+
+    action CheckInteger(integer actual, integer expected, text what)
+        Record(actual = expected, what + ": expected " + expected + ", got " + actual)
+    end
+
+    action CheckNumber(number actual, number expected, number tolerance, text what)
+        number difference = actual - expected
+        if difference < 0
+            difference = -difference
+        end
+        Record(difference <= tolerance, what + ": expected " + expected + " (+/- " + tolerance + "), got " + actual)
     end
 end
