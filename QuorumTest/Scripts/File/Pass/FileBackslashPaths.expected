@@ -1,0 +1,7 @@
+SetPath(FileTestsWork\FileBackslashPaths\sub\note.txt): Exists() = true
+SetPath(FileTestsWork\FileBackslashPaths\sub\note.txt): Read() = [note]
+SetWorkingDirectory(scratch folder), SetPath(sub\note.txt): Read() = [note]
+SetPath(sub\note.txt), then SetWorkingDirectory(scratch folder): Read() = [note]
+SetWorkingDirectory(scratch folder written with \), SetPath(sub/note.txt): Read() = [note]
+Write through SetPath(...\sub\written.txt), read through .../sub/written.txt: Read() = [written]
+SetPath(FileTestsWork/FileBackslashPaths/sub/note.txt): Read() = [note]

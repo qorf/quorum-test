@@ -1,0 +1,38 @@
+package Libraries.Language.Compile.Test
+
+use Libraries.Testing.QuorumTest
+use Libraries.Testing.ScriptCheck
+
+/*
+Tests charts made from data frames. ThreeFactorPanels checks the charts
+split into panels (small multiples) with SeparateByPanel, made from three
+factors (and from two, through the pie, line and scatter creators): which
+panel each group, pie, line and point is in, and the sums. Navigation and
+the saved web page need the chart drawn, so they are checked by eye and
+with a screen reader in quorum-chart-test's ChartTester.
+
+Bytecode only: charts are interface classes, which don't run on Python, and
+they haven't been tried on Node.js.
+*/
+class ChartsTester
+    QuorumTest suite = undefined
+    ScriptCheck scripts
+    text path = "Scripts/Charts/Pass/"
+
+    action Test
+        scripts:SetSuite(suite)
+        scripts:Check(path + "ThreeFactorPanels", false, false)
+    end
+
+    action GetName returns text
+        return "Charts Tests"
+    end
+
+    action GetCompilerTestSuite returns QuorumTest
+        return suite
+    end
+
+    action SetCompilerTestSuite(QuorumTest suite)
+        me:suite = suite
+    end
+end

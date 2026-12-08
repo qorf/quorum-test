@@ -28,6 +28,7 @@ class FileTester
         scripts:Check(path + "FileMove", false, false)
         scripts:Check(path + "FileCopy", false, false)
         scripts:Check(path + "FileLocations", false, false)
+        scripts:Check(path + "FileBackslashPaths", false, false)
         scripts:Check(path + "FileReaderActions", false, false)
         scripts:Check(path + "FileWriterActions", false, false)
         scripts:Check(path + "FileRandomAccessActions", false, false)

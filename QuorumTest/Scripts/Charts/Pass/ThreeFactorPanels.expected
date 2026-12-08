@@ -1,0 +1,49 @@
+BarChart panels = true [N | S]
+BarChart group A in N: no=3 yes=3
+BarChart group B in N: no=5 yes=4
+BarChart group A in S: no=7 yes=6
+BarChart group B in S: no=0 yes=8
+BoxPlot panels = true [N | S]
+BoxPlot group A in N: no yes
+BoxPlot group B in N: no yes
+BoxPlot group A in S: no yes
+BoxPlot group B in S: no yes
+ViolinPlot panels = true [N | S]
+ViolinPlot group A in N has 2 plots
+ViolinPlot group B in N has 2 plots
+ViolinPlot group A in S has 2 plots
+ViolinPlot group B in S has 2 plots
+PieChart, three factors panels = true [no, N | yes, N | no, S | yes, S]
+PieChart, three factors pie no, N in no, N: A=3 B=5
+PieChart, three factors pie yes, N in yes, N: A=3 B=4
+PieChart, three factors pie no, S in no, S: A=7
+PieChart, three factors pie yes, S in yes, S: A=6 B=8
+PieChart, two factors panels = true [no | yes]
+PieChart, two factors pie no in no: A=10 B=5
+PieChart, two factors pie yes in yes: A=9 B=12
+LineChart, three factors panels = true [N | S]
+LineChart, three factors line no in [N]: (0, 3) in [N] (1, 5) in [N]
+LineChart, three factors line yes in [N]: (0, 3) in [N] (1, 4) in [N]
+LineChart, three factors line no in [S]: (0, 7) in [S]
+LineChart, three factors line yes in [S]: (0, 6) in [S] (1, 8) in [S]
+LineChart, two factors panels = false [none]
+LineChart, two factors line no in []: (0, 10) in [] (1, 5) in []
+LineChart, two factors line yes in []: (0, 9) in [] (1, 12) in []
+ScatterPlot, three factors panels = true [no, N | yes, N | no, S | yes, S]
+ScatterPlot, three factors point (10, 1) A in yes, N
+ScatterPlot, three factors point (11, 2) A in yes, N
+ScatterPlot, three factors point (12, 3) A in no, N
+ScatterPlot, three factors point (13, 4) B in yes, N
+ScatterPlot, three factors point (14, 5) B in no, N
+ScatterPlot, three factors point (15, 6) A in yes, S
+ScatterPlot, three factors point (16, 7) A in no, S
+ScatterPlot, three factors point (17, 8) B in yes, S
+ScatterPlot, two factors panels = true [no | yes]
+ScatterPlot, two factors point (10, 1) A in yes
+ScatterPlot, two factors point (11, 2) A in yes
+ScatterPlot, two factors point (12, 3) A in no
+ScatterPlot, two factors point (13, 4) B in yes
+ScatterPlot, two factors point (14, 5) B in no
+ScatterPlot, two factors point (15, 6) A in yes
+ScatterPlot, two factors point (16, 7) A in no
+ScatterPlot, two factors point (17, 8) B in yes

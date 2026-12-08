@@ -1,0 +1,245 @@
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Charts.PieChartCreator
+use Libraries.Compute.Statistics.Charts.LineChartCreator
+use Libraries.Compute.Statistics.Charts.ScatterPlotCreator
+use Libraries.Interface.Controls.Charts.all
+use Libraries.Interface.Controls.Charts.Graphics.BarGroup
+use Libraries.Interface.Controls.Charts.Graphics.Bar
+use Libraries.Interface.Controls.Charts.Graphics.PlotGroup
+use Libraries.Interface.Controls.Charts.Graphics.Plot
+use Libraries.Interface.Controls.Charts.Graphics.PieBox
+use Libraries.Interface.Controls.Charts.Graphics.PieSlice
+use Libraries.Containers.Array
+
+/*
+Tests charts made from three factors (and two, through the creators), which
+are split into panels (small multiples) with SeparateByPanel. It checks what
+the creators build: which panels there are, which panel each group, pie,
+line or point is in, and the sums. Navigation and the saved web page need the
+chart drawn, so they are checked by eye and with a screen reader in
+quorum-chart-test's ChartTester instead.
+
+The data has eight rows. Group (A, B) is the first factor, Answer (no, yes)
+the second and Region (N, S) the third. B, no, S has no rows, so one slot is
+empty. Factor levels come out sorted. Sums by hand:
+    N, A: no 3, yes 1 + 2 = 3       N, B: no 5, yes 4
+    S, A: no 7, yes 6               S, B: no (none), yes 8
+*/
+class Main
+    text data = "Hours,Score,Group,Answer,Region;10,1,A,yes,N;11,2,A,yes,N;12,3,A,no,N;13,4,B,yes,N;14,5,B,no,N;15,6,A,yes,S;16,7,A,no,S;17,8,B,yes,S"
+
+    action Main
+        check
+            DataFrame frame = Frame()
+            frame:AddSelectedColumns("Score")
+            frame:AddSelectedFactors("Group")
+            frame:AddSelectedFactors("Answer")
+            frame:AddSelectedFactors("Region")
+            BarChart chart = frame:BarChart()
+            output "BarChart panels = " + chart:IsSeparatedByPanel() + " [" + Join(chart:GetFactorList()) + "]"
+            Array<BarGroup> groups = chart:GetBarGroups()
+            integer i = 0
+            repeat while i < groups:GetSize()
+                BarGroup group = groups:Get(i)
+                text line = "BarChart group " + group:GetName() + " in " + group:GetPanel() + ":"
+                integer j = 0
+                repeat while j < group:GetBars():GetSize()
+                    Bar bar = group:GetBars():Get(j)
+                    line = line + " " + bar:GetName() + "=" + cast(integer, bar:GetValue())
+                    j = j + 1
+                end
+                output line
+                i = i + 1
+            end
+        detect e
+            output "BarChart with three factors unexpected error: " + e:GetErrorMessage()
+        end
+
+        check
+            DataFrame frame = Frame()
+            frame:AddSelectedColumns("Score")
+            frame:AddSelectedFactors("Group")
+            frame:AddSelectedFactors("Answer")
+            frame:AddSelectedFactors("Region")
+            BoxPlot chart = frame:BoxPlot()
+            output "BoxPlot panels = " + chart:IsSeparatedByPanel() + " [" + Join(chart:GetFactorList()) + "]"
+            Array<PlotGroup> groups = chart:GetPlotGroups()
+            integer i = 0
+            repeat while i < groups:GetSize()
+                PlotGroup group = groups:Get(i)
+                text line = "BoxPlot group " + group:GetName() + " in " + group:GetPanel() + ":"
+                integer j = 0
+                repeat while j < group:GetPlots():GetSize()
+                    Plot plot = group:GetPlots():Get(j)
+                    line = line + " " + plot:GetName()
+                    j = j + 1
+                end
+                output line
+                i = i + 1
+            end
+        detect e
+            output "BoxPlot with three factors unexpected error: " + e:GetErrorMessage()
+        end
+
+        check
+            DataFrame frame = Frame()
+            frame:AddSelectedColumns("Score")
+            frame:AddSelectedFactors("Group")
+            frame:AddSelectedFactors("Answer")
+            frame:AddSelectedFactors("Region")
+            ViolinPlot chart = frame:ViolinPlot()
+            output "ViolinPlot panels = " + chart:IsSeparatedByPanel() + " [" + Join(chart:GetFactorList()) + "]"
+            Array<PlotGroup> groups = chart:GetPlotGroups()
+            integer i = 0
+            repeat while i < groups:GetSize()
+                PlotGroup group = groups:Get(i)
+                output "ViolinPlot group " + group:GetName() + " in " + group:GetPanel() + " has " + group:GetPlots():GetSize() + " plots"
+                i = i + 1
+            end
+        detect e
+            output "ViolinPlot with three factors unexpected error: " + e:GetErrorMessage()
+        end
+
+        check
+            DataFrame frame = Frame()
+            frame:AddSelectedColumns("Score")
+            frame:AddSelectedFactors("Group")
+            frame:AddSelectedFactors("Answer")
+            frame:AddSelectedFactors("Region")
+            ShowPies("PieChart, three factors", frame:PieChart())
+        detect e
+            output "PieChart with three factors unexpected error: " + e:GetErrorMessage()
+        end
+
+        check
+            DataFrame frame = Frame()
+            PieChartCreator creator
+            creator:AddColumn(1)
+            creator:AddFactor(2)
+            creator:AddFactor(3)
+            ShowPies("PieChart, two factors", cast(PieChart, frame:CreateChart(creator)))
+        detect e
+            output "PieChart with two factors unexpected error: " + e:GetErrorMessage()
+        end
+
+        check
+            DataFrame frame = Frame()
+            frame:AddSelectedColumns("Score")
+            frame:AddSelectedFactors("Group")
+            frame:AddSelectedFactors("Answer")
+            frame:AddSelectedFactors("Region")
+            ShowLines("LineChart, three factors", frame:LineChart())
+        detect e
+            output "LineChart with three factors unexpected error: " + e:GetErrorMessage()
+        end
+
+        check
+            DataFrame frame = Frame()
+            LineChartCreator creator
+            creator:AddColumn(1)
+            creator:AddFactor(2)
+            creator:AddFactor(3)
+            ShowLines("LineChart, two factors", cast(LineChart, frame:CreateChart(creator)))
+        detect e
+            output "LineChart with two factors unexpected error: " + e:GetErrorMessage()
+        end
+
+        check
+            DataFrame frame = Frame()
+            frame:AddSelectedColumns("Hours")
+            frame:AddSelectedColumns("Score")
+            frame:AddSelectedFactors("Group")
+            frame:AddSelectedFactors("Answer")
+            frame:AddSelectedFactors("Region")
+            ShowPoints("ScatterPlot, three factors", frame:ScatterPlot())
+        detect e
+            output "ScatterPlot with three factors unexpected error: " + e:GetErrorMessage()
+        end
+
+        check
+            DataFrame frame = Frame()
+            ScatterPlotCreator creator
+            creator:AddColumn(0)
+            creator:AddColumn(1)
+            creator:AddFactor(2)
+            creator:AddFactor(3)
+            ShowPoints("ScatterPlot, two factors", cast(ScatterPlot, frame:CreateChart(creator)))
+        detect e
+            output "ScatterPlot with two factors unexpected error: " + e:GetErrorMessage()
+        end
+    end
+
+    action ShowPies(text label, PieChart chart)
+        output label + " panels = " + chart:IsSeparatedByPanel() + " [" + Join(chart:GetFactorList()) + "]"
+        Array<PieBox> boxes = chart:GetPieBoxes()
+        integer i = 0
+        repeat while i < boxes:GetSize()
+            PieBox box = boxes:Get(i)
+            text line = label + " pie " + box:GetName() + " in " + box:GetPanel() + ":"
+            integer j = 0
+            repeat while j < box:GetSlices():GetSize()
+                PieSlice slice = box:GetSlices():Get(j)
+                line = line + " " + slice:GetName() + "=" + cast(integer, slice:GetValue())
+                j = j + 1
+            end
+            output line
+            i = i + 1
+        end
+    end
+
+    action ShowLines(text label, LineChart chart)
+        output label + " panels = " + chart:IsSeparatedByPanel() + " [" + Join(chart:GetFactorList()) + "]"
+        Array<ChartLine> lines = chart:GetAllLines()
+        integer i = 0
+        repeat while i < lines:GetSize()
+            ChartLine chartLine = lines:Get(i)
+            text line = label + " line " + chartLine:GetName() + " in [" + chartLine:GetPanel() + "]:"
+            integer j = 0
+            repeat while j < chartLine:GetPoints():GetSize()
+                ChartPoint point = chartLine:GetPoints():Get(j)
+                line = line + " (" + cast(integer, point:GetValueX()) + ", " + cast(integer, point:GetValueY()) + ") in [" + point:GetPanel() + "]"
+                j = j + 1
+            end
+            output line
+            i = i + 1
+        end
+    end
+
+    action ShowPoints(text label, ScatterPlot chart)
+        output label + " panels = " + chart:IsSeparatedByPanel() + " [" + Join(chart:GetFactorList()) + "]"
+        Array<ChartPoint> points = chart:GetChartPoints()
+        integer i = 0
+        repeat while i < points:GetSize()
+            ChartPoint point = points:Get(i)
+            output label + " point (" + cast(integer, point:GetValueX()) + ", " + cast(integer, point:GetValueY()) + ") " + point:GetSeries():GetName() + " in " + point:GetPanel()
+            i = i + 1
+        end
+    end
+
+    action Join(Array<text> items) returns text
+        if items = undefined
+            return "none"
+        end
+        if items:IsEmpty()
+            return "none"
+        end
+        text result = ""
+        integer i = 0
+        repeat while i < items:GetSize()
+            if i > 0
+                result = result + " | "
+            end
+            result = result + items:Get(i)
+            i = i + 1
+        end
+        return result
+    end
+
+    action Frame returns DataFrame
+        text lf = ""
+        lf = lf:GetLineFeed()
+        DataFrame frame
+        frame:LoadFromCommaSeparatedValue(data:Replace(";", lf))
+        return frame
+    end
+end

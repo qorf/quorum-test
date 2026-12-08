@@ -168,6 +168,7 @@ class QuorumTest is ProcessListener
     ComputeTester computeChecks
     GraphicsCardTester graphicsCardChecks
     StatisticsTester statisticsChecks
+    ChartsTester chartsChecks
     PhysicsTester physicsChecks
     RenderTreeTester renderTreeChecks
     WorldsTester worldsChecks
@@ -225,6 +226,7 @@ class QuorumTest is ProcessListener
         hashTableSpeedChecks:SetCompilerTestSuite(me)
         computeChecks:SetCompilerTestSuite(me)
         statisticsChecks:SetCompilerTestSuite(me)
+        chartsChecks:SetCompilerTestSuite(me)
         physicsChecks:SetTester(tester)
         graphicsCardChecks:SetTester(tester)
         renderTreeChecks:SetTester(tester)
@@ -656,6 +658,10 @@ class QuorumTest is ProcessListener
         if StartTester("Statistics")
             statisticsChecks:Test()
             FinishTester(statisticsChecks:GetName())
+        end
+        if StartTester("Charts")
+            chartsChecks:Test()
+            FinishTester(chartsChecks:GetName())
         end
 
         text EOL = ""

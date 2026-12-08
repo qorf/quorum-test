@@ -1,0 +1,87 @@
+use Libraries.System.File
+
+/*
+Tests that File reads \ between folders as a separator on every system, as
+Windows does, so files and projects saved on Windows open on a Mac or Linux:
+in SetPath, in SetWorkingDirectory, in either order, and when writing a new
+file. Works in a scratch folder (FileTestsWork/FileBackslashPaths), deleted
+at the end. On Windows, \ is the separator already, so the output is the
+same there.
+
+Not tested: a file on a Mac or Linux whose name really contains \, which
+File finds as written. File can't make one: a new file's \ is a separator.
+*/
+class Main
+    action Main
+        File work
+        work:SetPath("FileTestsWork/FileBackslashPaths")
+        work:Delete(true)
+        File sub
+        sub:SetPath("FileTestsWork/FileBackslashPaths/sub")
+        boolean made = sub:CreateDirectories()
+        File note
+        note:SetPath("FileTestsWork/FileBackslashPaths/sub/note.txt")
+        note:Write("note")
+        text folder = work:GetAbsolutePath()
+
+        File windowsStyle
+        check
+            windowsStyle:SetPath("FileTestsWork\FileBackslashPaths\sub\note.txt")
+            output "SetPath(FileTestsWork\FileBackslashPaths\sub\note.txt): Exists() = " + windowsStyle:Exists()
+            output "SetPath(FileTestsWork\FileBackslashPaths\sub\note.txt): Read() = [" + windowsStyle:Read() + "]"
+        detect e
+            output "SetPath(FileTestsWork\FileBackslashPaths\sub\note.txt) unexpected error: " + e:GetErrorMessage()
+        end
+
+        File inFolder
+        check
+            inFolder:SetWorkingDirectory(folder)
+            inFolder:SetPath("sub\note.txt")
+            output "SetWorkingDirectory(scratch folder), SetPath(sub\note.txt): Read() = [" + inFolder:Read() + "]"
+        detect e
+            output "SetWorkingDirectory(scratch folder), SetPath(sub\note.txt) unexpected error: " + e:GetErrorMessage()
+        end
+
+        File pathFirst
+        check
+            pathFirst:SetPath("sub\note.txt")
+            pathFirst:SetWorkingDirectory(folder)
+            output "SetPath(sub\note.txt), then SetWorkingDirectory(scratch folder): Read() = [" + pathFirst:Read() + "]"
+        detect e
+            output "SetPath(sub\note.txt), then SetWorkingDirectory(scratch folder) unexpected error: " + e:GetErrorMessage()
+        end
+
+        File backslashFolder
+        check
+            backslashFolder:SetWorkingDirectory(folder:Replace("/", "\"))
+            backslashFolder:SetPath("sub/note.txt")
+            output "SetWorkingDirectory(scratch folder written with \), SetPath(sub/note.txt): Read() = [" + backslashFolder:Read() + "]"
+        detect e
+            output "SetWorkingDirectory(scratch folder written with \) unexpected error: " + e:GetErrorMessage()
+        end
+
+        File written
+        check
+            written:SetPath("FileTestsWork\FileBackslashPaths\sub\written.txt")
+            written:Write("written")
+            File reread
+            reread:SetPath("FileTestsWork/FileBackslashPaths/sub/written.txt")
+            output "Write through SetPath(...\sub\written.txt), read through .../sub/written.txt: Read() = [" + reread:Read() + "]"
+        detect e
+            output "Write through SetPath(...\sub\written.txt) unexpected error: " + e:GetErrorMessage()
+        end
+
+        File plain
+        check
+            plain:SetPath("FileTestsWork/FileBackslashPaths/sub/note.txt")
+            output "SetPath(FileTestsWork/FileBackslashPaths/sub/note.txt): Read() = [" + plain:Read() + "]"
+        detect e
+            output "SetPath(FileTestsWork/FileBackslashPaths/sub/note.txt) unexpected error: " + e:GetErrorMessage()
+        end
+
+        work:Delete(true)
+        File top
+        top:SetPath("FileTestsWork")
+        boolean removed = top:Delete()
+    end
+end
