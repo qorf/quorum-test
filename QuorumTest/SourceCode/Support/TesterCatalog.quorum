@@ -103,6 +103,7 @@ class TesterCatalog
         Add("GraphicsCard", "Graphics card compute", COMPUTE, 13)
         Add("Statistics", "Statistics", SCIENCE, 31)
         Add("Charts", "Charts", SCIENCE, 2)
+        Add("AxisTicks", "Axis ticks and scales", SCIENCE, 4)
     end
 
     /* How many groups the runner window shows. */

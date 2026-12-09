@@ -1,0 +1,197 @@
+use Libraries.Interface.Controls.Charts.Scales.AxisLabelFormat
+use Libraries.Interface.Controls.Charts.Scales.CurrencyLabelFormat
+use Libraries.Data.Formats.NumberFormatter
+use Libraries.Containers.Array
+
+/*
+Tests AxisLabelFormat, which writes an axis's number labels, and the
+grouping and abbreviations it uses from NumberFormatter. Every label on an
+axis shares the decimals the ticks need and, for SHORT, one unit chosen from
+the largest tick. PERCENT writes value / percentOf * 100 with a "%".
+*/
+class Main
+    action Main
+        NumberFormatter numbers
+        output "Grouped(12000, 0) = [" + numbers:Grouped(12000, 0) + "]"
+        output "Grouped(-1234567.5, 1) = [" + numbers:Grouped(-1234567.5, 1) + "]"
+        output "Grouped(999, 2) = [" + numbers:Grouped(999, 2) + "]"
+        output "Abbreviated(3500000, 1) = [" + numbers:Abbreviated(3500000, 1) + "]"
+        output "Abbreviated(1200, 1) = [" + numbers:Abbreviated(1200, 1) + "]"
+        output "Abbreviated(2000000000, 0) = [" + numbers:Abbreviated(2000000000, 0) + "]"
+        output "Abbreviated(750, 0) = [" + numbers:Abbreviated(750, 0) + "]"
+
+        Array<number> huge
+        huge:Add(0)
+        huge:Add(50000000)
+        huge:Add(100000000)
+        huge:Add(150000000)
+        Labels("plain", 0, huge, 1)
+        Labels("grouped", 1, huge, 1)
+        Labels("short", 2, huge, 1)
+        Labels("automatic, largest tick 150000000", 4, huge, 1)
+
+        Array<number> thousands
+        thousands:Add(0)
+        thousands:Add(4000)
+        thousands:Add(8000)
+        Labels("automatic, largest tick 8000", 4, thousands, 1)
+        thousands:Add(12000)
+        Labels("automatic, largest tick 12000", 4, thousands, 1)
+
+        Array<number> years
+        years:Add(2000)
+        years:Add(2010)
+        years:Add(2020)
+        Labels("automatic, years", 4, years, 1)
+
+        Array<number> mixed
+        mixed:Add(0)
+        mixed:Add(500000)
+        mixed:Add(1000000)
+        mixed:Add(1500000)
+        Labels("short, steps of half a million", 2, mixed, 1)
+
+        Array<number> fractions
+        fractions:Add(0)
+        fractions:Add(0.05)
+        fractions:Add(0.1)
+        fractions:Add(0.15)
+        Labels("plain fractions", 0, fractions, 1)
+        Labels("percent of 1", 3, fractions, 1)
+
+        Array<number> percents
+        percents:Add(0)
+        percents:Add(20)
+        percents:Add(40)
+        Labels("percent of 100", 3, percents, 100)
+
+        AxisLabelFormat fixed
+        fixed:SetDecimals(2)
+        fixed:Prepare(percents, false)
+        output "plain, 2 decimals set: [" + fixed:Format(20) + "]"
+
+        AxisLabelFormat capped
+        capped:SetMaximumDecimals(1)
+        capped:Prepare(fractions, false)
+        output "plain fractions, at most 1 decimal: [" + capped:Format(0.05) + "]"
+
+        Array<number> powers
+        powers:Add(0.01)
+        powers:Add(1)
+        powers:Add(100)
+        AxisLabelFormat perTick
+        perTick:Prepare(powers, true)
+        output "decimals per tick: [" + perTick:Format(0.01) + "] [" + perTick:Format(1) + "] [" + perTick:Format(100) + "]"
+
+        AxisLabelFormat single
+        single:SetFormat(single:SHORT)
+        output "one value, short: [" + single:FormatValue(3456789) + "]"
+        single:SetFormat(single:PLAIN)
+        output "one value, plain is plain: " + single:IsPlain()
+
+        AxisLabelFormat automatic
+        output "the default is automatic: " + (automatic:GetFormat() = automatic:AUTOMATIC)
+        automatic:Prepare(huge, false)
+        output "one value, automatic on a large axis: [" + automatic:FormatValue(407218186) + "] plain: " + automatic:IsPlain()
+        automatic:Prepare(years, false)
+        output "one value, automatic on a years axis: [" + automatic:FormatValue(2015) + "] plain: " + automatic:IsPlain()
+        output "selection label, plain axis: [" + automatic:FormatSelection(2015.5, "2015.5") + "]"
+        automatic:Prepare(huge, false)
+        output "selection label, large axis: [" + automatic:FormatSelection(407218186, "407218186") + "]"
+
+        CurrencyLabelFormat dollars
+        dollars:Prepare(huge, false)
+        output "currency, default: [" + dollars:Format(150000000) + "] symbol: [" + dollars:GetSymbol() + "]"
+        output "currency, selection label: [" + dollars:FormatSelection(407218186, "407218186") + "]"
+        output "currency, negative: [" + dollars:FormatValue(-25) + "]"
+        dollars:SetFormat(dollars:parent:AxisLabelFormat:SHORT)
+        dollars:Prepare(huge, false)
+        output "currency, short: [" + dollars:Format(150000000) + "] [" + dollars:Format(0) + "]"
+        CurrencyLabelFormat after
+        after:SetSymbol(" kr")
+        after:SetSymbolAfter(true)
+        after:Prepare(huge, false)
+        output "currency, symbol after: [" + after:Format(50000000) + "] [" + after:FormatValue(-1500) + "] after: " + after:IsSymbolAfter()
+
+        Array<number> signed
+        signed:Add(-1.5)
+        signed:Add(0)
+        signed:Add(1.5)
+        AxisLabelFormat options
+        options:Prepare(signed, false)
+        output "options default: [" + options:Format(-1.5) + "] [" + options:Format(0) + "] [" + options:Format(1.5) + "] plain: " + options:IsPlain()
+        options:SetSignShown(true)
+        output "sign shown: [" + options:Format(-1.5) + "] [" + options:Format(0) + "] [" + options:Format(1.5) + "] plain: " + options:IsPlain()
+        options:SetNegativeInParentheses(true)
+        output "negative in parentheses: [" + options:Format(-1.5) + "] [" + options:Format(1.5) + "]"
+        options:SetSignShown(false)
+        options:SetNegativeInParentheses(false)
+
+        Array<number> halves
+        halves:Add(0)
+        halves:Add(0.5)
+        halves:Add(1)
+        halves:Add(1.5)
+        AxisLabelFormat trimmed
+        trimmed:Prepare(halves, false)
+        output "zeros kept: [" + trimmed:Format(0) + "] [" + trimmed:Format(1) + "] [" + trimmed:Format(1.5) + "]"
+        trimmed:SetTrimZeros(true)
+        output "zeros trimmed: [" + trimmed:Format(0) + "] [" + trimmed:Format(1) + "] [" + trimmed:Format(1.5) + "] trimming: " + trimmed:IsTrimmingZeros()
+
+        Array<number> large
+        large:Add(0)
+        large:Add(1000000.5)
+        AxisLabelFormat marks
+        marks:SetFormat(marks:GROUPED)
+        marks:SetDecimals(1)
+        marks:SetDecimalMark(",")
+        marks:SetGroupSeparator(".")
+        marks:Prepare(large, false)
+        output "marks: [" + marks:Format(1500.5) + "] [" + marks:Format(-1000000.5) + "] mark: [" + marks:GetDecimalMark() + "] separator: [" + marks:GetGroupSeparator() + "]"
+        marks:SetGroupSeparator(" ")
+        output "space separator: [" + marks:Format(1500.5) + "]"
+        output "marks, selection label: [" + marks:FormatSelection(2015.5, "2015.5") + "]"
+
+        AxisLabelFormat rateLabels
+        rateLabels:SetFormat(rateLabels:PERCENT)
+        rateLabels:SetNegativeInParentheses(true)
+        Array<number> rates
+        rates:Add(-0.25)
+        rates:Add(0.25)
+        rateLabels:Prepare(rates, false)
+        output "percent in parentheses: [" + rateLabels:Format(-0.25) + "] [" + rateLabels:Format(0.25) + "]"
+
+        CurrencyLabelFormat accounts
+        accounts:SetNegativeInParentheses(true)
+        accounts:Prepare(huge, false)
+        output "currency in parentheses: [" + accounts:FormatValue(-25) + "] [" + accounts:FormatValue(25) + "]"
+        accounts:SetNegativeInParentheses(false)
+        accounts:SetSignShown(true)
+        output "currency with sign: [" + accounts:FormatValue(25) + "] [" + accounts:FormatValue(-25) + "]"
+        CurrencyLabelFormat kronor
+        kronor:SetSymbol(" kr")
+        kronor:SetSymbolAfter(true)
+        kronor:SetNegativeInParentheses(true)
+        kronor:SetDecimalMark(",")
+        kronor:SetGroupSeparator(".")
+        kronor:Prepare(huge, false)
+        output "currency after, in parentheses: [" + kronor:FormatValue(-1500) + "] [" + kronor:Format(50000000) + "]"
+    end
+
+    action Labels(text name, integer kind, Array<number> ticks, number percentOf)
+        AxisLabelFormat labels
+        labels:SetFormat(kind)
+        labels:SetPercentOf(percentOf)
+        labels:Prepare(ticks, false)
+        text result = ""
+        integer i = 0
+        repeat while i < ticks:GetSize()
+            if i > 0
+                result = result + " "
+            end
+            result = result + "[" + labels:Format(ticks:Get(i)) + "]"
+            i = i + 1
+        end
+        output name + ": " + result
+    end
+end

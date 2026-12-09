@@ -1,0 +1,40 @@
+package Libraries.Language.Compile.Test
+
+use Libraries.Testing.QuorumTest
+use Libraries.Testing.ScriptCheck
+
+/*
+Tests the numbers behind chart axes, in Libraries.Interface.Controls.Charts.Scales:
+the tick rule (AxisTicks), the linear, log, power, square root and symlog
+scales, calendar ticks on date axes (TimeScale), and label formats
+(AxisLabelFormat, with NumberFormatter's grouping and abbreviations). These
+classes have no graphics, so their numbers are checked exactly here; how the
+axes look is checked by eye in quorum-chart-test's ChartTester.
+
+Every back end: the classes are pure computation, with no files or graphics.
+*/
+class AxisTicksTester
+    QuorumTest suite = undefined
+    ScriptCheck scripts
+    text path = "Scripts/AxisTicks/Pass/"
+
+    action Test
+        scripts:SetSuite(suite)
+        scripts:CheckEverywhere(path + "AxisTicks")
+        scripts:CheckEverywhere(path + "AxisScales")
+        scripts:CheckEverywhere(path + "CalendarTicks")
+        scripts:CheckEverywhere(path + "AxisLabelFormats")
+    end
+
+    action GetName returns text
+        return "Axis Ticks Tests"
+    end
+
+    action GetCompilerTestSuite returns QuorumTest
+        return suite
+    end
+
+    action SetCompilerTestSuite(QuorumTest suite)
+        me:suite = suite
+    end
+end

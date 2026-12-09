@@ -1,0 +1,12 @@
+three days: unit 0 step 1, days 0 to 2, [Mar 4, 2026 | Mar 5 | Mar 6]
+two months: unit 0 step 14, days 0 to 70, [Jan 5, 2026 | Jan 19 | Feb 2 | Feb 16 | Mar 2 | Mar 16]
+three years: unit 1 step 6, days -40 to 1237, [Jan 2023 | Jul | Jan 2024 | Jul | Jan 2025 | Jul | Jan 2026 | Jul]
+forty years: unit 2 step 5, days -151 to 16285, [1985 | 1990 | 1995 | 2000 | 2005 | 2010 | 2015 | 2020 | 2025 | 2030]
+month ends: unit 1 step 3, days -30 to 701, [Jan 2024 | Apr | Jul | Oct | Jan 2025 | Apr | Jul | Oct | Jan 2026]
+five month ends: unit 1 step 1, days -30 to 152, [Jan 2024 | Feb | Mar | Apr | May | Jun | Jul]
+across a new year: unit 0 step 1, days 0 to 6, [Dec 28, 2025 | Dec 29 | Dec 30 | Dec 31 | Jan 1, 2026 | Jan 2 | Jan 3]
+DayNumber(2000, 1, 1) = 2451545
+DayNumber(2024, 3, 1) - DayNumber(2024, 2, 28) = 2
+DayNumber(2023, 3, 1) - DayNumber(2023, 2, 28) = 1
+DayNumber(1900, 3, 1) - DayNumber(1900, 2, 28) = 1
+Civil(DayNumber(2026, 12, 8)) = 2026-12-8

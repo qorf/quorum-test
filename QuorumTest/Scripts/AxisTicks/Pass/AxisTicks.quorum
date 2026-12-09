@@ -1,0 +1,96 @@
+use Libraries.Interface.Controls.Charts.Scales.AxisTicks
+use Libraries.Data.Formats.NumberFormatter
+use Libraries.Containers.Array
+
+/*
+Tests AxisTicks, the tick rule of chart axes: the step is 1, 2 or 5 times a
+power of 10, with at most 10 ticks (or fewer, if the axis has less room);
+the axis starts and ends on a multiple of the step unless the program set
+the minimum or maximum; a minimum, maximum, interval or tick count set by
+the program wins. Each line shows the data range, the axis bounds, the step,
+the label decimals and the ticks.
+*/
+class Main
+    NumberFormatter format
+
+    action Main
+        Ticks("tiny", 0.5, 0.512)
+        Ticks("huge", 2000000, 180000000)
+        Ticks("bars from 0", 0, 180000000)
+        Ticks("signed", -3.7, 12.2)
+        Ticks("fraction", 0, 0.4)
+        Ticks("zero to one", 0, 1)
+        Ticks("under 100", 0, 97)
+        Ticks("one value", 3, 3)
+        Ticks("all zero", 0, 0)
+        Ticks("small", 0, 0.002)
+        Ticks("wide signed", -50000, 2000000)
+        Ticks("negative", -870, -15)
+
+        AxisTicks room
+        room:SetDataRange(0, 97)
+        room:SetMaximumTicks(4)
+        room:Calculate()
+        Show("room for 4", room)
+
+        AxisTicks minimum
+        minimum:SetDataRange(2000000, 180000000)
+        minimum:SetMinimum(0)
+        minimum:SetInterval(25000000)
+        minimum:Calculate()
+        Show("minimum and interval set", minimum)
+
+        AxisTicks both
+        both:SetDataRange(3, 97)
+        both:SetMinimum(-10)
+        both:SetMaximum(750)
+        both:Calculate()
+        Show("minimum and maximum set", both)
+
+        AxisTicks count
+        count:SetDataRange(0, 1)
+        count:SetTickCount(5)
+        count:Calculate()
+        Show("tick count set", count)
+
+        AxisTicks maximum
+        maximum:SetDataRange(3, 97)
+        maximum:SetMaximum(120)
+        maximum:Calculate()
+        Show("maximum set", maximum)
+
+        AxisTicks rule
+        output "NiceStep(0.013) = " + format:Short(rule:NiceStep(0.013))
+        output "NiceStep(370) = " + format:Short(rule:NiceStep(370))
+        output "NiceStep(8) = " + format:Short(rule:NiceStep(8))
+        output "NextNiceStep(0.2) = " + format:Short(rule:NextNiceStep(0.2))
+        output "NextNiceStep(5) = " + format:Short(rule:NextNiceStep(5))
+        output "DecimalsFor(0.05) = " + rule:DecimalsFor(0.05)
+        output "DecimalsFor(500) = " + rule:DecimalsFor(500)
+        output "DecimalsFor(0.1 + 0.2) = " + rule:DecimalsFor(0.1 + 0.2)
+    end
+
+    action Ticks(text name, number low, number high)
+        AxisTicks ticks
+        ticks:SetDataRange(low, high)
+        ticks:Calculate()
+        Show(name, ticks)
+    end
+
+    action Show(text name, AxisTicks ticks)
+        output name + ": " + format:Short(ticks:GetMinimum()) + " to " + format:Short(ticks:GetMaximum()) + ", step " + format:Short(ticks:GetInterval()) + ", decimals " + ticks:GetDecimals() + ", ticks [" + Join(ticks:GetTicks()) + "]"
+    end
+
+    action Join(Array<number> values) returns text
+        text result = ""
+        integer i = 0
+        repeat while i < values:GetSize()
+            if i > 0
+                result = result + " "
+            end
+            result = result + format:Short(values:Get(i))
+            i = i + 1
+        end
+        return result
+    end
+end

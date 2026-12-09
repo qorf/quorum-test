@@ -1,0 +1,25 @@
+tiny: 0.5 to 0.512, step 0.002, decimals 3, ticks [0.5 0.502 0.504 0.506 0.508 0.51 0.512]
+huge: 0 to 180000000, step 20000000, decimals 0, ticks [0 20000000 40000000 60000000 80000000 100000000 120000000 140000000 160000000 180000000]
+bars from 0: 0 to 180000000, step 20000000, decimals 0, ticks [0 20000000 40000000 60000000 80000000 100000000 120000000 140000000 160000000 180000000]
+signed: -4 to 14, step 2, decimals 0, ticks [-4 -2 0 2 4 6 8 10 12 14]
+fraction: 0 to 0.4, step 0.05, decimals 2, ticks [0 0.05 0.1 0.15 0.2 0.25 0.3 0.35 0.4]
+zero to one: 0 to 1, step 0.2, decimals 1, ticks [0 0.2 0.4 0.6 0.8 1]
+under 100: 0 to 100, step 20, decimals 0, ticks [0 20 40 60 80 100]
+one value: 2.7 to 3.3, step 0.1, decimals 1, ticks [2.7 2.8 2.9 3 3.1 3.2 3.3]
+all zero: 0 to 1, step 0.2, decimals 1, ticks [0 0.2 0.4 0.6 0.8 1]
+small: 0 to 0.002, step 0.0005, decimals 4, ticks [0 0.0005 0.001 0.0015 0.002]
+wide signed: -500000 to 2000000, step 500000, decimals 0, ticks [-500000 0 500000 1000000 1500000 2000000]
+negative: -900 to 0, step 100, decimals 0, ticks [-900 -800 -700 -600 -500 -400 -300 -200 -100 0]
+room for 4: 0 to 100, step 50, decimals 0, ticks [0 50 100]
+minimum and interval set: 0 to 200000000, step 25000000, decimals 0, ticks [0 25000000 50000000 75000000 100000000 125000000 150000000 175000000 200000000]
+minimum and maximum set: -10 to 750, step 100, decimals 0, ticks [0 100 200 300 400 500 600 700]
+tick count set: 0 to 1, step 0.25, decimals 2, ticks [0 0.25 0.5 0.75 1]
+maximum set: 0 to 120, step 20, decimals 0, ticks [0 20 40 60 80 100 120]
+NiceStep(0.013) = 0.01
+NiceStep(370) = 500
+NiceStep(8) = 10
+NextNiceStep(0.2) = 0.5
+NextNiceStep(5) = 10
+DecimalsFor(0.05) = 2
+DecimalsFor(500) = 0
+DecimalsFor(0.1 + 0.2) = 1

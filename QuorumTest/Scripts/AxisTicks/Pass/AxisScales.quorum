@@ -1,0 +1,158 @@
+use Libraries.Interface.Controls.Charts.Scales.AxisTicks
+use Libraries.Interface.Controls.Charts.Scales.AxisScale
+use Libraries.Interface.Controls.Charts.Scales.LogScale
+use Libraries.Interface.Controls.Charts.Scales.PowerScale
+use Libraries.Interface.Controls.Charts.Scales.SquareRootScale
+use Libraries.Interface.Controls.Charts.Scales.SymlogScale
+use Libraries.Data.Formats.NumberFormatter
+use Libraries.Containers.Array
+
+/*
+Tests the axis scales: where a value falls along the axis (ToFraction, 0 at
+the start, 1 at the end), back again (FromFraction), and the ticks each
+scale picks. Log ticks fall on powers of 10, with 2 and 5 times each power
+when there are few powers; 0 and negative values have no place on a log
+scale. Symlog (D3's scaleSymlog transform, sign(x) ln(1 + |x| / c)) has a
+place for every value, with ticks on 0 and plus or minus c times powers of
+10. Power and square root scales use the linear ticks.
+*/
+class Main
+    NumberFormatter format
+
+    action Main
+        AxisTicks linearRule
+        linearRule:SetDataRange(3, 97)
+        AxisScale linear
+        linear:Calculate(linearRule)
+        Show("linear", linear)
+        output "linear ToFraction(50) = " + Round(linear:ToFraction(50))
+        output "linear FromFraction(0.25) = " + Round(linear:FromFraction(0.25))
+        output "linear Span(20, 60) = " + Round(linear:Span(20, 60))
+        output "linear baseline = " + format:Short(linear:GetBaseline())
+
+        AxisTicks wide
+        wide:SetDataRange(1, 1000000)
+        LogScale log
+        log:Calculate(wide)
+        Show("log, 1 to 1000000", log)
+        output "log ToFraction(10) = " + Round(log:ToFraction(10))
+        output "log ToFraction(1000) = " + Round(log:ToFraction(1000))
+        output "log FromFraction(0.5) = " + Round(log:FromFraction(0.5))
+        output "log CanShow(0) = " + log:CanShow(0) + ", CanShow(-2) = " + log:CanShow(-2) + ", CanShow(0.01) = " + log:CanShow(0.01)
+        output "log baseline = " + format:Short(log:GetBaseline())
+
+        AxisTicks few
+        few:SetDataRange(3, 500)
+        LogScale shortLog
+        shortLog:Calculate(few)
+        Show("log, 3 to 500", shortLog)
+
+        AxisTicks withZero
+        withZero:SetDataRange(-2, 2500)
+        LogScale zeroLog
+        zeroLog:SetSmallestPositive(3)
+        zeroLog:Calculate(withZero)
+        Show("log with 0 and -2, smallest above 0 is 3", zeroLog)
+
+        AxisTicks small
+        small:SetDataRange(0.002, 0.9)
+        LogScale smallLog
+        smallLog:Calculate(small)
+        Show("log, 0.002 to 0.9", smallLog)
+        output "log decimals of 0.01 = " + smallLog:GetDecimals(0.01)
+
+        AxisTicks rootRule
+        rootRule:SetDataRange(0, 100)
+        SquareRootScale root
+        root:Calculate(rootRule)
+        Show("square root", root)
+        output "square root ToFraction(25) = " + Round(root:ToFraction(25))
+        output "square root FromFraction(0.5) = " + Round(root:FromFraction(0.5))
+
+        PowerScale cube
+        cube:SetExponent(3)
+        cube:SetDomain(-2, 2)
+        output "power 3 ToFraction(1) = " + Round(cube:ToFraction(1))
+        output "power 3 ToFraction(-1) = " + Round(cube:ToFraction(-1))
+        output "power 3 FromFraction(0.5) = " + Round(cube:FromFraction(0.5))
+
+        AxisTicks signed
+        signed:SetDataRange(-50000, 2000000)
+        SymlogScale symlog
+        symlog:Calculate(signed)
+        Show("symlog, -50000 to 2000000", symlog)
+        output "symlog ToFraction(0) = " + Round(symlog:ToFraction(0))
+        output "symlog FromFraction(ToFraction(1234)) = " + Round(symlog:FromFraction(symlog:ToFraction(1234)))
+        output "symlog CanShow(0) = " + symlog:CanShow(0) + ", CanShow(-50000) = " + symlog:CanShow(-50000)
+
+        SymlogScale even
+        even:SetDomain(-100, 100)
+        output "symlog ToFraction(0) on -100 to 100 = " + Round(even:ToFraction(0))
+        output "symlog ToFraction(-10) + ToFraction(10) on -100 to 100 = " + Round(even:ToFraction(-10) + even:ToFraction(10))
+
+        AxisTicks near
+        near:SetDataRange(0, 500)
+        SymlogScale constant100
+        constant100:SetConstant(100)
+        constant100:Calculate(near)
+        Show("symlog constant 100, 0 to 500", constant100)
+
+        AxisScale reversed
+        reversed:Calculate(linearRule)
+        reversed:SetReversed(true)
+        Show("reversed linear", reversed)
+        output "reversed ToFraction(25) = " + Round(reversed:ToFraction(25)) + ", ToFraction(0) = " + Round(reversed:ToFraction(0))
+        output "reversed FromFraction(0.25) = " + Round(reversed:FromFraction(0.25))
+        output "reversed Span(20, 60) = " + Round(reversed:Span(20, 60))
+
+        AxisScale clamped
+        clamped:Calculate(linearRule)
+        clamped:SetClamped(true)
+        output "clamped ToFraction(150) = " + Round(clamped:ToFraction(150)) + ", ToFraction(-50) = " + Round(clamped:ToFraction(-50)) + ", ToFraction(50) = " + Round(clamped:ToFraction(50))
+        output "clamped ToFractionPastEnds(150) = " + Round(clamped:ToFractionPastEnds(150))
+        output "clamped Span(50, 150) = " + Round(clamped:Span(50, 150))
+        output "clamped HidesValue(150) = " + clamped:HidesValue(150) + ", HidesValue(100) = " + clamped:HidesValue(100) + ", HidesValue(50) = " + clamped:HidesValue(50)
+        output "unclamped HidesValue(150) = " + linear:HidesValue(150) + ", ToFraction(150) = " + Round(linear:ToFraction(150))
+        clamped:SetReversed(true)
+        output "clamped and reversed ToFraction(150) = " + Round(clamped:ToFraction(150)) + ", ToFraction(-50) = " + Round(clamped:ToFraction(-50))
+
+        AxisTicks wideRule
+        wideRule:SetDataRange(1, 1000000)
+        LogScale wideLog
+        wideLog:Calculate(wideRule)
+        output "log HidesValue(0) = " + wideLog:HidesValue(0) + ", minor lines per decade: " + wideLog:GetMinorCount(4)
+        Array<number> chosen
+        chosen:Add(1)
+        chosen:Add(50)
+        chosen:Add(3000)
+        wideLog:UseTicks(chosen)
+        Show("log with chosen ticks", wideLog)
+        output "log with chosen ticks, minor lines: " + wideLog:GetMinorCount(4)
+        AxisScale chosenLinear
+        chosenLinear:Calculate(linearRule)
+        chosenLinear:UseTicks(chosen)
+        Show("linear with chosen ticks", chosenLinear)
+    end
+
+    action Show(text name, AxisScale scale)
+        output name + ": " + format:Short(scale:GetMinimum()) + " to " + format:Short(scale:GetMaximum()) + ", ticks [" + Join(scale:GetTicks()) + "]"
+    end
+
+    /* Rounds to 6 decimals, so the line doesn't depend on the last digits of the arithmetic. */
+    action Round(number value) returns text
+        return format:Short(value)
+    end
+
+    action Join(Array<number> values) returns text
+        text result = ""
+        integer i = 0
+        repeat while i < values:GetSize()
+            if i > 0
+                result = result + " "
+            end
+            result = result + format:Short(values:Get(i))
+            i = i + 1
+        end
+        return result
+    end
+end
