@@ -1,4 +1,5 @@
 use Libraries.Containers.Array
+use Libraries.Data.Containers.NumberBuffer
 use Libraries.Language.Errors.InvalidArgumentError
 use Libraries.Fabrication.Geometry.Contour
 use Libraries.Fabrication.Geometry.TriangleMesh
@@ -33,7 +34,7 @@ class Main
         mesh:Load(models:Cube())
         MeshSlicer slicer
         slicer:SetTriangles(mesh)
-        Array<number> planes = slicer:BuildPlanes(0, 20, 0.2)
+        NumberBuffer planes = slicer:BuildPlanes(0, 20, 0.2)
         ContourGenerator generator
         Array<Contour> contours = generator:Build(slicer:Slice(planes), planes:GetSize(), 0.2)
         output "one loop per layer: " + contours:GetSize()

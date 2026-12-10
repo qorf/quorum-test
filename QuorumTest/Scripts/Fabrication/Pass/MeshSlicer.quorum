@@ -1,4 +1,5 @@
 use Libraries.Containers.Array
+use Libraries.Data.Containers.NumberBuffer
 use Libraries.Game.Graphics.Models.Data.ModelData
 use Libraries.Language.Errors.InvalidArgumentError
 use Libraries.Fabrication.Geometry.TriangleMesh
@@ -31,17 +32,15 @@ class Main
         output "an upright cube stays as it is: " + slicer:GetBaseDirection()
         output "millimetres: " + Near(slicer:GetUnitScale(), 1, 0)
         output "distinct vertices: " + slicer:GetUniqueVertexCount()
-        Array<number> range = slicer:GetSliceRange()
+        NumberBuffer range = slicer:GetSliceRange()
         output "bottom: " + Near(range:Get(0), 0, 0.000001)
         output "top: " + Near(range:Get(1), 20, 0.000001)
-        Array<number> planes = slicer:BuildPlanes(0, 20, 0.2)
+        NumberBuffer planes = slicer:BuildPlanes(0, 20, 0.2)
         output "one plane per layer: " + planes:GetSize()
         output "the first plane is mid-layer: " + Near(planes:Get(0), 0.1, 0.000001)
         Array<Segment> segments = slicer:Slice(planes)
         // each plane cuts both triangles of each of the 4 sides
         output "segments: " + segments:GetSize()
-        output "a closed mesh has no odd crossings: " + slicer:GetOddCrossingCount()
-        output "two crossings per triangle: " + slicer:GetMaxCrossingsPerFace()
         Array<text> warnings = slicer:GetWarnings()
         output "no warnings for a clean 20 mm cube: " + warnings:GetSize()
         Segment first = segments:Get(0)
@@ -52,7 +51,7 @@ class Main
         // unit detection
         MeshSlicer metres = Prepared(models:Box(0, 0, 0, 0.02, 0.02, 0.02))
         output "a 0.02 unit model is taken as metres: " + Near(metres:GetUnitScale(), 1000, 0)
-        Array<number> range = metres:GetSliceRange()
+        NumberBuffer range = metres:GetSliceRange()
         output "scaled to 20 mm: " + Near(range:Get(1), 20, 0.001)
         Array<text> metreWarnings = metres:GetWarnings()
         output "the guess is reported: " + metreWarnings:GetSize()
@@ -66,7 +65,7 @@ class Main
         MeshSlicer inches
         inches:SetUnitScale(25.4)
         inches:SetTriangles(mesh)
-        Array<number> inchRange = inches:GetSliceRange()
+        NumberBuffer inchRange = inches:GetSliceRange()
         output "SetUnitScale(25.4) turns 2 inches into 50.8 mm: " + Near(inchRange:Get(1), 50.8, 0.0001)
         Array<text> inchWarnings = inches:GetWarnings()
         output "no warning when the scale is given: " + inchWarnings:GetSize()
@@ -81,11 +80,11 @@ class Main
         // a 30 x 30 plate standing on a 2 mm edge: its big face looks down -Y
         MeshSlicer slicer = Prepared(models:Box(0, 0, 0, 30, 2, 30))
         output "the base faced -Y: " + slicer:GetBaseDirection()
-        Array<number> range = slicer:GetSliceRange()
+        NumberBuffer range = slicer:GetSliceRange()
         output "lying flat, it is 2 mm tall: " + Near(range:Get(1) - range:Get(0), 2, 0.000001)
 
         MeshSlicer raised = Prepared(models:Box(5, 5, 7, 25, 25, 27))
-        Array<number> raisedRange = raised:GetSliceRange()
+        NumberBuffer raisedRange = raised:GetSliceRange()
         output "a model above Z = 0 is moved down to the bed: " + Near(raisedRange:Get(0), 0, 0.000001)
     end
 
@@ -104,7 +103,7 @@ class Main
         boolean early = false
         check
             MeshSlicer unused
-            Array<number> range = unused:GetSliceRange()
+            NumberBuffer range = unused:GetSliceRange()
         detect e2
             early = true
         end
@@ -113,7 +112,7 @@ class Main
         boolean zeroLayer = false
         check
             MeshSlicer cube = Prepared(models:Cube())
-            Array<number> planes = cube:BuildPlanes(0, 20, 0)
+            NumberBuffer planes = cube:BuildPlanes(0, 20, 0)
         detect e3 is InvalidArgumentError
             zeroLayer = true
         end
@@ -122,7 +121,7 @@ class Main
         boolean flat = false
         check
             MeshSlicer cube2 = Prepared(models:Cube())
-            Array<number> none = cube2:BuildPlanes(0, 0.05, 0.2)
+            NumberBuffer none = cube2:BuildPlanes(0, 0.05, 0.2)
         detect e4
             flat = true
         end

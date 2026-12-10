@@ -10,6 +10,8 @@ use Libraries.Interface.Controls.Charts.Graphics.Plot
 use Libraries.Interface.Controls.Charts.Graphics.PieBox
 use Libraries.Interface.Controls.Charts.Graphics.PieSlice
 use Libraries.Containers.Array
+use Libraries.Interface.Controls.Charts.Graphics.ChartPoint
+use Libraries.Interface.Controls.Charts.Graphics.ChartLine
 
 /*
 Tests charts made from three factors (and two, through the creators), which

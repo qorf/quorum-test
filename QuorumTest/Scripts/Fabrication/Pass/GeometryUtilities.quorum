@@ -1,4 +1,6 @@
 use Libraries.Containers.Array
+use Libraries.Data.Containers.NumberBuffer
+use Libraries.Data.Containers.IntegerBuffer
 use Libraries.Fabrication.Geometry.Contour
 use Libraries.Fabrication.Geometry.GeometryUtilities
 use Tests.Fabrication.TestModels
@@ -31,7 +33,7 @@ class Main
 
     action Sorting
         // SortNumbers
-        Array<number> values
+        NumberBuffer values
         values:Add(3)
         values:Add(-1)
         values:Add(2.5)
@@ -49,7 +51,7 @@ class Main
         output "ascending order: " + sorted
         output "smallest first: " + Near(values:Get(0), -1, 0)
         output "largest last: " + Near(values:Get(4), 3, 0)
-        Array<number> empty
+        NumberBuffer empty
         util:SortNumbers(empty)
         output "an empty list: " + empty:GetSize()
     end
@@ -73,15 +75,15 @@ class Main
 
     action Buckets
         // BucketByPlane
-        Array<integer> planeOf
+        IntegerBuffer planeOf
         planeOf:Add(2)
         planeOf:Add(0)
         planeOf:Add(2)
         planeOf:Add(-1)
         planeOf:Add(9)
         planeOf:Add(1)
-        Array<integer> starts
-        Array<integer> order
+        IntegerBuffer starts
+        IntegerBuffer order
         util:BucketByPlane(planeOf, 3, starts, order)
         output "planeCount + 1 starts: " + starts:GetSize()
         output "out-of-range planes are left out: " + order:GetSize()
