@@ -27,6 +27,8 @@ use Science.Tests.SummarizeTest
 use Science.Tests.SummarizeFromSelectionTest
 use Science.Tests.FilterTest
 use Science.Tests.BetaDistributionTest
+use Science.Tests.IndependentSuccessCountDistributionTest
+use Science.Tests.OneSidedInformationTest
 use Science.Tests.CompareMeansPairwiseUnfittedStrictCorrectionTest
 use Science.Tests.CompareMeansPairwiseFittedStrictCorrectionTest
 use Science.Tests.CompareMeansPairwiseFittedLenientCorrectionTest
@@ -406,6 +408,12 @@ class ScienceTester
     action BetaDistribution
         BetaDistributionTest test
         tester:Run(test)
+
+        // one-sided rank and McNemar tests (2026-12-10): the binomial distribution and the values the tests expose
+        IndependentSuccessCountDistributionTest successCounts
+        tester:Run(successCounts)
+        OneSidedInformationTest oneSidedInformation
+        tester:Run(oneSidedInformation)
     end
 
     action GammaDistribution

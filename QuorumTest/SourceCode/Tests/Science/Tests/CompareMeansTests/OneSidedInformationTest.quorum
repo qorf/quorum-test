@@ -1,0 +1,130 @@
+package Science.Tests
+
+use Libraries.Testing.Test
+use Libraries.Containers.Array
+use Libraries.Containers.HashTable
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Tests.CompareMeans
+use Libraries.Compute.Statistics.Tests.CompareCounts
+use Libraries.Compute.Statistics.Reporting.CompareMeansResult
+use Libraries.Compute.Statistics.Reporting.CompareCountsResult
+
+/*
+    This class tests the values the rank tests and McNemar's test expose for
+    one-sided tests (added 2026-12-10), on small made-up data worked out by
+    hand and checked with R 4.6.2 (Data/References/OneSidedInformation.R:
+    rank, wilcox.test's V and W, table and mcnemar.test give the same
+    numbers):
+        - one-sample Wilcoxon signed-rank against 0 on 1, 2, 2, 3, 5, 6, -1,
+          -2: the absolute values' ranks are 1.5, 4, 4, 6, 7, 8, 1.5, 4, so
+          the positive rank sum is 30.5, the negative 5.5, n = 8; the ties
+          (two 1s, three 2s) give a tie correction sum of (8 - 2) + (27 -
+          3) = 30; the continuity correction is 0.5;
+        - paired Wilcoxon on before 5, 6, 7, 8 and after 3, 6, 9, 5: the
+          differences before minus after are 2, 0, -2, 3; the 0 is dropped
+          (n = 3), the ranks are 1.5, 1.5, 3, so the rank sums are 4.5
+          (positive) and 1.5 (negative) with before first, and the tie
+          correction sum is 6. GetFirstOfDifference and
+          GetSecondOfDifference say which way the library subtracted, and
+          the rank sums must agree with it;
+        - Mann-Whitney on A 1, 3, 5, 7 and B 2, 4, 6, 6: the ranks are A 1,
+          3, 5, 8 (sum 17) and B 2, 4, 6.5, 6.5 (sum 19), so A's U is 17 -
+          10 = 7 and B's 19 - 10 = 9 (they add to 4 x 4 = 16), and the tie
+          correction sum is 6;
+        - McNemar on 14 people's before and after, no or yes: 3 stayed no, 4
+          stayed yes, 5 went from no to yes and 2 from yes to no. The
+          measurements and categories name the table, and GetChangeCount
+          gives each change.
+*/
+class OneSidedInformationTest is Test
+
+    on create
+        SetName("Calculate OneSidedInformationTest: values for one-sided rank and McNemar tests")
+    end
+
+    action Run
+        text lf = ""
+        lf = lf:GetLineFeed()
+
+        // one-sample signed-rank
+        DataFrame values
+        values:LoadFromCommaSeparatedValue("x" + lf + "1" + lf + "2" + lf + "2" + lf + "3" + lf + "5" + lf + "6" + lf + "-1" + lf + "-2")
+        values:AddSelectedColumn(0)
+        CompareMeans oneSample
+        oneSample:Ranked(true)
+        values:Calculate(oneSample)
+        HashTable<text, number> proposed = oneSample:GetResult():GetInformation():GetValue("proposed")
+        Check(proposed:GetValue("used"), 8.0)
+        Check(proposed:GetValue("positive rank sum"), 30.5)
+        Check(proposed:GetValue("negative rank sum"), 5.5)
+        Check(proposed:GetValue("tie correction sum"), 30.0)
+        Check(proposed:GetValue("continuity correction"), 0.5)
+
+        // paired signed-rank
+        DataFrame pairs
+        pairs:LoadFromCommaSeparatedValue("before,after" + lf + "5,3" + lf + "6,6" + lf + "7,9" + lf + "8,5")
+        pairs:AddSelectedColumnRange(0, 1)
+        CompareMeans paired
+        paired:Ranked(true)
+        paired:Paired(true)
+        pairs:Calculate(paired)
+        CompareMeansResult pairedResult = paired:GetResult()
+        HashTable<text, number> difference = pairedResult:GetInformation():GetValue("difference")
+        Check(difference:GetValue("used"), 3.0)
+        Check(difference:GetValue("tie correction sum"), 6.0)
+        Check(difference:GetValue("continuity correction"), 0.5)
+        text first = pairedResult:GetFirstOfDifference()
+        text second = pairedResult:GetSecondOfDifference()
+        Check(true, (first = "before" and second = "after") or (first = "after" and second = "before"))
+        if first = "before"
+            Check(difference:GetValue("positive rank sum"), 4.5)
+            Check(difference:GetValue("negative rank sum"), 1.5)
+        else
+            Check(difference:GetValue("positive rank sum"), 1.5)
+            Check(difference:GetValue("negative rank sum"), 4.5)
+        end
+
+        // Mann-Whitney
+        DataFrame groups
+        groups:LoadFromCommaSeparatedValue("A,B" + lf + "1,2" + lf + "3,4" + lf + "5,6" + lf + "7,6")
+        groups:AddSelectedColumnRange(0, 1)
+        CompareMeans ranks
+        ranks:Ranked(true)
+        groups:Calculate(ranks)
+        HashTable<text, HashTable<text, number>> information = ranks:GetResult():GetInformation()
+        Check(information:GetValue("A"):GetValue("rank sum"), 17.0)
+        Check(information:GetValue("A"):GetValue("U"), 7.0)
+        Check(information:GetValue("B"):GetValue("rank sum"), 19.0)
+        Check(information:GetValue("B"):GetValue("U"), 9.0)
+        Check(information:GetValue("A_B"):GetValue("tie correction sum"), 6.0)
+        Check(information:GetValue("A_B"):GetValue("continuity correction"), 0.5)
+
+        // McNemar
+        DataFrame answers
+        text rows = "before,after"
+        rows = rows + lf + "no,no" + lf + "no,no" + lf + "no,no"
+        rows = rows + lf + "yes,yes" + lf + "yes,yes" + lf + "yes,yes" + lf + "yes,yes"
+        rows = rows + lf + "no,yes" + lf + "no,yes" + lf + "no,yes" + lf + "no,yes" + lf + "no,yes"
+        rows = rows + lf + "yes,no" + lf + "yes,no"
+        answers:LoadFromCommaSeparatedValue(rows)
+        answers:AddSelectedColumns("before,after")
+        CompareCounts changes = answers:CompareRelatedCounts()
+        CompareCountsResult changeResult = changes:GetResult()
+        Array<text> measurements = changeResult:GetMeasurements()
+        Array<text> categories = changeResult:GetCategories()
+        Check(measurements:GetSize(), 2)
+        Check(categories:GetSize(), 2)
+        Check(true, categories:Has("no") and categories:Has("yes"))
+        if measurements:GetSize() = 2
+            if measurements:Get(0) = "before"
+                Check(changeResult:GetChangeCount("no", "yes"), 5)
+                Check(changeResult:GetChangeCount("yes", "no"), 2)
+            else
+                Check(changeResult:GetChangeCount("yes", "no"), 5)
+                Check(changeResult:GetChangeCount("no", "yes"), 2)
+            end
+            Check(changeResult:GetChangeCount("no", "no"), 3)
+            Check(changeResult:GetChangeCount("yes", "yes"), 4)
+        end
+    end
+end
