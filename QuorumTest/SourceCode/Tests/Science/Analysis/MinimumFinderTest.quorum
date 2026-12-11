@@ -1,0 +1,38 @@
+package Science.Tests
+use Libraries.Compute.Vector
+use Libraries.Compute.Statistics.Analysis.MinimumFinder
+use Libraries.Compute.Statistics.Analysis.MultivariateAction
+
+/*
+    MinimumFinder (Nelder-Mead) on a function whose smallest value is known:
+    (x - 1)^2 + 10 (y + 2)^2 + 3, smallest at (1, -2), where it is 3. The
+    test is the function itself, as ZeroFinderTest is RootFinder's.
+    Points to 1e-4, the value to 1e-8.
+*/
+class MinimumFinderTest is ReferenceValueTest, MultivariateAction
+    constant number POINT_TOLERANCE = 0.0001
+    constant number VALUE_TOLERANCE = 0.00000001
+
+    on create
+        SetName("Minimum finder (Nelder-Mead)")
+    end
+
+    action Run
+        Vector start
+        start:SetSize(2)
+        start:Set(0, 5)
+        start:Set(1, 5)
+        MinimumFinder search
+        Vector best = search:Minimize(me, start)
+        Near(best:Get(0), 1, POINT_TOLERANCE, "the smallest point's x")
+        Near(best:Get(1), -2, POINT_TOLERANCE, "the smallest point's y")
+        Near(search:GetBestValue(), 3, VALUE_TOLERANCE, "the smallest value")
+        Finish()
+    end
+
+    action Calculate(Vector point) returns number
+        number x = point:Get(0) - 1
+        number y = point:Get(1) + 2
+        return x * x + 10 * y * y + 3
+    end
+end

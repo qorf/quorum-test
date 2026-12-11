@@ -1,0 +1,48 @@
+package Science.Tests
+use Libraries.Containers.Array
+use Libraries.Compute.Statistics.Analysis.EffectSizeInterval
+
+/*
+    EffectSizeInterval: confidence intervals on partial eta squared, Cohen's
+    d, a chi-squared test's noncentrality, and a correlation.
+
+    References: R 4.6.2. The noncentral intervals invert pf, pt and pchisq
+    with ncp over the noncentrality using uniroot (tol = 1e-14), with a
+    lower bound of 0 when even the central distribution's probability is
+    below the target; the correlation intervals are tanh(atanh(r) +/-
+    qnorm((1 + confidence) / 2) se). Bounds to 1e-6.
+*/
+class EffectSizeIntervalTest is ReferenceValueTest
+    constant number TOLERANCE = 0.000001
+
+    on create
+        SetName("Effect size intervals, against R")
+    end
+
+    action Run
+        EffectSizeInterval interval
+        Bounds(interval:PartialEtaSquared(8.73, 3, 76, 0.95), 0.083728650464, 0.384046392071, "partial eta squared, F = 8.73 (3 and 76 df), 95%")
+        Bounds(interval:PartialEtaSquared(8.73, 3, 76, 0.90), 0.104840804806, 0.360493912070, "partial eta squared, F = 8.73 (3 and 76 df), 90%")
+        Bounds(interval:PartialEtaSquared(0.5, 2, 40, 0.95), 0, 0.139888268889, "partial eta squared, F = 0.5 (2 and 40 df), 95%: the lower bound is 0")
+        Bounds(interval:CohensD(2.4, 24, 0.2, 0.95), 0.0609312559728, 0.8901499445144, "Cohen's d, t = 2.4 (24 df), scale 0.2, 95%")
+        Bounds(interval:CohensD(-1.1, 30, 0.25, 0.95), -0.76762718036, 0.22210411639, "Cohen's d, t = -1.1 (30 df), scale 0.25, 95%")
+        Bounds(interval:ChiSquaredNoncentrality(12.5, 3, 0.95), 1.15966810693, 27.69801965074, "chi-squared noncentrality, 12.5 (3 df), 95%")
+        Bounds(interval:Correlation(0.45, 40, false, 0.95), 0.161069204370, 0.667885665933, "Pearson's r = 0.45, n = 40, 95%")
+        Bounds(interval:Correlation(-0.3, 25, true, 0.90), -0.5836674549071, 0.0489288307507, "Spearman's rho = -0.3, n = 25, 90%")
+
+        Array<number> tooFew = interval:Correlation(0.5, 3, false, 0.95)
+        That(tooFew:IsEmpty(), "a correlation of 3 pairs has no interval")
+        Array<number> tooLarge = interval:CohensD(40, 10, 0.3, 0.95)
+        That(tooLarge:IsEmpty(), "Cohen's d with t = 40 has no interval")
+        Finish()
+    end
+
+    private action Bounds(Array<number> bounds, number lower, number upper, text what)
+        if bounds:GetSize() not= 2
+            That(false, what + ": two bounds, got " + bounds:GetSize())
+        else
+            Near(bounds:Get(0), lower, TOLERANCE, what + ", lower bound")
+            Near(bounds:Get(1), upper, TOLERANCE, what + ", upper bound")
+        end
+    end
+end

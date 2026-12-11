@@ -1,0 +1,94 @@
+package Science.Tests
+use Libraries.Compute.Statistics.Distributions.ClassificationDistribution
+use Libraries.Compute.Statistics.Distributions.VarianceRatioDistribution
+use Libraries.Compute.Statistics.Distributions.HeavyTailNormalDistribution
+
+/*
+    The noncentral F, t and chi-squared distributions: the existing
+    distributions set up with a noncentrality (Setup with one more value),
+    as R's pf, pt and pchisq take ncp. Checks the lower and upper tails
+    (the upper computed directly, so tiny tails keep their digits), the
+    inverse, the mean and the variance, and that a noncentrality of 0 is the
+    usual distribution.
+
+    References: R 4.6.2. Probabilities from pf, pt and pchisq with ncp
+    (lower.tail = FALSE for the upper tails), except the three tiny tails.
+    R computes those as 1 minus the lower tail, which is wrong there by up
+    to about 1e-9 (F), 1e-12 (t) and 1e-12 (chi-squared): R gives
+    1.989226773036e-5, 3.70202746236e-9 and 5.155612077973e-13. The
+    references for these are instead: for F and chi-squared, the Poisson
+    sums of R's central upper tails, sum(dpois(j, ncp / 2) * pbeta(...,
+    lower.tail = FALSE)) and the same with pchisq, which for F agrees with
+    integrate(df) to 13 digits; for t, P(Z > 12 sqrt(V / 20) - 1) for a
+    standard normal Z and chi-squared V, integrated over V and, separately,
+    over Z (integrate, rel.tol = 1e-14), which agree to 13 digits. Inverses
+    from qf, qt and qchisq, means and variances by integrating x and (x - mean)^2 times df,
+    dt and dchisq with ncp (integrate, rel.tol = 1e-12); they agree with the
+    closed forms in each class's comments. Ordinary values to 1e-9, tiny
+    tails to one part in 10^8 of their size, inverses to 1e-6, means and
+    variances to 1e-8.
+*/
+class NoncentralDistributionTest is ReferenceValueTest
+    constant number TOLERANCE = 0.000000001
+    constant number FRACTION = 0.00000001
+    constant number INVERSE_TOLERANCE = 0.000001
+    constant number MOMENT_TOLERANCE = 0.00000001
+
+    on create
+        SetName("Noncentral F, t and chi-squared distributions, against R")
+    end
+
+    action Run
+        VarianceRatioDistribution f
+        f:Setup(2, 41, 10)
+        Near(f:CumulativeDistribution(3), 0.189764106553, TOLERANCE, "noncentral F (2 and 41 df, noncentrality 10) CumulativeDistribution(3)")
+        Near(f:Survival(3), 0.810235893447, TOLERANCE, "noncentral F (2 and 41 df, noncentrality 10) Survival(3)")
+        Relative(f:Survival(40), 0.000019891513580805, FRACTION, "noncentral F (2 and 41 df, noncentrality 10) Survival(40)")
+        Near(f:InverseCumulativeDistribution(0.5), 5.580962791051, INVERSE_TOLERANCE, "noncentral F (2 and 41 df, noncentrality 10) InverseCumulativeDistribution(0.5)")
+        Near(f:GetMean(), 6.307692307692, MOMENT_TOLERANCE, "noncentral F (2 and 41 df, noncentrality 10) GetMean")
+        Near(f:GetVariance(), 14.96492350339, MOMENT_TOLERANCE, "noncentral F (2 and 41 df, noncentrality 10) GetVariance")
+        Near(f:GetNoncentrality(), 10, TOLERANCE, "noncentral F GetNoncentrality")
+
+        VarianceRatioDistribution central
+        central:Setup(1, 41, 0)
+        Near(central:Survival(4.0785457), 0.0500000008385, TOLERANCE, "F (1 and 41 df, noncentrality 0) Survival(4.0785457), the usual F")
+
+        HeavyTailNormalDistribution t
+        t:Setup(20, 2.5)
+        Near(t:CumulativeDistribution(1.8), 0.243409548877, TOLERANCE, "noncentral t (20 df, noncentrality 2.5) CumulativeDistribution(1.8)")
+        Near(t:Survival(1.8), 0.756590451123, TOLERANCE, "noncentral t (20 df, noncentrality 2.5) Survival(1.8)")
+        Near(t:InverseCumulativeDistribution(0.9), 4.068218719909, INVERSE_TOLERANCE, "noncentral t (20 df, noncentrality 2.5) InverseCumulativeDistribution(0.9)")
+        Near(t:GetMean(), 2.598902444279, MOMENT_TOLERANCE, "noncentral t (20 df, noncentrality 2.5) GetMean")
+        Near(t:GetVariance(), 1.301261640652, MOMENT_TOLERANCE, "noncentral t (20 df, noncentrality 2.5) GetVariance")
+
+        HeavyTailNormalDistribution negative
+        negative:Setup(20, -0.5)
+        Near(negative:CumulativeDistribution(-1), 0.3150460201748, TOLERANCE, "noncentral t (20 df, noncentrality -0.5) CumulativeDistribution(-1)")
+
+        HeavyTailNormalDistribution farTail
+        farTail:Setup(20, 1)
+        Relative(farTail:Survival(12), 0.00000000370183499224, FRACTION, "noncentral t (20 df, noncentrality 1) Survival(12)")
+
+        HeavyTailNormalDistribution farLower
+        farLower:Setup(20, -1)
+        Relative(farLower:CumulativeDistribution(-12), 0.00000000370183499224, FRACTION, "noncentral t (20 df, noncentrality -1) CumulativeDistribution(-12)")
+
+        HeavyTailNormalDistribution centralT
+        centralT:Setup(5, 0)
+        Near(centralT:Survival(2), 0.0509697394149, TOLERANCE, "t (5 df, noncentrality 0) Survival(2), the usual t")
+
+        ClassificationDistribution chiSquared
+        chiSquared:Setup(3, 2.5)
+        Near(chiSquared:CumulativeDistribution(4), 0.431461499187, TOLERANCE, "noncentral chi-squared (3 df, noncentrality 2.5) CumulativeDistribution(4)")
+        Near(chiSquared:Survival(4), 0.568538500813, TOLERANCE, "noncentral chi-squared (3 df, noncentrality 2.5) Survival(4)")
+        Relative(chiSquared:Survival(80), 0.00000000000051556125572768, FRACTION, "noncentral chi-squared (3 df, noncentrality 2.5) Survival(80)")
+        Near(chiSquared:InverseCumulativeDistribution(0.25), 2.51113932152, INVERSE_TOLERANCE, "noncentral chi-squared (3 df, noncentrality 2.5) InverseCumulativeDistribution(0.25)")
+        Near(chiSquared:GetMean(), 5.5, MOMENT_TOLERANCE, "noncentral chi-squared (3 df, noncentrality 2.5) GetMean")
+        Near(chiSquared:GetVariance(), 16, MOMENT_TOLERANCE, "noncentral chi-squared (3 df, noncentrality 2.5) GetVariance")
+
+        ClassificationDistribution centralChiSquared
+        centralChiSquared:Setup(1, 0)
+        Near(centralChiSquared:Survival(3.84), 0.0500435212487, TOLERANCE, "chi-squared (1 df, noncentrality 0) Survival(3.84), the usual chi-squared")
+        Finish()
+    end
+end

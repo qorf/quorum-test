@@ -1,0 +1,248 @@
+package Science.Tests
+use Libraries.Compute.Matrix
+use Libraries.Compute.Vector
+use Libraries.Containers.Array
+use Libraries.Compute.MatrixTransform.OrthonormalTriangularDecomposition
+
+/*
+    OrthonormalTriangularDecomposition (QR, by Householder reflections) as
+    least squares uses it: Q and R made only when asked for,
+    ApplyOrthonormalTransposed (Q' B without making Q),
+    GetReducedUpperTriangularMatrix (the p by p R), the full-height
+    GetUpperTriangularMatrix, GetResult's shape, a second Calculate
+    replacing the first one's Q and R, and a column with nothing below
+    its diagonal (no reflection, so no division by 0).
+
+    References: R 4.6.2, qr() (LINPACK, no columns moved: pivot is 1, 2,
+    3), qr.R, qr.Q(complete = TRUE), t(Q) %*% B, lm's coefficients and
+    the residual sums of squares. R's Householder reflections choose the
+    same signs as this class (R's diagonal has the sign opposite to the
+    column's first value), so for a matrix with more rows than columns
+    every value agrees. For a square or wide matrix, R (and LAPACK)
+    leaves the last row unreflected, while this class reflects it too, so
+    R's last row and Q's last column have R's signs flipped; the expected
+    values here have them flipped. Both are QR decompositions: the test
+    also checks that Q R gives the matrix back. Values to 1e-12.
+*/
+class OrthonormalTriangularDecompositionTest is ReferenceValueTest
+    constant number TOLERANCE = 0.000000000001
+
+    on create
+        SetName("QR decomposition (OrthonormalTriangularDecomposition), against R")
+    end
+
+    action Run
+        TallMatrix()
+        WideMatrix()
+        SecondCalculate()
+        ColumnWithoutReflection()
+        Finish()
+    end
+
+    /* A 5 by 3 matrix, as in least squares, with a 5 by 2 right side. */
+    private action TallMatrix
+        Matrix a = Parse(5, 3, "2 -1 3 1 4 -2 -3 2 1 0 1 5 4 -2 2")
+        Matrix b = Parse(5, 2, "1 2 3 -1 0 4 2 2 -1 3")
+        OrthonormalTriangularDecomposition decomposition
+        decomposition:Calculate(a)
+
+        // first, before Q has been made
+        Matrix rotated = decomposition:ApplyOrthonormalTransposed(b)
+        Same(rotated, 5, 2, "-0.18257418583505536 -0.54772255750516607 "
+            + "-3.34466626927563437 0.17374889710522767 "
+            + "-1.25818436902198383 -4.29165636028406805 "
+            + "0.60518824536891624 -3.23445595711391887 "
+            + "-1.35299427014770535 2.18855926752699714", "5 by 3 matrix, ApplyOrthonormalTransposed")
+
+        Matrix reduced = decomposition:GetReducedUpperTriangularMatrix()
+        Same(reduced, 3, 3, "-5.4772255750516612 2.1908902300206643 -1.64316767251549734 "
+            + "0 -4.6043457732885358 0.95561893407875254 "
+            + "0 0 -6.27588977379544044", "5 by 3 matrix, GetReducedUpperTriangularMatrix")
+
+        Matrix full = decomposition:GetUpperTriangularMatrix()
+        Same(full, 5, 3, "-5.4772255750516612 2.1908902300206643 -1.64316767251549734 "
+            + "0 -4.6043457732885358 0.95561893407875254 "
+            + "0 0 -6.27588977379544044 "
+            + "0 0 0 "
+            + "0 0 0", "5 by 3 matrix, GetUpperTriangularMatrix")
+
+        text q = "-0.36514837167011072 0.043437224276306842 -0.37580178286200228 -0.514091022104047335 -0.677689689462361966 "
+            + "-0.18257418583505536 -0.955618934078752535 0.22097144832285751 -0.041127281768323733 -0.054215175156988878 "
+            + "0.54772255750516607 -0.173748897105227729 -0.32920236178711421 -0.651338804775500213 0.370398281775342231 "
+            + "0 -0.217186121381534647 -0.82977033655930144 0.510742170345207191 0.058769147318779122 "
+            + "-0.73029674334022143 0.086874448552613878 -0.11424374199004876 -0.221176772087520429 0.630197349851934985"
+        Matrix orthonormal = decomposition:GetOrthonormalMatrix()
+        Same(orthonormal, 5, 5, q, "5 by 3 matrix, GetOrthonormalMatrix")
+        Matrix expectedQ = Parse(5, 5, q)
+        Matrix transposed = decomposition:GetOrthonormalTransposedMatrix()
+        SameAs(transposed, expectedQ:Transpose(), "5 by 3 matrix, GetOrthonormalTransposedMatrix")
+        SameAs(orthonormal:Multiply(full), a, "5 by 3 matrix, Q R")
+
+        // least squares: R x = the first 3 rows of Q' B, and the rest are the residuals
+        Vector coefficients = BackSubstitute(reduced, rotated, 0)
+        text coefficientText = "0.28039920159680626 0.76802395209580809 0.20047904191616767"
+        SameVector(coefficients, coefficientText, "5 by 3 matrix, least squares coefficients from R and Q' B")
+        number residual = 0
+        integer row = 3
+        repeat while row < 5
+            residual = residual + rotated:Get(row, 0) * rotated:Get(row, 0)
+            row = row + 1
+        end
+        Near(residual, 2.1968463073852296, TOLERANCE, "5 by 3 matrix, residual sum of squares from Q' B's last rows")
+        Vector y
+        y:SetSize(5)
+        row = 0
+        repeat while row < 5
+            y:Set(row, b:Get(row, 0))
+            row = row + 1
+        end
+        SameVector(decomposition:Solve(y), coefficientText, "5 by 3 matrix, Solve")
+
+        // GetResult: the packed decomposition transposed, with R's values before the diagonal (row j, column i is R's row i, column j)
+        Matrix packed = decomposition:GetResult()
+        That(packed:GetRows() = 3 and packed:GetColumns() = 5, "5 by 3 matrix, GetResult is 3 by 5, got "
+            + packed:GetRows() + " by " + packed:GetColumns())
+        Near(packed:Get(1, 0), 2.1908902300206643, TOLERANCE, "5 by 3 matrix, GetResult row 1 column 0")
+        Near(packed:Get(2, 0), -1.64316767251549734, TOLERANCE, "5 by 3 matrix, GetResult row 2 column 0")
+        Near(packed:Get(2, 1), 0.95561893407875254, TOLERANCE, "5 by 3 matrix, GetResult row 2 column 1")
+    end
+
+    /* A 2 by 3 matrix: R is 2 by 3 and Q 2 by 2 (R's last row flipped, see above). */
+    private action WideMatrix
+        Matrix w = Parse(2, 3, "1 2 3 4 5 6")
+        OrthonormalTriangularDecomposition decomposition
+        decomposition:Calculate(w)
+        Matrix reduced = decomposition:GetReducedUpperTriangularMatrix()
+        Same(reduced, 2, 3, "-4.1231056256176606 -5.33578375079932599 -6.5484618759809905 "
+            + "0 0.72760687510899913 1.4552137502179974", "2 by 3 matrix, GetReducedUpperTriangularMatrix")
+        Matrix orthonormal = decomposition:GetOrthonormalMatrix()
+        Same(orthonormal, 2, 2, "-0.24253562503633308 0.97014250014533188 "
+            + "-0.97014250014533188 -0.24253562503633308", "2 by 3 matrix, GetOrthonormalMatrix")
+        SameAs(orthonormal:Multiply(reduced), w, "2 by 3 matrix, Q R")
+    end
+
+    /*
+        Calculate on a second matrix replaces the first one's Q and R, even
+        after they were made. The 3 by 3 matrix is the class's own example
+        (R's last row flipped, see above).
+    */
+    private action SecondCalculate
+        OrthonormalTriangularDecomposition decomposition
+        decomposition:Calculate(Parse(5, 3, "2 -1 3 1 4 -2 -3 2 1 0 1 5 4 -2 2"))
+        Matrix first = decomposition:GetOrthonormalMatrix()
+        Matrix firstR = decomposition:GetUpperTriangularMatrix()
+
+        Matrix c = Parse(3, 3, "12 -51 4 6 167 -68 -4 24 -41")
+        decomposition:Calculate(c)
+        Matrix r = decomposition:GetUpperTriangularMatrix()
+        Same(r, 3, 3, "-14 -21 14 0 -175 70 0 0 35", "second Calculate, GetUpperTriangularMatrix")
+        Matrix orthonormal = decomposition:GetOrthonormalMatrix()
+        Same(orthonormal, 3, 3, "-0.85714285714285714 0.39428571428571429 -0.33142857142857143 "
+            + "-0.42857142857142857 -0.90285714285714286 0.034285714285714286 "
+            + "0.28571428571428571 -0.17142857142857143 -0.94285714285714286", "second Calculate, GetOrthonormalMatrix")
+        Matrix transposed = decomposition:GetOrthonormalTransposedMatrix()
+        SameAs(transposed, orthonormal:Transpose(), "second Calculate, GetOrthonormalTransposedMatrix")
+    end
+
+    /*
+        The second column has nothing below its diagonal after the first
+        reflection (it is all 0), so it has no reflection: R's second
+        diagonal value is 0, and ApplyOrthonormalTransposed skips it rather
+        than dividing by 0. The first reflection only changes the first
+        row's sign.
+    */
+    private action ColumnWithoutReflection
+        Matrix z = Parse(3, 2, "1 0 0 0 0 0")
+        OrthonormalTriangularDecomposition decomposition
+        decomposition:Calculate(z)
+        Matrix rotated = decomposition:ApplyOrthonormalTransposed(Parse(3, 1, "1 2 3"))
+        Same(rotated, 3, 1, "-1 2 3", "column without a reflection, ApplyOrthonormalTransposed")
+        Same(decomposition:GetReducedUpperTriangularMatrix(), 2, 2, "-1 0 0 0", "column without a reflection, GetReducedUpperTriangularMatrix")
+        Same(decomposition:GetOrthonormalMatrix(), 3, 3, "-1 0 0 0 1 0 0 0 1", "column without a reflection, GetOrthonormalMatrix")
+    end
+
+    /* Solves the upper triangular R x = the first rows of one column of the right side. */
+    private action BackSubstitute(Matrix r, Matrix right, integer column) returns Vector
+        integer size = r:GetColumns()
+        Vector x
+        x:SetSize(size)
+        integer row = size - 1
+        repeat while row >= 0
+            number value = right:Get(row, column)
+            integer later = row + 1
+            repeat while later < size
+                value = value - r:Get(row, later) * x:Get(later)
+                later = later + 1
+            end
+            x:Set(row, value / r:Get(row, row))
+            row = row - 1
+        end
+        return x
+    end
+
+    /* A matrix from its values by row, separated by spaces. */
+    private action Parse(integer rows, integer columns, text values) returns Matrix
+        Array<text> parts = values:Split(" ")
+        Matrix matrix
+        matrix:Fill(rows, columns, 0)
+        integer row = 0
+        repeat while row < rows
+            integer column = 0
+            repeat while column < columns
+                text part = parts:Get(row * columns + column)
+                matrix:Set(row, column, part:ParseNumber())
+                column = column + 1
+            end
+            row = row + 1
+        end
+        return matrix
+    end
+
+    /* Checks a matrix's size and values against values by row, separated by spaces. */
+    private action Same(Matrix value, integer rows, integer columns, text expected, text what)
+        if value = undefined
+            That(false, what + ": got undefined")
+            return now
+        end
+        if value:GetRows() not= rows or value:GetColumns() not= columns
+            That(false, what + ": got " + value:GetRows() + " by " + value:GetColumns()
+                + ", expected " + rows + " by " + columns)
+            return now
+        end
+        SameAs(value, Parse(rows, columns, expected), what)
+    end
+
+    /* Checks a matrix against another of the same size. */
+    private action SameAs(Matrix value, Matrix expected, text what)
+        if value:GetRows() not= expected:GetRows() or value:GetColumns() not= expected:GetColumns()
+            That(false, what + ": got " + value:GetRows() + " by " + value:GetColumns()
+                + ", expected " + expected:GetRows() + " by " + expected:GetColumns())
+            return now
+        end
+        integer row = 0
+        repeat while row < expected:GetRows()
+            integer column = 0
+            repeat while column < expected:GetColumns()
+                Near(value:Get(row, column), expected:Get(row, column), TOLERANCE,
+                    what + " row " + row + " column " + column)
+                column = column + 1
+            end
+            row = row + 1
+        end
+    end
+
+    /* Checks a vector against values separated by spaces. */
+    private action SameVector(Vector value, text expected, text what)
+        Array<text> parts = expected:Split(" ")
+        if value:GetSize() not= parts:GetSize()
+            That(false, what + ": got " + value:GetSize() + " values, expected " + parts:GetSize())
+            return now
+        end
+        integer index = 0
+        repeat while index < parts:GetSize()
+            text part = parts:Get(index)
+            Near(value:Get(index), part:ParseNumber(), TOLERANCE, what + " value " + index)
+            index = index + 1
+        end
+    end
+end

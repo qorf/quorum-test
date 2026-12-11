@@ -1,0 +1,55 @@
+package Science.Tests
+use Libraries.Compute.Vector
+use Libraries.Containers.Array
+
+/*
+    Vector's Sum and Mean. Sum adds the values in order (an empty vector's
+    sum is 0); Mean is Sum divided by the number of values, and stops with
+    an error for an empty vector, which has no mean. The expected values
+    are exact by hand, except 0.1 + 0.2 + 0.3, which is 0.6 to within
+    1e-15 (each value is a binary fraction near its decimal).
+*/
+class VectorSumMeanTest is ReferenceValueTest
+    constant number TOLERANCE = 0.000000000000001
+
+    on create
+        SetName("Vector Sum and Mean")
+    end
+
+    action Run
+        Near(Make("1 2 4"):Sum(), 7, 0, "Sum of 1, 2, 4")
+        Near(Make("0.5 -1.25 3"):Sum(), 2.25, 0, "Sum of 0.5, -1.25, 3")
+        Near(Make("0.1 0.2 0.3"):Sum(), 0.6, TOLERANCE, "Sum of 0.1, 0.2, 0.3")
+        Vector empty
+        Near(empty:Sum(), 0, 0, "Sum of an empty vector")
+
+        Near(Make("1 2 6"):Mean(), 3, 0, "Mean of 1, 2, 6")
+        Near(Make("-4.5"):Mean(), -4.5, 0, "Mean of -4.5")
+        Near(Make("0.5 -1.25 3 1.75"):Mean(), 1, 0, "Mean of 0.5, -1.25, 3, 1.75")
+        Near(Make("0.1 0.2 0.3"):Mean(), 0.2, TOLERANCE, "Mean of 0.1, 0.2, 0.3")
+
+        boolean failed = false
+        check
+            number mean = empty:Mean()
+            AddFailure("Mean of an empty vector gave " + mean + ", but should stop with an error")
+        detect problem
+            failed = true
+        end
+        That(failed, "Mean of an empty vector stops with an error")
+        Finish()
+    end
+
+    /* A vector from values separated by spaces. */
+    private action Make(text values) returns Vector
+        Array<text> parts = values:Split(" ")
+        Vector vector
+        vector:SetSize(parts:GetSize())
+        integer index = 0
+        repeat while index < parts:GetSize()
+            text part = parts:Get(index)
+            vector:Set(index, part:ParseNumber())
+            index = index + 1
+        end
+        return vector
+    end
+end

@@ -101,6 +101,11 @@ use Science.Tests.ChiSquaredDistributionTest
 use Science.Tests.VarianceRatioDistributionTest
 use Science.Tests.NormalDistributionReferenceTest
 use Science.Tests.SurvivalTest
+use Science.Tests.NoncentralDistributionTest
+use Science.Tests.EffectSizeIntervalTest
+use Science.Tests.MinimumFinderTest
+use Science.Tests.VectorSumMeanTest
+use Science.Tests.OrthonormalTriangularDecompositionTest
 use Science.Tests.RangeRatioDistributionReferenceTest
 use Science.Tests.IntegrationPointsTest
 use Science.Tests.GammaFunctionTest
@@ -567,6 +572,16 @@ class ScienceTester
         tester:Run(issue9)
         CrossTabMissingValueTest issue10
         tester:Run(issue10)
+        NoncentralDistributionTest noncentral
+        tester:Run(noncentral)
+        EffectSizeIntervalTest effectSizeIntervals
+        tester:Run(effectSizeIntervals)
+        MinimumFinderTest minimum
+        tester:Run(minimum)
+        VectorSumMeanTest vectorSumMean
+        tester:Run(vectorSumMean)
+        OrthonormalTriangularDecompositionTest orthonormalTriangular
+        tester:Run(orthonormalTriangular)
     end
 
     action GetTester returns Tester
