@@ -1,0 +1,102 @@
+package ModelDesign.Tests
+
+use Libraries.Testing.Test
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.DataFrameSelection
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+
+/*
+    Checks that running a design leaves the data frame's selection as the
+    program set it: the same selection object, with the same column and
+    factor, after runs that use an ExperimentalDesign (compare means), test
+    columns (compare counts) and the frame's selection (regression).
+    Also checks a frame that never had a selection still works.
+*/
+class SelectionKeptTest is Test
+    // Where Person and Hours are in Data/ImaginaryStudy.csv.
+    constant integer PERSON_COLUMN = 0
+    constant integer HOURS_COLUMN = 2
+
+    text notes = ""
+
+    on create
+        SetName("Running a design keeps the frame's selection")
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            Note("stopped with an error: " + problem:GetErrorMessage())
+            SetPassed(false)
+        end
+        if notes = ""
+            SetMessage("the selection was the same after every run")
+        else
+            SetMessage(notes)
+        end
+    end
+
+    private action RunChecks
+        DataFrame frame
+        frame:Load("Data/Imaginary/ImaginaryStudy.csv")
+        frame:AddSelectedColumns("Person")
+        frame:AddSelectedFactors("Hours")
+        DataFrameSelection before = frame:GetSelection()
+
+        ModelDesign means
+        means:AddCategoricalInput("Group")
+        means:AddNumericalOutput("Score")
+        means:Run(frame)
+        Same(frame, before, "compare means")
+
+        ModelDesign counts
+        counts:AddCategoricalInput("Group")
+        counts:AddCategoricalOutput("Passed")
+        counts:Run(frame)
+        Same(frame, before, "compare counts")
+
+        ModelDesign regression
+        regression:AddNumericalInput("Hours")
+        regression:AddNumericalInput("Rating")
+        regression:AddNumericalOutput("Score")
+        regression:Run(frame)
+        Same(frame, before, "regression")
+
+        // a frame nobody selected anything in
+        DataFrame fresh
+        fresh:Load("Data/Imaginary/ImaginaryStudy.csv")
+        DataFrameSelection freshBefore = fresh:GetSelection()
+        TestResult result = means:Run(fresh)
+        CheckValue(result:GetFormalSummary() not= "", "a frame with no selection still runs")
+        CheckValue(fresh:GetSelection() = freshBefore, "a frame with no selection has the same (empty) selection afterward")
+    end
+
+    private action Same(DataFrame frame, DataFrameSelection before, text after)
+        CheckValue(frame:GetSelection() = before, "after " + after + ": the frame's selection object changed")
+        CheckValue(frame:GetSelectedColumnSize() = 1, "after " + after + ": " + frame:GetSelectedColumnSize() + " selected columns, not 1")
+        CheckValue(frame:GetSelectedFactorSize() = 1, "after " + after + ": " + frame:GetSelectedFactorSize() + " selected factors, not 1")
+        if frame:GetSelectedColumnSize() = 1
+            CheckValue(before:GetColumn(0) = PERSON_COLUMN, "after " + after + ": the selected column isn't Person")
+        end
+        if frame:GetSelectedFactorSize() = 1
+            CheckValue(before:GetFactor(0) = HOURS_COLUMN, "after " + after + ": the selected factor isn't Hours")
+        end
+    end
+
+    private action CheckValue(boolean value, text what)
+        Check(value, true)
+        if not value
+            Note(what)
+        end
+    end
+
+    private action Note(text line)
+        if notes = ""
+            notes = "failed: " + line
+        else
+            notes = notes + "; " + line
+        end
+    end
+end

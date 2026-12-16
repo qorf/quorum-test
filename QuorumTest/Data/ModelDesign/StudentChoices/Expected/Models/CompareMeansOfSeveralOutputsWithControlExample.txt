@@ -1,0 +1,23 @@
+Test: multivariate analysis of covariance (MANCOVA)
+KEY check equal regression slopes (homogeneity of slopes)
+    row pretest, Wilks' lambda = 0.27679523688932584: F = 69.23864166815773, df = 2.0, df2 = 53.0, p = 1.6489338396334195E-15
+    row pretest, Pillai's trace = 0.7232047631106742: F = 69.23864166815773, df = 2.0, df2 = 53.0, p = 1.6489338396334195E-15
+    row pretest, Hotelling-Lawley trace = 2.6127789308738767: F = 69.23864166815773, df = 2.0, df2 = 52.99999999999994, p = 1.6489338396334448E-15
+    row pretest, Roy's greatest root = 2.6127789308738767: F = 69.23864166815773, df = 2.0, df2 = 53.0, p = 1.6489338396334195E-15
+    row program, Wilks' lambda = 0.5588711980423928: F = 8.947859015034558, df = 4.0, df2 = 106.0, p = 2.893824060798604E-6
+    row program, Pillai's trace = 0.4411289166444531: F = 7.640452681797354, df = 4.0, df2 = 108.0, p = 1.8495816441763675E-5
+    row program, Hotelling-Lawley trace = 0.7893208467638722: F = 10.39611941076416, df = 4.0, df2 = 62.574712643678204, p = 1.6076696268398525E-6
+    row program, Roy's greatest root = 0.789320586778777: F = 21.31165584302698, df = 2.0, df2 = 54.0, p = 1.5045953516429352E-7
+    row pretest:program, Wilks' lambda = 0.9888269061338623: F = 0.1492957366003895, df = 4.0, df2 = 106.0, p = 0.9629418028702985
+    row pretest:program, Pillai's trace = 0.011181830439024636: F = 0.15180343103980723, df = 4.0, df2 = 108.0, p = 0.9618232443067516
+    row pretest:program, Hotelling-Lawley trace = 0.011290507189879579: F = 0.14870690598799458, df = 4.0, df2 = 62.574712643678204, p = 0.9629082836381831
+    row pretest:program, Roy's greatest root = 0.010444586646009009: F = 0.2820038394422432, df = 2.0, df2 = 54.0, p = 0.7553747407150017
+KEY multivariate analysis of covariance (MANCOVA)
+    row pretest, Wilks' lambda = 0.2775260088972267: F = 71.5898118315959, df = 2.0, df2 = 55.0, p = 4.907400225945175E-16
+    row pretest, Pillai's trace = 0.7224739911027733: F = 71.5898118315959, df = 2.0, df2 = 55.0, p = 4.907400225945175E-16
+    row pretest, Hotelling-Lawley trace = 2.6032658847853054: F = 71.5898118315959, df = 2.0, df2 = 55.000000000000036, p = 4.907400225945145E-16
+    row pretest, Roy's greatest root = 2.6032658847853054: F = 71.5898118315959, df = 2.0, df2 = 55.0, p = 4.907400225945175E-16
+    row program, Wilks' lambda = 0.5596396925422301: F = 9.260248551231118, df = 4.0, df2 = 110.0, p = 1.7352298176336626E-6
+    row program, Pillai's trace = 0.4403604210191509: F = 7.9057315258653285, df = 4.0, df2 = 112.0, p = 1.1926451780948366E-5
+    row program, Hotelling-Lawley trace = 0.7868637621037925: F = 10.757062983791599, df = 4.0, df2 = 64.97416974169738, p = 9.433834599967033E-7
+    row program, Roy's greatest root = 0.7868635042207691: F = 22.032178118181534, df = 2.0, df2 = 56.0, p = 8.738590674578121E-8

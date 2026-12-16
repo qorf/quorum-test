@@ -1,0 +1,37 @@
+package ModelDesign.StudentChoices.Models
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Do the programs differ in posttest and confidence together, once the
+    pretest is taken into account?
+
+    The test the system should choose: a multivariate analysis of
+    covariance (MANCOVA).
+
+    The data: Data/ModelDesign/StudentChoices/PretestPosttest.csv (imaginary; see
+    the README there).
+*/
+class CompareMeansOfSeveralOutputsWithControlExample is ChoiceExample
+    on create
+        SetName("CompareMeansOfSeveralOutputsWithControlExample")
+        SetFamily("Models")
+        SetDataSet("PretestPosttest")
+        SetQuestion("Do the programs differ in posttest and confidence together, once the pretest is taken into account?")
+        SetExpected("a multivariate analysis of covariance (MANCOVA)")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/PretestPosttest.csv")
+        ModelDesign design
+        design:AddCategoricalInput("program")
+        design:AddNumericalControl("pretest")
+        design:AddNumericalOutput("posttest")
+        design:AddNumericalOutput("confidence")
+        return design:Run(frame)
+    end
+end

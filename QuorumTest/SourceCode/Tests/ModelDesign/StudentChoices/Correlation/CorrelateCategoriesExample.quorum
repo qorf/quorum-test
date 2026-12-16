@@ -1,0 +1,39 @@
+package ModelDesign.StudentChoices.Correlation
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    How strongly do year and major go together?
+
+    The test the system should choose: Cramér's V, with a chi-squared
+    test of independence.
+
+    The data: Data/ModelDesign/StudentChoices/CourseChoices.csv (imaginary; see the
+    README there).
+
+    To notice: GetCorrelation asks for the strength of the relation
+    rather than a comparison.
+*/
+class CorrelateCategoriesExample is ChoiceExample
+    on create
+        SetName("CorrelateCategoriesExample")
+        SetFamily("Correlation")
+        SetDataSet("CourseChoices")
+        SetQuestion("How strongly do year and major go together?")
+        SetExpected("Cramér's V, with a chi-squared test of independence")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/CourseChoices.csv")
+        ModelDesign design
+        design:AddCategoricalInput("year")
+        design:AddCategoricalOutput("major")
+        PreparedTest test = design:GetCorrelation(frame)
+        return test:Run()
+    end
+end

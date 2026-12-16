@@ -1,0 +1,39 @@
+package ModelDesign.StudentChoices.Models
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    The same question for the retest.
+
+    The test the system should choose: an analysis of covariance
+    (ANCOVA), after the slopes check.
+
+    The data: Data/ModelDesign/StudentChoices/PretestPosttest.csv (imaginary; see
+    the README there).
+
+    To notice: Boundary: the slopes check before the ANCOVA fails, so
+    the ANCOVA's adjusted means are misleading here; the summary should
+    say so.
+*/
+class CompareMeansWithControlUnequalSlopesExample is ChoiceExample
+    on create
+        SetName("CompareMeansWithControlUnequalSlopesExample")
+        SetFamily("Models")
+        SetDataSet("PretestPosttest")
+        SetQuestion("The same question for the retest.")
+        SetExpected("an analysis of covariance (ANCOVA), after the slopes check")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/PretestPosttest.csv")
+        ModelDesign design
+        design:AddCategoricalInput("program")
+        design:AddNumericalControl("pretest")
+        design:AddNumericalOutput("retest")
+        return design:Run(frame)
+    end
+end

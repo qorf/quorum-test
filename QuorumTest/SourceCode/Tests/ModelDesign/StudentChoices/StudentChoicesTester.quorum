@@ -1,0 +1,289 @@
+package ModelDesign.StudentChoices
+
+use Libraries.Testing.Tester
+use ModelDesign.StudentChoices.Means.CompareToValueExample
+use ModelDesign.StudentChoices.Means.CompareToValueSkewedExample
+use ModelDesign.StudentChoices.Means.CompareTwoMeansExample
+use ModelDesign.StudentChoices.Means.CompareTwoMeansEqualVariancesExample
+use ModelDesign.StudentChoices.Means.CompareTwoMeansTinySampleExample
+use ModelDesign.StudentChoices.Means.CompareTwoRelatedMeansExample
+use ModelDesign.StudentChoices.Means.CompareSeveralMeansExample
+use ModelDesign.StudentChoices.Means.CompareSeveralMeansUnequalVariancesExample
+use ModelDesign.StudentChoices.Means.CompareSeveralMeansIgnoringSpreadExample
+use ModelDesign.StudentChoices.Means.CompareMeansAcrossFactorsExample
+use ModelDesign.StudentChoices.Means.CompareSeveralRelatedMeansExample
+use ModelDesign.StudentChoices.Means.CompareRelatedMeansAcrossFactorsExample
+use ModelDesign.StudentChoices.Means.CompareMixedMeansExample
+use ModelDesign.StudentChoices.Multivariate.CompareTwoGroupsOfOutputsExample
+use ModelDesign.StudentChoices.Multivariate.CompareMeansOfSeveralOutputsExample
+use ModelDesign.StudentChoices.Multivariate.CompareMeansOfSeveralOutputsAcrossFactorsExample
+use ModelDesign.StudentChoices.Multivariate.CompareRelatedMeansOfSeveralOutputsExample
+use ModelDesign.StudentChoices.Choices.NoTestMultivariateMixedExample
+use ModelDesign.StudentChoices.Ranks.CompareRanksToValueExample
+use ModelDesign.StudentChoices.Ranks.CompareRanksToValueSkewedExample
+use ModelDesign.StudentChoices.Ranks.CompareTwoRankedMeansExample
+use ModelDesign.StudentChoices.Ranks.CompareTwoRankedMeansTinySampleExample
+use ModelDesign.StudentChoices.Ranks.CompareTwoRelatedRankedMeansExample
+use ModelDesign.StudentChoices.Ranks.CompareSeveralRankedMeansExample
+use ModelDesign.StudentChoices.Ranks.CompareSeveralRelatedRankedMeansExample
+use ModelDesign.StudentChoices.Correlation.CorrelateExample
+use ModelDesign.StudentChoices.Correlation.CorrelateEachPairExample
+use ModelDesign.StudentChoices.Correlation.CorrelateRankedExample
+use ModelDesign.StudentChoices.Correlation.CorrelateCurvedExample
+use ModelDesign.StudentChoices.Correlation.CorrelateCurvedRankedExample
+use ModelDesign.StudentChoices.Correlation.CorrelateWithOutlierExample
+use ModelDesign.StudentChoices.Correlation.CorrelateWithOutlierRankedExample
+use ModelDesign.StudentChoices.Correlation.RegressionExample
+use ModelDesign.StudentChoices.Correlation.CorrelateCategoriesExample
+use ModelDesign.StudentChoices.Categories.GoodnessOfFitExample
+use ModelDesign.StudentChoices.Categories.CompareSeveralCategoriesExample
+use ModelDesign.StudentChoices.Categories.CompareSeveralCategoriesSmallExample
+use ModelDesign.StudentChoices.Categories.CompareTwoRelatedCategoriesExample
+use ModelDesign.StudentChoices.Categories.CompareTwoRelatedCategoriesSeveralLevelsExample
+use ModelDesign.StudentChoices.Categories.CompareSeveralRelatedCategoriesExample
+use ModelDesign.StudentChoices.Checks.CheckNormalityExample
+use ModelDesign.StudentChoices.Checks.CheckNormalitySkewedExample
+use ModelDesign.StudentChoices.Checks.CheckNormalityByGroupExample
+use ModelDesign.StudentChoices.Checks.CheckEqualVariancesExample
+use ModelDesign.StudentChoices.Checks.CheckEqualVariancesAroundMeanExample
+use ModelDesign.StudentChoices.Checks.CheckSphericityExample
+use ModelDesign.StudentChoices.Checks.CheckEqualCovariancesExample
+use ModelDesign.StudentChoices.Checks.CheckEqualSlopesExample
+use ModelDesign.StudentChoices.Checks.CheckUnequalSlopesExample
+use ModelDesign.StudentChoices.Checks.CheckEqualSlopesSeveralOutputsExample
+use ModelDesign.StudentChoices.Pairwise.CompareMeansPairwiseExample
+use ModelDesign.StudentChoices.Pairwise.CompareMeansForChosenPairsExample
+use ModelDesign.StudentChoices.Pairwise.CompareMeansEachPairSeparatelyExample
+use ModelDesign.StudentChoices.Pairwise.CompareMeansPairwiseUnequalVariancesExample
+use ModelDesign.StudentChoices.Pairwise.CompareMeansEachPairSeparatelyUnequalVariancesExample
+use ModelDesign.StudentChoices.Pairwise.CompareRelatedMeansEachPairSeparatelyExample
+use ModelDesign.StudentChoices.Pairwise.CompareRankedMeansPairwiseExample
+use ModelDesign.StudentChoices.Pairwise.CompareRankedMeansForChosenPairsExample
+use ModelDesign.StudentChoices.Pairwise.CompareRankedMeansPairwiseBuiltOnSignificantTestExample
+use ModelDesign.StudentChoices.Pairwise.CompareRankedMeansEachPairSeparatelyExample
+use ModelDesign.StudentChoices.Pairwise.CompareRelatedRankedMeansPairwiseExample
+use ModelDesign.StudentChoices.Pairwise.CompareRelatedRankedMeansForChosenPairsExample
+use ModelDesign.StudentChoices.Pairwise.CompareRelatedRankedMeansPairwiseBuiltOnSignificantTestExample
+use ModelDesign.StudentChoices.Pairwise.CompareRelatedRankedMeansEachPairSeparatelyExample
+use ModelDesign.StudentChoices.Pairwise.CompareCategoriesPairwiseExample
+use ModelDesign.StudentChoices.Pairwise.CompareRelatedCategoriesPairwiseExample
+use ModelDesign.StudentChoices.Models.CompareMeansWithControlExample
+use ModelDesign.StudentChoices.Models.CompareMeansWithControlUnequalSlopesExample
+use ModelDesign.StudentChoices.Models.CompareMeansOfSeveralOutputsWithControlExample
+use ModelDesign.StudentChoices.Models.CompareSeveralRelatedMeansWithControlExample
+use ModelDesign.StudentChoices.Models.MixedModelExample
+use ModelDesign.StudentChoices.Models.MixedModelRandomSlopeExample
+use ModelDesign.StudentChoices.Components.PrincipalComponentAnalysisExample
+use ModelDesign.StudentChoices.Components.PrincipalComponentAnalysisUnrelatedExample
+use ModelDesign.StudentChoices.Choices.TestAloneExample
+use ModelDesign.StudentChoices.Choices.NoTestRankedFactorialExample
+use ModelDesign.StudentChoices.Choices.NoTestCategoricalTwoInputsExample
+use ModelDesign.StudentChoices.Choices.NoTestUnequalVariancesFactorialExample
+use ModelDesign.StudentChoices.Choices.NoTestMixedInputsExample
+use ModelDesign.StudentChoices.Means.CompareTwoMeansGreaterExample
+use ModelDesign.StudentChoices.Means.CompareTwoMeansExpectedDifferenceExample
+use ModelDesign.StudentChoices.Means.CompareTwoRelatedMeansLessExample
+use ModelDesign.StudentChoices.Means.CompareToValueLessExample
+use ModelDesign.StudentChoices.Categories.GoodnessOfFitExpectedExample
+use ModelDesign.StudentChoices.Models.MixedModelReferenceLevelExample
+use ModelDesign.StudentChoices.Choices.DirectionNotAppliedExample
+
+/*
+    StudentChoicesTester runs every StudentChoices example (86 of them), in
+    the order of Compute's old StudentChoices.quorum, each as a
+    StudentChoiceTest against its expected file. Each example's Run holds
+    only the design a student would write; the data are imaginary
+    (Data/ModelDesign/StudentChoices/README.md). ModelDesignTester runs it.
+*/
+class StudentChoicesTester
+    Tester tester = undefined
+
+    action GetName returns text
+        return "StudentChoices examples"
+    end
+
+    action SetTester(Tester tester)
+        me:tester = tester
+    end
+
+    action Test
+        CompareToValueExample compareToValue
+        Check(compareToValue)
+        CompareToValueSkewedExample compareToValueSkewed
+        Check(compareToValueSkewed)
+        CompareTwoMeansExample compareTwoMeans
+        Check(compareTwoMeans)
+        CompareTwoMeansEqualVariancesExample compareTwoMeansEqualVariances
+        Check(compareTwoMeansEqualVariances)
+        CompareTwoMeansTinySampleExample compareTwoMeansTinySample
+        Check(compareTwoMeansTinySample)
+        CompareTwoRelatedMeansExample compareTwoRelatedMeans
+        Check(compareTwoRelatedMeans)
+        CompareSeveralMeansExample compareSeveralMeans
+        Check(compareSeveralMeans)
+        CompareSeveralMeansUnequalVariancesExample compareSeveralMeansUnequalVariances
+        Check(compareSeveralMeansUnequalVariances)
+        CompareSeveralMeansIgnoringSpreadExample compareSeveralMeansIgnoringSpread
+        Check(compareSeveralMeansIgnoringSpread)
+        CompareMeansAcrossFactorsExample compareMeansAcrossFactors
+        Check(compareMeansAcrossFactors)
+        CompareSeveralRelatedMeansExample compareSeveralRelatedMeans
+        Check(compareSeveralRelatedMeans)
+        CompareRelatedMeansAcrossFactorsExample compareRelatedMeansAcrossFactors
+        Check(compareRelatedMeansAcrossFactors)
+        CompareMixedMeansExample compareMixedMeans
+        Check(compareMixedMeans)
+        CompareTwoGroupsOfOutputsExample compareTwoGroupsOfOutputs
+        Check(compareTwoGroupsOfOutputs)
+        CompareMeansOfSeveralOutputsExample compareMeansOfSeveralOutputs
+        Check(compareMeansOfSeveralOutputs)
+        CompareMeansOfSeveralOutputsAcrossFactorsExample compareMeansOfSeveralOutputsAcrossFactors
+        Check(compareMeansOfSeveralOutputsAcrossFactors)
+        CompareRelatedMeansOfSeveralOutputsExample compareRelatedMeansOfSeveralOutputs
+        Check(compareRelatedMeansOfSeveralOutputs)
+        NoTestMultivariateMixedExample noTestMultivariateMixed
+        Check(noTestMultivariateMixed)
+        CompareRanksToValueExample compareRanksToValue
+        Check(compareRanksToValue)
+        CompareRanksToValueSkewedExample compareRanksToValueSkewed
+        Check(compareRanksToValueSkewed)
+        CompareTwoRankedMeansExample compareTwoRankedMeans
+        Check(compareTwoRankedMeans)
+        CompareTwoRankedMeansTinySampleExample compareTwoRankedMeansTinySample
+        Check(compareTwoRankedMeansTinySample)
+        CompareTwoRelatedRankedMeansExample compareTwoRelatedRankedMeans
+        Check(compareTwoRelatedRankedMeans)
+        CompareSeveralRankedMeansExample compareSeveralRankedMeans
+        Check(compareSeveralRankedMeans)
+        CompareSeveralRelatedRankedMeansExample compareSeveralRelatedRankedMeans
+        Check(compareSeveralRelatedRankedMeans)
+        CorrelateExample correlate
+        Check(correlate)
+        CorrelateEachPairExample correlateEachPair
+        Check(correlateEachPair)
+        CorrelateRankedExample correlateRanked
+        Check(correlateRanked)
+        CorrelateCurvedExample correlateCurved
+        Check(correlateCurved)
+        CorrelateCurvedRankedExample correlateCurvedRanked
+        Check(correlateCurvedRanked)
+        CorrelateWithOutlierExample correlateWithOutlier
+        Check(correlateWithOutlier)
+        CorrelateWithOutlierRankedExample correlateWithOutlierRanked
+        Check(correlateWithOutlierRanked)
+        RegressionExample regression
+        Check(regression)
+        CorrelateCategoriesExample correlateCategories
+        Check(correlateCategories)
+        GoodnessOfFitExample goodnessOfFit
+        Check(goodnessOfFit)
+        CompareSeveralCategoriesExample compareSeveralCategories
+        Check(compareSeveralCategories)
+        CompareSeveralCategoriesSmallExample compareSeveralCategoriesSmall
+        Check(compareSeveralCategoriesSmall)
+        CompareTwoRelatedCategoriesExample compareTwoRelatedCategories
+        Check(compareTwoRelatedCategories)
+        CompareTwoRelatedCategoriesSeveralLevelsExample compareTwoRelatedCategoriesSeveralLevels
+        Check(compareTwoRelatedCategoriesSeveralLevels)
+        CompareSeveralRelatedCategoriesExample compareSeveralRelatedCategories
+        Check(compareSeveralRelatedCategories)
+        CheckNormalityExample checkNormality
+        Check(checkNormality)
+        CheckNormalitySkewedExample checkNormalitySkewed
+        Check(checkNormalitySkewed)
+        CheckNormalityByGroupExample checkNormalityByGroup
+        Check(checkNormalityByGroup)
+        CheckEqualVariancesExample checkEqualVariances
+        Check(checkEqualVariances)
+        CheckEqualVariancesAroundMeanExample checkEqualVariancesAroundMean
+        Check(checkEqualVariancesAroundMean)
+        CheckSphericityExample checkSphericity
+        Check(checkSphericity)
+        CheckEqualCovariancesExample checkEqualCovariances
+        Check(checkEqualCovariances)
+        CheckEqualSlopesExample checkEqualSlopes
+        Check(checkEqualSlopes)
+        CheckUnequalSlopesExample checkUnequalSlopes
+        Check(checkUnequalSlopes)
+        CheckEqualSlopesSeveralOutputsExample checkEqualSlopesSeveralOutputs
+        Check(checkEqualSlopesSeveralOutputs)
+        CompareMeansPairwiseExample compareMeansPairwise
+        Check(compareMeansPairwise)
+        CompareMeansForChosenPairsExample compareMeansForChosenPairs
+        Check(compareMeansForChosenPairs)
+        CompareMeansEachPairSeparatelyExample compareMeansEachPairSeparately
+        Check(compareMeansEachPairSeparately)
+        CompareMeansPairwiseUnequalVariancesExample compareMeansPairwiseUnequalVariances
+        Check(compareMeansPairwiseUnequalVariances)
+        CompareMeansEachPairSeparatelyUnequalVariancesExample compareMeansEachPairSeparatelyUnequalVariances
+        Check(compareMeansEachPairSeparatelyUnequalVariances)
+        CompareRelatedMeansEachPairSeparatelyExample compareRelatedMeansEachPairSeparately
+        Check(compareRelatedMeansEachPairSeparately)
+        CompareRankedMeansPairwiseExample compareRankedMeansPairwise
+        Check(compareRankedMeansPairwise)
+        CompareRankedMeansForChosenPairsExample compareRankedMeansForChosenPairs
+        Check(compareRankedMeansForChosenPairs)
+        CompareRankedMeansPairwiseBuiltOnSignificantTestExample compareRankedMeansPairwiseBuiltOnSignificantTest
+        Check(compareRankedMeansPairwiseBuiltOnSignificantTest)
+        CompareRankedMeansEachPairSeparatelyExample compareRankedMeansEachPairSeparately
+        Check(compareRankedMeansEachPairSeparately)
+        CompareRelatedRankedMeansPairwiseExample compareRelatedRankedMeansPairwise
+        Check(compareRelatedRankedMeansPairwise)
+        CompareRelatedRankedMeansForChosenPairsExample compareRelatedRankedMeansForChosenPairs
+        Check(compareRelatedRankedMeansForChosenPairs)
+        CompareRelatedRankedMeansPairwiseBuiltOnSignificantTestExample compareRelatedRankedMeansPairwiseBuiltOnSignificantTest
+        Check(compareRelatedRankedMeansPairwiseBuiltOnSignificantTest)
+        CompareRelatedRankedMeansEachPairSeparatelyExample compareRelatedRankedMeansEachPairSeparately
+        Check(compareRelatedRankedMeansEachPairSeparately)
+        CompareCategoriesPairwiseExample compareCategoriesPairwise
+        Check(compareCategoriesPairwise)
+        CompareRelatedCategoriesPairwiseExample compareRelatedCategoriesPairwise
+        Check(compareRelatedCategoriesPairwise)
+        CompareMeansWithControlExample compareMeansWithControl
+        Check(compareMeansWithControl)
+        CompareMeansWithControlUnequalSlopesExample compareMeansWithControlUnequalSlopes
+        Check(compareMeansWithControlUnequalSlopes)
+        CompareMeansOfSeveralOutputsWithControlExample compareMeansOfSeveralOutputsWithControl
+        Check(compareMeansOfSeveralOutputsWithControl)
+        CompareSeveralRelatedMeansWithControlExample compareSeveralRelatedMeansWithControl
+        Check(compareSeveralRelatedMeansWithControl)
+        MixedModelExample mixedModel
+        Check(mixedModel)
+        MixedModelRandomSlopeExample mixedModelRandomSlope
+        Check(mixedModelRandomSlope)
+        PrincipalComponentAnalysisExample principalComponentAnalysis
+        Check(principalComponentAnalysis)
+        PrincipalComponentAnalysisUnrelatedExample principalComponentAnalysisUnrelated
+        Check(principalComponentAnalysisUnrelated)
+        TestAloneExample testAlone
+        Check(testAlone)
+        NoTestRankedFactorialExample noTestRankedFactorial
+        Check(noTestRankedFactorial)
+        NoTestCategoricalTwoInputsExample noTestCategoricalTwoInputs
+        Check(noTestCategoricalTwoInputs)
+        NoTestUnequalVariancesFactorialExample noTestUnequalVariancesFactorial
+        Check(noTestUnequalVariancesFactorial)
+        NoTestMixedInputsExample noTestMixedInputs
+        Check(noTestMixedInputs)
+        CompareTwoMeansGreaterExample compareTwoMeansGreater
+        Check(compareTwoMeansGreater)
+        CompareTwoMeansExpectedDifferenceExample compareTwoMeansExpectedDifference
+        Check(compareTwoMeansExpectedDifference)
+        CompareTwoRelatedMeansLessExample compareTwoRelatedMeansLess
+        Check(compareTwoRelatedMeansLess)
+        CompareToValueLessExample compareToValueLess
+        Check(compareToValueLess)
+        GoodnessOfFitExpectedExample goodnessOfFitExpected
+        Check(goodnessOfFitExpected)
+        MixedModelReferenceLevelExample mixedModelReferenceLevel
+        Check(mixedModelReferenceLevel)
+        DirectionNotAppliedExample directionNotApplied
+        Check(directionNotApplied)
+    end
+
+    private action Check(ChoiceExample example)
+        StudentChoiceTest test
+        test:SetExample(example)
+        tester:Run(test)
+    end
+end

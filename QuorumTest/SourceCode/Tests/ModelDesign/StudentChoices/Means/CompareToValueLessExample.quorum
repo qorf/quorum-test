@@ -1,0 +1,36 @@
+package ModelDesign.StudentChoices.Means
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Do students sleep less than 8 hours a night on average?
+
+    The test the system should choose: a one-sided one-sample t-test.
+
+    The data: Data/ModelDesign/StudentChoices/SleepHours.csv (imaginary; see the
+    README there).
+*/
+class CompareToValueLessExample is ChoiceExample
+    on create
+        SetName("CompareToValueLessExample")
+        SetFamily("Means")
+        SetDataSet("SleepHours")
+        SetQuestion("Do students sleep less than 8 hours a night on average?")
+        SetExpected("a one-sided one-sample t-test")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/SleepHours.csv")
+        ModelDesign design
+        design:AddNumericalOutput("hours")
+        design:SetComparisonValue(8)
+        PreparedTest test = design:GetPreparedTest(frame)
+        test:ExpectLessThan()
+        return test:Run()
+    end
+end

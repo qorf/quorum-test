@@ -1,0 +1,41 @@
+package ModelDesign.StudentChoices.Choices
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Does the trained group's accuracy and speed change differently over
+    time?
+
+    The test the system should choose: no test yet (a multivariate mixed
+    design: groups and repeated measurements with several outputs).
+
+    The data: Data/ModelDesign/StudentChoices/OutcomesOverTime.csv (imaginary; see
+    the README there).
+
+    To notice: Each output alone can be tested with a mixed ANOVA
+    (CompareMixedMeansExample shows one).
+*/
+class NoTestMultivariateMixedExample is ChoiceExample
+    on create
+        SetName("NoTestMultivariateMixedExample")
+        SetFamily("Choices")
+        SetDataSet("OutcomesOverTime")
+        SetQuestion("Does the trained group's accuracy and speed change differently over time?")
+        SetExpected("no test yet (a multivariate mixed design: groups and repeated measurements with several outputs)")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/OutcomesOverTime.csv")
+        ModelDesign design
+        design:SetSubjectIdentifier("person")
+        design:AddCategoricalInput("group")
+        design:AddRepeatedInput("time")
+        design:AddNumericalOutput("accuracy")
+        design:AddNumericalOutput("speed")
+        return design:Run(frame)
+    end
+end

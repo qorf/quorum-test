@@ -1,0 +1,40 @@
+package ModelDesign.StudentChoices.Categories
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Are the majors chosen in the proportions the department expected:
+    40% Biology, 30% Business, 15% each for Education and Engineering?
+
+    The test the system should choose: the chi-squared goodness-of-fit
+    test against expected proportions.
+
+    The data: Data/ModelDesign/StudentChoices/CourseChoices.csv (imaginary; see the
+    README there).
+
+    To notice: The proportions are in the output's level order, or
+    alphabetical order without one.
+*/
+class GoodnessOfFitExpectedExample is ChoiceExample
+    on create
+        SetName("GoodnessOfFitExpectedExample")
+        SetFamily("Categories")
+        SetDataSet("CourseChoices")
+        SetQuestion("Are the majors chosen in the proportions the department expected: 40% Biology, 30% Business, 15% each for Education and Engineering?")
+        SetExpected("the chi-squared goodness-of-fit test against expected proportions")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/CourseChoices.csv")
+        ModelDesign design
+        design:AddCategoricalOutput("major")
+        PreparedTest test = design:GetPreparedTest(frame)
+        test:SetExpectedProportions("0.4,0.3,0.15,0.15")
+        return test:Run()
+    end
+end

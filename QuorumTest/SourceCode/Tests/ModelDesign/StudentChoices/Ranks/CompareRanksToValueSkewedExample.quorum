@@ -1,0 +1,42 @@
+package ModelDesign.StudentChoices.Ranks
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Is the typical help-desk wait 6 minutes, comparing ranks?
+
+    The test the system should choose: a one-sample Wilcoxon signed-rank
+    test.
+
+    The data: Data/ModelDesign/StudentChoices/WaitTimes.csv (imaginary; see the
+    README there).
+
+    To notice: Boundary: the same skewed waits as
+    CompareToValueSkewedExample. Nonparametric(true) ranks them, the two
+    long waits count only as the largest ranks, and the test finds the
+    waits tend to fall below 6.
+*/
+class CompareRanksToValueSkewedExample is ChoiceExample
+    on create
+        SetName("CompareRanksToValueSkewedExample")
+        SetFamily("Ranks")
+        SetDataSet("WaitTimes")
+        SetQuestion("Is the typical help-desk wait 6 minutes, comparing ranks?")
+        SetExpected("a one-sample Wilcoxon signed-rank test")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/WaitTimes.csv")
+        ModelDesign design
+        design:AddNumericalOutput("minutes")
+        design:SetComparisonValue(6)
+        PreparedTest test = design:GetPreparedTest(frame)
+        test:Nonparametric(true)
+        return test:Run()
+    end
+end

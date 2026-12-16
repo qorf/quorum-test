@@ -148,6 +148,7 @@ class QuorumTest is ProcessListener
     DataFormatsTester dataFormatsChecks
     FabricationTester fabricationChecks
     ScienceTester scienceChecks
+    ModelDesignTester modelDesignChecks
     // Added with NewTests.md.
     TextTester textChecks
     NumbersTester numbersChecks
@@ -209,6 +210,7 @@ class QuorumTest is ProcessListener
         dataFormatsChecks:SetCompilerTestSuite(me)
         fabricationChecks:SetCompilerTestSuite(me)
         scienceChecks:SetTester(tester)
+        modelDesignChecks:SetTester(tester)
         textChecks:SetCompilerTestSuite(me)
         numbersChecks:SetCompilerTestSuite(me)
         containerEdgesChecks:SetCompilerTestSuite(me)
@@ -571,6 +573,10 @@ class QuorumTest is ProcessListener
         if StartTester("Science")
             scienceChecks:Test()
             FinishTester(scienceChecks:GetName())
+        end
+        if StartTester("ModelDesign")
+            modelDesignChecks:Test()
+            FinishTester(modelDesignChecks:GetName())
         end
         // Added with NewTests.md, in TesterCatalog's order.
         if StartTester("Text")

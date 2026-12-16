@@ -1,0 +1,149 @@
+package ModelDesign.Tests
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.TestChoice
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+
+/*
+    Problems in the design system's texts found while writing the
+    statistics lessons (Compute/Lessons/Findings.md, 2026-11-30). Each
+    check states what the text should say; they fail until the texts are
+    fixed. The data are the StudentChoices examples' (Data/ModelDesign/StudentChoices,
+    imaginary; see the README there), loaded the way the examples load
+    them.
+
+    1. The variance check's "Choice" reason (TestChooser)
+       says "answered by the Brown-Forsythe test (Levene's test with
+       UseMeanAsCenter)", which names the two tests as one and is the same
+       whether or not UseMeanAsCenter(true) was set. Brown-Forsythe is the
+       median-centered test (the default); UseMeanAsCenter(true) gives
+       Levene's test (PreparedTest.quorum:200-207). Log [44], [45].
+    2. With SetRandomSlope, the mixed model's choice name still reads
+       "linear mixed model (random intercepts for classroom)"
+       (TestChooser), while the model fitted has a random slope
+       for hours (the formal summary says so). Log [72].
+    3. Correlating two categorical variables: the choice and the result's
+       test name are Cramér's V (TestChooser and TestRunner), but the
+       formal summary's first sentence says "We conducted a chi-squared
+       test of independence", because CompareSeveralCategoriesResult's
+       GetReportName (Results/CompareSeveralCategoriesResult.quorum:243-245)
+       ignores the name it was given. Log [34].
+    4. MANCOVA: the check of equal slopes has no formal summary of its own
+       (Results/CheckSlopesOfSeveralOutputsWithControlResult.quorum:46
+       inherits TestResult:GetFormalSummary, Results/TestResult.quorum:282),
+       so the MANCOVA's first paragraph lists the slopes model's three
+       effects with no words saying they are the check of homogeneity of
+       regression slopes, unlike the ANCOVA's check
+       (Results/CheckEqualSlopesResult.quorum:63). Log [50], [69].
+*/
+class ModelFindingsTest is ReferenceTest
+    on create
+        SetName("ModelDesign: texts found by the statistics lessons")
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            Note("stopped with an error: " + problem:GetErrorMessage())
+            SetPassed(false)
+        end
+        Finish("every text matched")
+    end
+
+    private action RunChecks
+        VarianceChoice()
+        RandomSlopeChoice()
+        CramersVName()
+        MancovaSlopesLabel()
+    end
+
+    // 1. The variance check's choice: Brown-Forsythe by default, Levene's test with UseMeanAsCenter(true).
+    private action VarianceChoice
+        DataFrame frame = Load("UnevenSpread.csv")
+        ModelDesign design
+        design:AddCategoricalInput("section")
+        design:AddNumericalOutput("score")
+
+        PreparedTest median = design:GetVarianceCheck(frame)
+        TestResult medianResult = median:Run()
+        TestChoice medianChoice = medianResult:GetChoice()
+        text medianReason = medianChoice:GetReason()
+        CheckValue(not medianReason:Contains("Brown-Forsythe test (Levene's test with UseMeanAsCenter)"),
+            "variance check (default): the reason calls Brown-Forsythe Levene's test with UseMeanAsCenter; it is: " + medianReason)
+
+        PreparedTest mean = design:GetVarianceCheck(frame)
+        mean:UseMeanAsCenter(true)
+        TestResult meanResult = mean:Run()
+        TestChoice meanChoice = meanResult:GetChoice()
+        text meanReason = meanChoice:GetReason()
+        CheckValue(not meanReason:Contains("answered by the Brown-Forsythe test"),
+            "variance check (UseMeanAsCenter): the reason should name Levene's test, not Brown-Forsythe's; it is: " + meanReason)
+        CheckValue(meanReason:Contains("Levene's test"),
+            "variance check (UseMeanAsCenter): the reason should name Levene's test; it is: " + meanReason)
+    end
+
+    // 2. The mixed model's choice with a random slope.
+    private action RandomSlopeChoice
+        DataFrame frame = Load("ClassroomScores.csv")
+        ModelDesign design
+        design:AddNumericalInput("hours")
+        design:AddCategoricalRandom("classroom")
+        design:AddNumericalOutput("score")
+        PreparedTest test = design:GetPreparedTest(frame)
+        test:SetRandomSlope("hours")
+        TestResult result = test:Run()
+        TestChoice choice = result:GetChoice()
+        text name = choice:GetTestName()
+        CheckValue(name:Contains("slope"),
+            "mixed model with SetRandomSlope(hours): the choice's name should mention the random slope; it is: " + name)
+    end
+
+    // 3. Cramér's V named in the formal summary's first sentence.
+    private action CramersVName
+        DataFrame frame = Load("CourseChoices.csv")
+        ModelDesign design
+        design:AddCategoricalInput("year")
+        design:AddCategoricalOutput("major")
+        PreparedTest test = design:GetCorrelation(frame)
+        TestResult result = test:Run()
+        text summary = result:GetFormalSummary()
+        text method = summary
+        integer place = summary:IndexOf(" using the Quorum programming language")
+        if place >= 0
+            method = summary:GetSubtext(0, place)
+        end
+        CheckValue(method:Contains("Cramér's V"),
+            "correlating categories: the formal summary's first sentence should name Cramér's V; it is: " + method)
+    end
+
+    // 4. The MANCOVA's slopes check, labeled as the check of homogeneity of regression slopes.
+    private action MancovaSlopesLabel
+        DataFrame frame = Load("PretestPosttest.csv")
+        ModelDesign design
+        design:AddCategoricalInput("program")
+        design:AddNumericalControl("pretest")
+        design:AddNumericalOutput("posttest")
+        design:AddNumericalOutput("confidence")
+
+        PreparedTest slopesTest = design:GetSlopesCheck(frame)
+        TestResult slopes = slopesTest:Run()
+        Says(slopes:GetFormalSummary(), "homogeneity of regression slopes", "slopes check for several outputs, alone")
+
+        TestResult mancova = design:Run(frame)
+        Says(mancova:GetFormalSummary(), "homogeneity of regression slopes", "MANCOVA, the slopes check before it")
+    end
+
+    private action Load(text file) returns DataFrame
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/" + file)
+        return frame
+    end
+
+    // The formal summary holds a phrase, word for word.
+    private action Says(text summary, text phrase, text what)
+        CheckValue(summary:Contains(phrase), what + ": the formal summary should say [" + phrase + "]; it is: " + summary)
+    end
+end

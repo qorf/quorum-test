@@ -1,0 +1,35 @@
+package ModelDesign.StudentChoices.Categories
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Does the pass rate change across three checkpoints?
+
+    The test the system should choose: Cochran's Q test, then pairwise
+    McNemar tests.
+
+    The data: Data/ModelDesign/StudentChoices/PassFailCheckpoints.csv (imaginary;
+    see the README there).
+*/
+class CompareSeveralRelatedCategoriesExample is ChoiceExample
+    on create
+        SetName("CompareSeveralRelatedCategoriesExample")
+        SetFamily("Categories")
+        SetDataSet("PassFailCheckpoints")
+        SetQuestion("Does the pass rate change across three checkpoints?")
+        SetExpected("Cochran's Q test, then pairwise McNemar tests")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/PassFailCheckpoints.csv")
+        ModelDesign design
+        design:SetSubjectIdentifier("person")
+        design:AddRepeatedInput("checkpoint")
+        design:AddCategoricalOutput("result")
+        return design:Run(frame)
+    end
+end

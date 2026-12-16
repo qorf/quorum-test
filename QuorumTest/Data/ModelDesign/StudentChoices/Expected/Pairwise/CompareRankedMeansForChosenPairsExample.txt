@@ -1,0 +1,5 @@
+Test: Dunn Multiple Comparisons Test with tie correction and Bonferroni Correction
+KEY Dunn Multiple Comparisons Test with tie correction and Bonferroni Correction
+    pair North - East: difference = 22.06666666666664, statistic = 3.384663365471663, p = NaN, adjusted p = 0.0021379679021863826
+    pair North - West: difference = 16.733333333333306, statistic = 2.5666178390736767, p = NaN, adjusted p = 0.030808717430041464
+    pair East - West: difference = -5.333333333333336, statistic = -0.8180455263979862, p = NaN, adjusted p = 1.0

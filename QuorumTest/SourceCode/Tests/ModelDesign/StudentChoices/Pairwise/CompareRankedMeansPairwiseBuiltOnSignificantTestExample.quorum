@@ -1,0 +1,41 @@
+package ModelDesign.StudentChoices.Pairwise
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Which clinics differ, with Conover and Iman's test?
+
+    The test the system should choose: the Conover-Iman test with
+    Bonferroni's correction.
+
+    The data: Data/ModelDesign/StudentChoices/SatisfactionRatings.csv (imaginary;
+    see the README there).
+
+    To notice: CorrectForChosenPairs(true) and
+    BuildOnSignificantTest(true).
+*/
+class CompareRankedMeansPairwiseBuiltOnSignificantTestExample is ChoiceExample
+    on create
+        SetName("CompareRankedMeansPairwiseBuiltOnSignificantTestExample")
+        SetFamily("Pairwise")
+        SetDataSet("SatisfactionRatings")
+        SetQuestion("Which clinics differ, with Conover and Iman's test?")
+        SetExpected("the Conover-Iman test with Bonferroni's correction")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/SatisfactionRatings.csv")
+        ModelDesign design
+        design:AddCategoricalInput("clinic")
+        design:AddRankedOutput("rating")
+        PreparedTest test = design:GetPairwiseTest(frame)
+        test:CorrectForChosenPairs(true)
+        test:BuildOnSignificantTest(true)
+        return test:Run()
+    end
+end

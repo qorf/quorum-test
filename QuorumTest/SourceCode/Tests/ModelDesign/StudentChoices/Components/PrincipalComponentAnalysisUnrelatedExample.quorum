@@ -1,0 +1,41 @@
+package ModelDesign.StudentChoices.Components
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Can six unrelated items be summarized by fewer components?
+
+    The test the system should choose: Bartlett's test of sphericity,
+    the Kaiser-Meyer-Olkin measure, principal component analysis.
+
+    The data: Data/ModelDesign/StudentChoices/UnrelatedItems.csv (imaginary; see the
+    README there).
+
+    To notice: Boundary: Bartlett's test isn't significant and the KMO
+    measure is low: there is no structure worth summarizing.
+*/
+class PrincipalComponentAnalysisUnrelatedExample is ChoiceExample
+    on create
+        SetName("PrincipalComponentAnalysisUnrelatedExample")
+        SetFamily("Components")
+        SetDataSet("UnrelatedItems")
+        SetQuestion("Can six unrelated items be summarized by fewer components?")
+        SetExpected("Bartlett's test of sphericity, the Kaiser-Meyer-Olkin measure, principal component analysis")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/UnrelatedItems.csv")
+        ModelDesign design
+        design:AddNumericalInput("item1")
+        design:AddNumericalInput("item2")
+        design:AddNumericalInput("item3")
+        design:AddNumericalInput("item4")
+        design:AddNumericalInput("item5")
+        design:AddNumericalInput("item6")
+        return design:Run(frame)
+    end
+end

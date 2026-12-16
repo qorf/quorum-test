@@ -1,0 +1,2 @@
+R 4.6.2: CheckNormalityExample
+Shapiro-Wilk all: W = 0.96317412085920784, p = 0.21473262716191463

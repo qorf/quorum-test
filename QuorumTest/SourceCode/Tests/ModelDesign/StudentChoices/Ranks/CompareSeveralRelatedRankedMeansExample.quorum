@@ -1,0 +1,41 @@
+package ModelDesign.StudentChoices.Ranks
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Does recall change over four weeks, comparing ranks within each
+    person?
+
+    The test the system should choose: the Friedman test.
+
+    The data: Data/ModelDesign/StudentChoices/RecallOverWeeks.csv (imaginary; see
+    the README there).
+
+    To notice: Ranking within each person sidesteps the sphericity
+    problem of the repeated measures ANOVA.
+*/
+class CompareSeveralRelatedRankedMeansExample is ChoiceExample
+    on create
+        SetName("CompareSeveralRelatedRankedMeansExample")
+        SetFamily("Ranks")
+        SetDataSet("RecallOverWeeks")
+        SetQuestion("Does recall change over four weeks, comparing ranks within each person?")
+        SetExpected("the Friedman test")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/RecallOverWeeks.csv")
+        ModelDesign design
+        design:SetSubjectIdentifier("person")
+        design:AddRepeatedInput("week")
+        design:AddNumericalOutput("recall")
+        PreparedTest test = design:GetPreparedTest(frame)
+        test:Nonparametric(true)
+        return test:Run()
+    end
+end

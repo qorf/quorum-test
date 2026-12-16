@@ -1,0 +1,2 @@
+R 4.6.2: CompareRelatedRankedMeansEachPairSeparatelyExample
+pairwise paired Wilcoxon, normal approximation with continuity correction, Bonferroni (p values):              Week1        Week2        Week3 | Week2 0.0133586817           NA           NA | Week3 0.0005706625 0.0022432538           NA | Week4 0.0001618064 0.0002585777 0.0004029735

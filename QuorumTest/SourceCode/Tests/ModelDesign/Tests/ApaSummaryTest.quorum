@@ -1,0 +1,110 @@
+package ModelDesign.Tests
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+
+/*
+    Plans/DataScience/ApaReportingDesign.md: the APA-style formal summaries
+    of the most-used tests, checked word for word against R. The expected
+    phrases come from Data/ModelDesign/DesignTests/apa_reference.R (base R:
+    t.test, anova, cor.test, lm and confint, chisq.test; the intervals on
+    Cohen's d, eta squared, R squared and Cramér's V by inverting pt, pf
+    and pchisq with ncp), rounded as APA Style's Numbers and Statistics
+    Guide says. The data are made up: Data/ModelDesign/Datasets, generated
+    from no published data set (its README says what each file is built
+    to show).
+
+    It also checks each formal summary's first paragraph: the test named,
+    the Quorum programming language and N, the design in words, what the
+    data decided, the missing data and the descriptives.
+*/
+class ApaSummaryTest is ReferenceTest
+    on create
+        SetName("ModelDesign: APA formal summaries against R")
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            Note("stopped with an error: " + problem:GetErrorMessage())
+            SetPassed(false)
+        end
+        Finish("every phrase matched R")
+    end
+
+    private action RunChecks
+        // Welch's t-test: sleep, extra by group
+        ModelDesign sleep
+        sleep:AddCategoricalInput("group")
+        sleep:AddNumericalOutput("extra")
+        DataFrame sleepFrame = Load("sleep.csv")
+        text welch = sleep:Run(sleepFrame):GetFormalSummary()
+        Says(welch, "We conducted a Welch's t-test using the Quorum programming language (N = 20).", "Welch")
+        Says(welch, "Our model had one numerical output (extra) and one categorical input (group).", "Welch")
+        Says(welch, "Because group had two groups, the two means were compared with Welch's t-test", "Welch")
+        Says(welch, "No data were missing.", "Welch")
+        Says(welch, "did not differ significantly between G2 (M = 2.76) and G1 (M = 0.70), t(15.97) = 1.95, p = .069, mean difference = 2.06, 95% CI [-0.18, 4.30], d = 0.87.", "Welch")
+
+        // Student's t-test, with the interval on d
+        PreparedTest student = sleep:GetPreparedTest(sleepFrame)
+        student:AssumeEqualVariances(true)
+        text studentText = student:Run():GetFormalSummary()
+        Says(studentText, "t(18) = 1.95, p = .067, mean difference = 2.06, 95% CI [-0.16, 4.28], d = 0.87, 95% CI [-0.06, 1.78].", "Student")
+
+        // the one-sample t-test: extra against 0
+        ModelDesign oneSample
+        oneSample:AddNumericalOutput("extra")
+        text oneSampleText = oneSample:Run(sleepFrame):GetFormalSummary()
+        Says(oneSampleText, "The mean of extra (M = 1.73) was significantly higher than 0.00, t(19) = 3.06, p = .006, mean difference = 1.73, 95% CI [0.55, 2.91], d = 0.68, 95% CI [0.19, 1.17].", "one-sample")
+
+        // the one-way ANOVA: plantgrowth, weight by group
+        ModelDesign plants
+        plants:AddCategoricalInput("group")
+        plants:AddNumericalOutput("weight")
+        text anova = plants:Run(Load("plantgrowth.csv")):GetFormalSummary()
+        Says(anova, "We conducted a one-way analysis of variance (ANOVA) using the Quorum programming language (N = 30).", "one-way ANOVA")
+        Says(anova, "Before the test, weight had M = 6.12 (SD = 0.38, n = 10) for ctrl; M = 5.89 (SD = 0.55, n = 10) for trt1; and M = 6.68 (SD = 0.58, n = 10) for trt2.", "one-way ANOVA")
+        Says(anova, "The effect of group on weight was significant, F(2, 27) = 6.26, MSE = 0.26, p = .006, η² = .32, 95% CI [.04, .51].", "one-way ANOVA")
+        Says(anova, "Shapiro-Wilk tests of normality gave", "one-way ANOVA's normality check")
+        Says(anova, "Pairwise comparisons with Tukey's HSD showed that", "one-way ANOVA's pairwise comparisons")
+
+        // Pearson's correlation: mtcars, wt and mpg
+        ModelDesign cars
+        cars:AddNumericalInput("wt")
+        cars:AddNumericalOutput("mpg")
+        DataFrame carFrame = Load("mtcars.csv")
+        text correlation = cars:Run(carFrame):GetFormalSummary()
+        Says(correlation, "were significantly negatively correlated, r(30) = -.86, p < .001, 95% CI [-.93, -.72].", "Pearson")
+
+        // the regression: mpg on wt and hp
+        ModelDesign regression
+        regression:AddNumericalInput("wt")
+        regression:AddNumericalInput("hp")
+        regression:AddNumericalOutput("mpg")
+        text regressionText = regression:Run(carFrame):GetFormalSummary()
+        Says(regressionText, "Together, wt and hp significantly predicted mpg, F(2, 29) = 62.54, p < .001, R² = .81, 95% CI [.64, .87], adjusted R² = .80.", "regression")
+        Says(regressionText, "B = -3.84, SE = 1.07, 95% CI [-6.02, -1.66], t(29) = -3.60, p = .001, for wt", "regression")
+        Says(regressionText, "B = -0.06, SE = 0.02, 95% CI [-0.09, -0.02], t(29) = -3.52, p = .001, for hp", "regression")
+
+        // the chi-squared test of independence: survey, Exer by Smoke
+        ModelDesign survey
+        survey:AddCategoricalInput("Exer")
+        survey:AddCategoricalOutput("Smoke")
+        text independence = survey:Run(Load("survey.csv")):GetFormalSummary()
+        Says(independence, "Exer and Smoke were not significantly associated, χ²(6, N = 236) = 4.17, p = .653, V = .09, 95% CI [.00, .14].", "independence")
+        Says(independence, "Four of the 12 expected counts were below 5, so the chi-squared approximation may be inaccurate.", "independence")
+    end
+
+    private action Load(text file) returns DataFrame
+        DataFrame frame
+        frame:Load("Data/ModelDesign/Datasets/" + file)
+        return frame
+    end
+
+    // The formal summary holds a phrase, word for word.
+    private action Says(text summary, text phrase, text what)
+        CheckValue(summary:Contains(phrase), what + ": the formal summary should say [" + phrase + "]; it is: " + summary)
+    end
+end

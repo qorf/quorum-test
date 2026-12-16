@@ -1,0 +1,7 @@
+R 4.6.2: MixedModelExample
+random intercepts (REML): log likelihood = -249.33244685554033; variances: classroom (Intercept) NA = 29.140153245726889, Residual NA NA = 24.234783094615093
+    fixed (Intercept): estimate = 59.713031892766047, standard error = 2.2553360964966926, z = 26.476334053057894, p (normal) = 1.8157666141502076e-154
+    fixed hours: estimate = 1.4013179219684275, standard error = 0.20955698309869969, z = 6.6870495139186934, p (normal) = 2.2771485138671589e-11
+random intercepts (maximum likelihood): log likelihood = -250.25510001361951; variances: classroom (Intercept) NA = 25.136498696902549, Residual NA NA = 23.906218514487545
+    fixed (Intercept): estimate = 59.683264294118317, standard error = 2.1365516759250265, z = 27.934388372927263, p (normal) = 1.0203000467051221e-171
+    fixed hours: estimate = 1.4071575685889066, standard error = 0.20797865824360054, z = 6.7658748280832537, p (normal) = 1.3250606900534718e-11

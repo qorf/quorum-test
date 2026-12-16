@@ -1,0 +1,43 @@
+package ModelDesign.StudentChoices.Components
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Can eight questionnaire items be summarized by fewer components?
+
+    The test the system should choose: Bartlett's test of sphericity,
+    the Kaiser-Meyer-Olkin measure, principal component analysis and
+    varimax rotation.
+
+    The data: Data/ModelDesign/StudentChoices/SurveyItems.csv (imaginary; see the
+    README there).
+
+    To notice: Numerical inputs and no output.
+*/
+class PrincipalComponentAnalysisExample is ChoiceExample
+    on create
+        SetName("PrincipalComponentAnalysisExample")
+        SetFamily("Components")
+        SetDataSet("SurveyItems")
+        SetQuestion("Can eight questionnaire items be summarized by fewer components?")
+        SetExpected("Bartlett's test of sphericity, the Kaiser-Meyer-Olkin measure, principal component analysis and varimax rotation")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/SurveyItems.csv")
+        ModelDesign design
+        design:AddNumericalInput("item1")
+        design:AddNumericalInput("item2")
+        design:AddNumericalInput("item3")
+        design:AddNumericalInput("item4")
+        design:AddNumericalInput("item5")
+        design:AddNumericalInput("item6")
+        design:AddNumericalInput("item7")
+        design:AddNumericalInput("item8")
+        return design:Run(frame)
+    end
+end

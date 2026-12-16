@@ -1,0 +1,3 @@
+Test: Spearman's rho
+KEY Spearman's rho: t = 1.8584262770753421, df = 28.0, df2 = NaN, p = 0.07365102458975954; Spearman's rho = 0.33136690728772833
+    pair y - x: coefficient = 0.33136690728772833, statistic = 1.8584262770753421, df = 28.0, p = 0.07365102458975954

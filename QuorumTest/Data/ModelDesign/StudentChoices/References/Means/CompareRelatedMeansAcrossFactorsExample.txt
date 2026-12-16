@@ -1,0 +1,5 @@
+R 4.6.2: CompareRelatedMeansAcrossFactorsExample
+two-way repeated measures ANOVA (afex, uncorrected; partial eta squared)
+    row task: F = 62.970443543858828, df = 1, df error = 19, p = 1.890064697372781e-07, partial eta squared = 0.76820913516426281
+    row lighting: F = 59.730779746522842, df = 1, df error = 19, p = 2.7876782895075442e-07, partial eta squared = 0.75867125841797423
+    row task:lighting: F = 37.309747996176966, df = 1, df error = 19, p = 7.142292262050004e-06, partial eta squared = 0.66258062456095579

@@ -1,0 +1,5 @@
+R 4.6.2: CompareMeansPairwiseUnequalVariancesExample
+Games-Howell
+    pair Large - Medium: difference = 8.883499999999998, adjusted.p = 0.040430368669050698
+    pair Large - Small: difference = 10.532499999999999, adjusted.p = 0.0085403380787182348
+    pair Medium - Small: difference = 1.6490000000000009, adjusted.p = 0.79879218642574423

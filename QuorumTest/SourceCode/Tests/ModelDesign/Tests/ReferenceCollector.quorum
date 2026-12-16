@@ -1,0 +1,564 @@
+package ModelDesign.Tests
+
+use Libraries.Containers.Array
+use Libraries.Containers.HashTable
+use Libraries.Compute.Statistics.Decisions.TestResultListener
+use Libraries.Compute.Statistics.Decisions.Results.Parts.EffectTest
+use Libraries.Compute.Statistics.Decisions.Results.Means.CompareMeansTableResult
+use Libraries.Compute.Statistics.Decisions.Results.Checks.CompareSeveralCovariancesResult
+use Libraries.Compute.Statistics.Decisions.Results.Checks.CompareSeveralVariancesResult
+use Libraries.Compute.Statistics.Decisions.Results.Categories.CompareSeveralRelatedCategoriesResult
+use Libraries.Compute.Statistics.Decisions.Results.Parts.RegressionCoefficient
+use Libraries.Compute.Statistics.Decisions.Results.Pairwise.CompareRankedMeansPairwiseBuiltOnSignificantTestResult
+use Libraries.Compute.Statistics.Decisions.Results.Parts.PairwiseCorrelation
+use Libraries.Compute.Statistics.Decisions.Results.Pairwise.CompareRankedMeansForChosenPairsResult
+use Libraries.Compute.Statistics.Decisions.Results.Means.CompareMeansAcrossFactorsResult
+use Libraries.Compute.Statistics.Decisions.Results.Multivariate.CompareMeansOfSeveralOutputsAcrossFactorsResult
+use Libraries.Compute.Statistics.Decisions.Results.Means.CompareSeveralRelatedMeansFactorialResult
+use Libraries.Compute.Statistics.Decisions.Results.Ranks.CompareSeveralRelatedRankedMeansResult
+use Libraries.Compute.Statistics.Decisions.Results.Pairwise.CompareMeansPairwiseUnequalVariancesResult
+use Libraries.Compute.Statistics.Decisions.Results.Categories.GoodnessOfFitResult
+use Libraries.Compute.Statistics.Decisions.Results.Parts.NormalityCheck
+use Libraries.Compute.Statistics.Decisions.Results.Categories.CompareSeveralCategoriesResult
+use Libraries.Compute.Statistics.Decisions.Results.Ranks.CompareSeveralRankedMeansResult
+use Libraries.Compute.Statistics.Decisions.Results.Checks.CompareSeveralVariancesAroundMeanResult
+use Libraries.Compute.Statistics.Decisions.Results.Ranks.CompareTwoRankedMeansResult
+use Libraries.Compute.Statistics.Decisions.Results.Pairwise.CompareMeansForChosenPairsResult
+use Libraries.Compute.Statistics.Decisions.Results.Checks.CompareSeveralRelatedVariancesResult
+use Libraries.Compute.Statistics.Decisions.Results.Categories.CompareTwoRelatedCategoriesSeveralLevelsResult
+use Libraries.Compute.Statistics.Decisions.Results.Categories.CompareTwoRelatedCategoriesResult
+use Libraries.Compute.Statistics.Decisions.Results.Means.CompareMixedMeansResult
+use Libraries.Compute.Statistics.Decisions.Results.Multivariate.CompareRelatedMeansOfSeveralOutputsAcrossFactorsResult
+use Libraries.Compute.Statistics.Decisions.Results.Multivariate.CompareMultivariateMeansResult
+use Libraries.Compute.Statistics.Decisions.Results.Parts.MultivariateEffectTest
+use Libraries.Compute.Statistics.Decisions.Results.Parts.MultivariateStatistic
+use Libraries.Compute.Statistics.Decisions.Results.Pairwise.CompareRankedMeansPairwiseResult
+use Libraries.Compute.Statistics.Decisions.Results.Means.CompareToMeanResult
+use Libraries.Compute.Statistics.Decisions.Results.Ranks.CompareToRankedMeanResult
+use Libraries.Compute.Statistics.Decisions.Results.Means.CompareSeveralMeansResult
+use Libraries.Compute.Statistics.Decisions.Results.Multivariate.CompareMeansOfSeveralOutputsResult
+use Libraries.Compute.Statistics.Decisions.Results.Multivariate.CompareRelatedMeansOfSeveralOutputsResult
+use Libraries.Compute.Statistics.Decisions.Results.Means.CompareSeveralRelatedMeansResult
+use Libraries.Compute.Statistics.Decisions.Results.Parts.PairwiseComparison
+use Libraries.Compute.Statistics.Decisions.Results.Means.CompareTwoRelatedMeansResult
+use Libraries.Compute.Statistics.Decisions.Results.Ranks.CompareTwoRelatedRankedMeansResult
+use Libraries.Compute.Statistics.Decisions.Results.Pairwise.CompareCategoriesPairwiseResult
+use Libraries.Compute.Statistics.Decisions.Results.Pairwise.CompareRankedMeansEachPairSeparatelyResult
+use Libraries.Compute.Statistics.Decisions.Results.Pairwise.CompareRelatedCategoriesPairwiseResult
+use Libraries.Compute.Statistics.Decisions.Results.Pairwise.CompareRelatedMeansEachPairSeparatelyResult
+use Libraries.Compute.Statistics.Decisions.Results.Pairwise.ComparePairwiseResult
+use Libraries.Compute.Statistics.Decisions.Results.Pairwise.CompareMeansEachPairSeparatelyResult
+use Libraries.Compute.Statistics.Decisions.Results.Pairwise.CompareMeansEachPairSeparatelyUnequalVariancesResult
+use Libraries.Compute.Statistics.Decisions.Results.Pairwise.CompareRelatedRankedMeansEachPairSeparatelyResult
+use Libraries.Compute.Statistics.Decisions.Results.Correlation.CorrelateResult
+use Libraries.Compute.Statistics.Decisions.Results.Components.PrincipalComponentAnalysisResult
+use Libraries.Compute.Statistics.Decisions.Results.Correlation.RegressionResult
+use Libraries.Compute.Statistics.Decisions.Results.Pairwise.CompareRelatedRankedMeansPairwiseBuiltOnSignificantTestResult
+use Libraries.Compute.Statistics.Decisions.Results.Pairwise.CompareRelatedRankedMeansForChosenPairsResult
+use Libraries.Compute.Statistics.Decisions.Results.Pairwise.CompareRelatedRankedMeansPairwiseResult
+use Libraries.Compute.Statistics.Decisions.Results.Checks.CompareDistributionToNormalResult
+use Libraries.Compute.Statistics.Decisions.Results.Correlation.CorrelateRankedResult
+use Libraries.Compute.Statistics.Decisions.Results.Means.CompareTwoMeansEqualVariancesResult
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use Libraries.Compute.Statistics.Decisions.Results.Pairwise.CompareMeansPairwiseResult
+use Libraries.Compute.Statistics.Decisions.Results.Means.CompareSeveralMeansUnequalVariancesResult
+use Libraries.Compute.Statistics.Decisions.Results.Means.CompareTwoMeansResult
+
+/*
+    The listener DesignAgainstReferencesTest collects each run's numbers
+    with: every number the result reports, by the keys the test's matching
+    rules know, such as "statistic", "df", "p", "pairs:p" and, for a table
+    of effects, "stat|group|f", "info|group|error df" or "info|ANY|gg"
+    (ANY: the first effect that isn't an error term).
+
+    Each test's result arrives as its own class, and every number is read
+    from its typed getters: the model's significance, an ANOVA's rows, a
+    MANOVA's statistics, the pairs of a pairwise test, a regression's
+    coefficients, a principal component analysis's eigenvalues, and so on.
+    The keys are the ones the standard library's tables used before the
+    typed results (an effect's source in lowercase, its factors sorted and
+    joined with ":"), so the matching rules didn't change.
+*/
+class ReferenceCollector is TestResultListener
+    HashTable<text, number> found
+    HashTable<text, Array<number>> lists
+
+    /* Returns the numbers found, by key. */
+    action GetFound returns HashTable<text, number>
+        return found
+    end
+
+    /* Returns the lists found (pairwise and per-group values), by key. */
+    action GetLists returns HashTable<text, Array<number>>
+        return lists
+    end
+
+    action VisitCompareToMean(CompareToMeanResult result)
+        PutSignificance(result)
+    end
+
+    action VisitCompareTwoMeansEqualVariances(CompareTwoMeansEqualVariancesResult result)
+        PutSignificance(result)
+    end
+
+    action VisitCompareTwoMeans(CompareTwoMeansResult result)
+        PutSignificance(result)
+    end
+
+    action VisitCompareTwoRelatedMeans(CompareTwoRelatedMeansResult result)
+        PutSignificance(result)
+    end
+
+    action VisitCompareSeveralMeans(CompareSeveralMeansResult result)
+        PutSignificance(result)
+        PutRows(result)
+    end
+
+    action VisitCompareMeansAcrossFactors(CompareMeansAcrossFactorsResult result)
+        PutRows(result)
+    end
+
+    action VisitCompareSeveralRelatedMeans(CompareSeveralRelatedMeansResult result)
+        PutSignificance(result)
+        PutRows(result)
+    end
+
+    action VisitCompareSeveralRelatedMeansFactorial(CompareSeveralRelatedMeansFactorialResult result)
+        PutRows(result)
+    end
+
+    action VisitCompareMixedMeans(CompareMixedMeansResult result)
+        PutRows(result)
+    end
+
+    action VisitCompareSeveralMeansUnequalVariances(CompareSeveralMeansUnequalVariancesResult result)
+        PutSignificance(result)
+        PutNumber("stat|ANY|welch's f", result:GetStatistic())
+        PutNumber("df|ANY|numerator", result:GetDegreesOfFreedom())
+        PutNumber("df|ANY|denominator", result:GetDenominatorDegreesOfFreedom())
+    end
+
+    action VisitCompareMeansOfSeveralOutputs(CompareMeansOfSeveralOutputsResult result)
+        PutMultivariateRows(result)
+    end
+
+    action VisitCompareMeansOfSeveralOutputsAcrossFactors(CompareMeansOfSeveralOutputsAcrossFactorsResult result)
+        PutMultivariateRows(result)
+    end
+
+    action VisitCompareRelatedMeansOfSeveralOutputs(CompareRelatedMeansOfSeveralOutputsResult result)
+        PutMultivariateRows(result)
+    end
+
+    action VisitCompareRelatedMeansOfSeveralOutputsAcrossFactors(CompareRelatedMeansOfSeveralOutputsAcrossFactorsResult result)
+        PutMultivariateRows(result)
+    end
+
+    action VisitCompareToRankedMean(CompareToRankedMeanResult result)
+        PutSignificance(result)
+    end
+
+    action VisitCompareTwoRelatedRankedMeans(CompareTwoRelatedRankedMeansResult result)
+        PutSignificance(result)
+    end
+
+    action VisitCompareTwoRankedMeans(CompareTwoRankedMeansResult result)
+        PutSignificance(result)
+    end
+
+    action VisitCompareSeveralRankedMeans(CompareSeveralRankedMeansResult result)
+        PutSignificance(result)
+    end
+
+    action VisitCompareSeveralRelatedRankedMeans(CompareSeveralRelatedRankedMeansResult result)
+        PutSignificance(result)
+    end
+
+    action VisitCorrelate(CorrelateResult result)
+        Array<PairwiseCorrelation> pairs = result:GetPairs()
+        if not pairs:IsEmpty()
+            PairwiseCorrelation pair = pairs:Get(0)
+            PutNumber("statistic", pair:GetStatistic())
+            PutNumber("df", pair:GetDegreesOfFreedom())
+            PutNumber("p", pair:GetProbability())
+            PutNumber("r", pair:GetCoefficient())
+        end
+    end
+
+    action VisitCorrelateRanked(CorrelateRankedResult result)
+        Array<PairwiseCorrelation> pairs = result:GetPairs()
+        if not pairs:IsEmpty()
+            PairwiseCorrelation pair = pairs:Get(0)
+            PutNumber("statistic", pair:GetStatistic())
+            PutNumber("df", pair:GetDegreesOfFreedom())
+            PutNumber("p", pair:GetProbability())
+            PutNumber("r", pair:GetCoefficient())
+        end
+    end
+
+    action VisitRegression(RegressionResult result)
+        PutNumber("F", result:GetStatistic())
+        PutNumber("df1", result:GetDegreesOfFreedom())
+        PutNumber("df2", result:GetDenominatorDegreesOfFreedom())
+        PutNumber("p", result:GetModelSignificance())
+        PutNumber("r2", result:GetRSquared())
+        PutNumber("adj_r2", result:GetAdjustedRSquared())
+        Array<RegressionCoefficient> coefficients = result:GetCoefficients()
+        integer i = 0
+        repeat while i < coefficients:GetSize()
+            RegressionCoefficient coefficient = coefficients:Get(i)
+            PutNumber("coef:" + coefficient:GetName(), coefficient:GetEstimate())
+            PutNumber("se:" + coefficient:GetName(), coefficient:GetStandardError())
+            PutNumber("t:" + coefficient:GetName(), coefficient:GetStatistic())
+            PutNumber("p:" + coefficient:GetName(), coefficient:GetProbability())
+            i = i + 1
+        end
+    end
+
+    action VisitGoodnessOfFit(GoodnessOfFitResult result)
+        PutSignificance(result)
+        PutNumber("effect", result:GetEffectSize())
+    end
+
+    action VisitCompareSeveralCategories(CompareSeveralCategoriesResult result)
+        PutNumber("statistic", result:GetChiSquared())
+        PutNumber("df", result:GetDegreesOfFreedom())
+        PutNumber("p", result:GetProbability())
+        PutNumber("effect", result:GetCramersV())
+        if result:HasYates()
+            PutNumber("statistic yates", result:GetYatesChiSquared())
+            PutNumber("p yates", result:GetYatesProbability())
+        end
+    end
+
+    action VisitCompareTwoRelatedCategories(CompareTwoRelatedCategoriesResult result)
+        PutSignificance(result)
+        PutNumber("effect", result:GetEffectSize())
+    end
+
+    action VisitCompareTwoRelatedCategoriesSeveralLevels(CompareTwoRelatedCategoriesSeveralLevelsResult result)
+        PutSignificance(result)
+        PutNumber("effect", result:GetEffectSize())
+    end
+
+    action VisitCompareSeveralRelatedCategories(CompareSeveralRelatedCategoriesResult result)
+        PutSignificance(result)
+        PutNumber("effect", result:GetEffectSize())
+    end
+
+    action VisitPrincipalComponentAnalysis(PrincipalComponentAnalysisResult result)
+        Array<number> eigenvalues = result:GetEigenvalues()
+        Array<number> proportions = result:GetProportions()
+        integer i = 0
+        repeat while i < eigenvalues:GetSize()
+            PutNumber("eigenvalue:" + (i + 1), eigenvalues:Get(i))
+            if i < proportions:GetSize()
+                PutNumber("proportion:" + (i + 1), proportions:Get(i))
+            end
+            i = i + 1
+        end
+    end
+
+    action VisitCompareDistributionToNormal(CompareDistributionToNormalResult result)
+        PutSignificance(result)
+        Array<NormalityCheck> checks = result:GetChecks()
+        integer i = 0
+        repeat while i < checks:GetSize()
+            PutList("groups:W", checks:Get(i):GetW())
+            PutList("groups:p", checks:Get(i):GetProbability())
+            i = i + 1
+        end
+    end
+
+    action VisitCompareSeveralVariancesAroundMean(CompareSeveralVariancesAroundMeanResult result)
+        PutSignificance(result)
+        PutNumber("df|ANY|numerator", result:GetDegreesOfFreedom())
+        PutNumber("df|ANY|denominator", result:GetDenominatorDegreesOfFreedom())
+    end
+
+    action VisitCompareSeveralVariances(CompareSeveralVariancesResult result)
+        PutSignificance(result)
+        PutNumber("df|ANY|numerator", result:GetDegreesOfFreedom())
+        PutNumber("df|ANY|denominator", result:GetDenominatorDegreesOfFreedom())
+    end
+
+    action VisitCompareSeveralRelatedVariances(CompareSeveralRelatedVariancesResult result)
+        PutSignificance(result)
+        PutMauchly(result)
+        // a test for each within-subjects effect: the others follow the first
+        Array<TestResult> others = result:GetAfter()
+        integer i = 0
+        repeat while i < others:GetSize()
+            others:Get(i):Visit(me)
+            i = i + 1
+        end
+    end
+
+    action VisitCompareSeveralCovariances(CompareSeveralCovariancesResult result)
+        text factor = result:GetFactor()
+        PutKey("stat", factor, "m", result:GetM())
+        PutKey("stat", factor, "f", result:GetFStatistic())
+        PutKey("stat", factor, "χ2", result:GetStatistic())
+        PutKey("df", factor + "χ2", factor + "χ2", result:GetDegreesOfFreedom())
+        PutKey("p", factor + "χ2", factor + "χ2", result:GetModelSignificance())
+        PutKey("df", factor + "F", "numerator", result:GetFNumeratorDegreesOfFreedom())
+        PutKey("df", factor + "F", "denominator", result:GetFDenominatorDegreesOfFreedom())
+        PutKey("p", factor + "F", factor + "F", result:GetFProbability())
+    end
+
+    action VisitCompareMeansPairwise(CompareMeansPairwiseResult result)
+        PutPairs(result)
+    end
+
+    action VisitCompareMeansPairwiseUnequalVariances(CompareMeansPairwiseUnequalVariancesResult result)
+        PutPairs(result)
+    end
+
+    action VisitCompareMeansForChosenPairs(CompareMeansForChosenPairsResult result)
+        PutPairs(result)
+    end
+
+    action VisitCompareMeansEachPairSeparately(CompareMeansEachPairSeparatelyResult result)
+        PutPairs(result)
+    end
+
+    action VisitCompareMeansEachPairSeparatelyUnequalVariances(CompareMeansEachPairSeparatelyUnequalVariancesResult result)
+        PutPairs(result)
+    end
+
+    action VisitCompareRelatedMeansEachPairSeparately(CompareRelatedMeansEachPairSeparatelyResult result)
+        PutPairs(result)
+    end
+
+    action VisitCompareRankedMeansPairwise(CompareRankedMeansPairwiseResult result)
+        PutPairs(result)
+    end
+
+    action VisitCompareRelatedRankedMeansPairwise(CompareRelatedRankedMeansPairwiseResult result)
+        PutPairs(result)
+    end
+
+    action VisitCompareRankedMeansForChosenPairs(CompareRankedMeansForChosenPairsResult result)
+        PutPairs(result)
+    end
+
+    action VisitCompareRelatedRankedMeansForChosenPairs(CompareRelatedRankedMeansForChosenPairsResult result)
+        PutPairs(result)
+    end
+
+    action VisitCompareRankedMeansPairwiseBuiltOnSignificantTest(CompareRankedMeansPairwiseBuiltOnSignificantTestResult result)
+        PutPairs(result)
+    end
+
+    action VisitCompareRelatedRankedMeansPairwiseBuiltOnSignificantTest(CompareRelatedRankedMeansPairwiseBuiltOnSignificantTestResult result)
+        PutPairs(result)
+    end
+
+    action VisitCompareRankedMeansEachPairSeparately(CompareRankedMeansEachPairSeparatelyResult result)
+        PutPairs(result)
+    end
+
+    action VisitCompareRelatedRankedMeansEachPairSeparately(CompareRelatedRankedMeansEachPairSeparatelyResult result)
+        PutPairs(result)
+    end
+
+    action VisitCompareCategoriesPairwise(CompareCategoriesPairwiseResult result)
+        Array<PairwiseComparison> pairs = result:GetPairs()
+        integer i = 0
+        repeat while i < pairs:GetSize()
+            PairwiseComparison pair = pairs:Get(i)
+            PutList("pairs:stat", pair:GetStatistic())
+            PutList("pairs:p", pair:GetProbability())
+            PutList("pairs:p_bonferroni", pair:GetAdjustedProbability())
+            i = i + 1
+        end
+    end
+
+    action VisitCompareRelatedCategoriesPairwise(CompareRelatedCategoriesPairwiseResult result)
+        PutPairs(result)
+    end
+
+    // ----------------------------------------------------------------
+    // Reading the typed results
+    // ----------------------------------------------------------------
+
+    // The model's significance: its statistic (and its square), degrees of freedom and p-value.
+    private action PutSignificance(TestResult result)
+        if not result:HasModelSignificance()
+            return now
+        end
+        PutNumber("statistic", result:GetStatistic())
+        PutNumber("statistic squared", result:GetStatistic() * result:GetStatistic())
+        PutNumber("df", result:GetDegreesOfFreedom())
+        PutNumber("p", result:GetModelSignificance())
+    end
+
+    // An ANOVA table's rows: each effect's F test, sums of squares, error, effect sizes and sphericity.
+    private action PutRows(CompareMeansTableResult result)
+        Array<EffectTest> rows = result:GetRows()
+        integer i = 0
+        repeat while i < rows:GetSize()
+            EffectTest row = rows:Get(i)
+            text name = row:GetName()
+            PutKey("stat", name, "f", row:GetF())
+            PutKey("p", name, "f", row:GetProbability())
+            PutKey("df", name, "f", row:GetDegreesOfFreedom())
+            PutKey("info", name, "f", row:GetF())
+            PutKey("info", name, "p", row:GetProbability())
+            PutKey("info", name, "df", row:GetDegreesOfFreedom())
+            PutKey("info", name, "ss", row:GetSumOfSquares())
+            PutKey("info", name, "error ss", row:GetErrorSumOfSquares())
+            PutKey("info", name, "error df", row:GetErrorDegreesOfFreedom())
+            PutKey("info", name, "eta-squared", row:GetEtaSquared())
+            PutKey("info", name, "omega-squared", row:GetOmegaSquared())
+            PutKey("info", name, "partial-eta-squared", row:GetPartialEtaSquared())
+            PutKey("info", name, "generalized-eta-squared", row:GetGeneralizedEtaSquared())
+            if row:HasSphericity()
+                PutKey("info", name, "gg", row:GetGreenhouseGeisser())
+                PutKey("info", name, "gg p", row:GetGreenhouseGeisserProbability())
+                PutKey("info", name, "hf", row:GetHuynhFeldt())
+                PutKey("info", name, "hf p", row:GetHuynhFeldtProbability())
+                PutKey("info", name, "sphericity p", row:GetSphericityProbability())
+                PutKey("vinfo", name, "w", row:GetMauchlyW())
+                PutKey("vinfo", name, "gg", row:GetGreenhouseGeisser())
+                PutKey("vinfo", name, "hf", row:GetHuynhFeldt())
+            end
+            i = i + 1
+        end
+    end
+
+    // A multivariate table's rows: Pillai's trace, Wilks' lambda and the Hotelling-Lawley trace with their F approximations.
+    private action PutMultivariateRows(CompareMultivariateMeansResult result)
+        MultivariateStatistic names
+        Array<MultivariateEffectTest> rows = result:GetRows()
+        integer i = 0
+        repeat while i < rows:GetSize()
+            MultivariateEffectTest row = rows:Get(i)
+            PutMultivariate(row, row:GetStatistic(names:PILLAI), "pillai", "pillai trace")
+            PutMultivariate(row, row:GetStatistic(names:WILKS), "wilks", "wilks lambda")
+            PutMultivariate(row, row:GetStatistic(names:HOTELLING_LAWLEY), "hotelling", "hotelling trace")
+            i = i + 1
+        end
+    end
+
+    private action PutMultivariate(MultivariateEffectTest row, MultivariateStatistic statistic, text key, text statisticName)
+        if statistic = undefined
+            return now
+        end
+        text name = row:GetName()
+        PutKey("stat", name, statisticName, statistic:GetValue())
+        PutKey("info", name, key, statistic:GetValue())
+        PutKey("info", name, key + " f", statistic:GetF())
+        PutKey("info", name, key + " dfn", statistic:GetNumeratorDegreesOfFreedom())
+        PutKey("info", name, key + " dfd", statistic:GetDenominatorDegreesOfFreedom())
+        PutKey("info", name, key + " p", statistic:GetProbability())
+    end
+
+    // Mauchly's test: W, its chi-squared and the epsilons, under the effect it tests.
+    private action PutMauchly(CompareSeveralRelatedVariancesResult result)
+        text factor = result:GetFactor()
+        PutKey("info", factor, "w", result:GetW())
+        PutKey("info", factor, "x2", result:GetChiSquared())
+        PutKey("info", factor, "gg", result:GetGreenhouseGeisser())
+        PutKey("info", factor, "hf", result:GetHuynhFeldt())
+        PutKey("info", factor, "lb", result:GetLowerBound())
+    end
+
+    // A pairwise test's pairs: the p-values (adjusted where the test adjusts them), statistics and differences.
+    private action PutPairs(ComparePairwiseResult result)
+        Array<PairwiseComparison> pairs = result:GetPairs()
+        integer i = 0
+        repeat while i < pairs:GetSize()
+            PairwiseComparison pair = pairs:Get(i)
+            if pair:HasAdjustedProbability()
+                PutList("pairs:p", pair:GetAdjustedProbability())
+            else
+                PutList("pairs:p", pair:GetProbability())
+            end
+            number statistic = pair:GetStatistic()
+            if statistic = statistic
+                PutList("pairs:stat", statistic)
+                PutList("pairs:stat squared", statistic * statistic)
+            end
+            number difference = pair:GetDifference()
+            if difference = difference
+                PutList("pairs:diff", difference)
+            end
+            i = i + 1
+        end
+    end
+
+    // kind|source|name, and kind|ANY|name for the first source that isn't an error term.
+    private action PutKey(text kind, text source, text name, number value)
+        if value not= value
+            return now
+        end
+        text normalized = Normalize(source)
+        text lower = name:ToLowerCase()
+        Put(kind + "|" + normalized + "|" + lower, value)
+        if not IsErrorSource(normalized) and not found:HasKey(kind + "|ANY|" + lower)
+            Put(kind + "|ANY|" + lower, value)
+        end
+    end
+
+    // A number, unless it is NaN (the result doesn't have it).
+    private action PutNumber(text key, number value)
+        if value = value
+            Put(key, value)
+        end
+    end
+
+    private action Put(text key, number value)
+        found:Add(key, value)
+    end
+
+    private action PutList(text key, number value)
+        if not lists:HasKey(key)
+            Array<number> values
+            lists:Add(key, values)
+        end
+        lists:GetValue(key):Add(value)
+    end
+
+    private action IsErrorSource(text source) returns boolean
+        return source:Contains("error") or source:Contains("residual") or source = "total"
+    end
+
+    /*
+        A source's name in a form that matches however it's written:
+        lowercase, factors split at ":", "*" or " x ", trimmed and sorted,
+        joined with ":". "Sex:Risk:Drug" and "Drug x Risk x Sex" are both
+        "drug:risk:sex".
+    */
+    private action Normalize(text source) returns text
+        text lower = source:ToLowerCase()
+        lower = lower:Replace(" x ", ":")
+        lower = lower:Replace("*", ":")
+        Array<text> parts = lower:Split(":")
+        Array<text> factors
+        integer i = 0
+        repeat while i < parts:GetSize()
+            text part = parts:Get(i):Trim()
+            if part not= ""
+                // insertion in order
+                integer place = 0
+                repeat while place < factors:GetSize() and factors:Get(place):Compare(part) < 0
+                    place = place + 1
+                end
+                factors:Add(place, part)
+            end
+            i = i + 1
+        end
+        text result = ""
+        i = 0
+        repeat while i < factors:GetSize()
+            if i > 0
+                result = result + ":"
+            end
+            result = result + factors:Get(i)
+            i = i + 1
+        end
+        return result
+    end
+
+end

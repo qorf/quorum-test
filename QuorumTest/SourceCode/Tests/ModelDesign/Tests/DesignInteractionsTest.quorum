@@ -1,0 +1,219 @@
+package ModelDesign.Tests
+
+use Libraries.Containers.Array
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Variables.ModelVariable
+use Libraries.Compute.Statistics.Decisions.Variables.InteractionTerm
+use Libraries.Compute.Statistics.Decisions.Variables.CategoricalVariable
+use Libraries.Compute.Statistics.Decisions.TestChoice
+
+/*
+    Step 2 of Plans/DataScience/ModelDesignTestPlan.md, cases I1 to I16:
+    ModelDesign's interactions, with no data read.
+        - I1-I6: each AddInputInteraction overload, with and without lower
+          terms: the interaction's variables, IncludesLowerTerms and text;
+        - I7: variables not yet in the design are added, once;
+        - I8: GetInteractions, in order;
+        - I9: the reason's note when lower terms are left out, for a
+          factorial ANOVA and an ANCOVA (whose inputs added on their own
+          keep their main effects) and a repeated measures ANCOVA (which
+          runs every term); none when the interaction added its own inputs;
+        - I10-I12: interactions in a factorial ANOVA, a mixed ANOVA and a
+          mixed model;
+        - I13-I16: the designs no test fits (register N12 and N31) and the
+          interaction of one variable, which stops (E4).
+*/
+class DesignInteractionsTest is ReferenceTest
+    TestChoice tests
+
+    on create
+        SetName("ModelDesign: interactions (I1-I16)")
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            Note("stopped with an error: " + problem:GetErrorMessage())
+            SetPassed(false)
+        end
+        Finish("every interaction matched")
+    end
+
+    private action RunChecks
+        // I1-I6: each overload
+        ModelDesign design
+        ModelVariable a = design:AddCategoricalInput("A")
+        ModelVariable b = design:AddCategoricalInput("B")
+        ModelVariable c = design:AddCategoricalInput("C")
+        design:AddNumericalOutput("Score")
+
+        design:AddInputInteraction(a, b)
+        design:AddInputInteraction(a, b, false)
+        design:AddInputInteraction(a, b, c)
+        design:AddInputInteraction(a, b, c, false)
+        Array<ModelVariable> pair
+        pair:Add(b)
+        pair:Add(c)
+        design:AddInputInteraction(pair)
+        Array<ModelVariable> triple
+        triple:Add(c)
+        triple:Add(b)
+        triple:Add(a)
+        design:AddInputInteraction(triple, false)
+
+        // I8: every interaction, in order
+        Array<InteractionTerm> interactions = design:GetInteractions()
+        CheckValue(interactions:GetSize() = 6, "I8 six interactions: got " + interactions:GetSize())
+        if interactions:GetSize() = 6
+            ExpectInteraction(interactions:Get(0), "A * B", 2, true, "I1 (first, second)")
+            ExpectInteraction(interactions:Get(1), "A : B", 2, false, "I2 (first, second, false)")
+            ExpectInteraction(interactions:Get(2), "A * B * C", 3, true, "I3 (first, second, third)")
+            ExpectInteraction(interactions:Get(3), "A : B : C", 3, false, "I4 (first, second, third, false)")
+            ExpectInteraction(interactions:Get(4), "B * C", 2, true, "I5 (terms)")
+            ExpectInteraction(interactions:Get(5), "C : B : A", 3, false, "I6 (terms, false)")
+            CheckValue(interactions:Get(0):GetVariables():Get(0) = a, "I1 the interaction holds the design's own variables")
+        end
+        CheckValue(design:GetVariables():GetSize() = 4, "I7 variables already in the design aren't added again: got " + design:GetVariables():GetSize())
+
+        // I7: variables not yet in the design are added, once
+        ModelDesign adding
+        adding:AddNumericalOutput("Score")
+        CategoricalVariable group
+        group:SetHeader("Group")
+        group:SetToInput()
+        CategoricalVariable level
+        level:SetHeader("Level")
+        level:SetToInput()
+        adding:AddInputInteraction(group, level)
+        adding:AddInputInteraction(group, level, false)
+        Array<ModelVariable> added = adding:GetVariables()
+        CheckValue(added:GetSize() = 3, "I7 two variables added by the interaction, once each: got " + added:GetSize())
+        if added:GetSize() = 3
+            CheckValue(added:Get(1):Equals(group) and added:Get(2):Equals(level), "I7 added in the interaction's order")
+        end
+        CheckValue(adding:Choose():GetTest() = tests:COMPARE_MEANS, "I7 the design with its added variables compares means: " + adding:Choose():ToText())
+
+        // I9: the note when lower terms are left out
+        ModelDesign factorial
+        ModelVariable f1 = factorial:AddCategoricalInput("Group")
+        ModelVariable f2 = factorial:AddCategoricalInput("Level")
+        factorial:AddNumericalOutput("Score")
+        CheckValue(not factorial:Choose():GetReason():Contains("without its lower terms"), "I9 no note before the interaction")
+        factorial:AddInputInteraction(f1, f2)
+        CheckValue(not factorial:Choose():GetReason():Contains("without its lower terms"), "I9 no note when lower terms are included: " + factorial:Choose():GetReason())
+        factorial:AddInputInteraction(f1, f2, false)
+        TestChoice factorialChoice = factorial:Choose()
+        // I10: two categorical inputs and their interaction: a factorial ANOVA
+        CheckValue(factorialChoice:GetTest() = tests:COMPARE_MEANS, "I10 a factorial ANOVA: " + factorialChoice:ToText())
+        CheckValue(factorialChoice:GetReason():Contains("The design asks for the interaction Group : Level without its lower terms, but Group and Level were added as inputs on their own, so each keeps its main effect"),
+            "I9 the factorial ANOVA's note: " + factorialChoice:GetReason())
+
+        ModelDesign ancova
+        ModelVariable c1 = ancova:AddCategoricalInput("Group")
+        ModelVariable c2 = ancova:AddCategoricalInput("Level")
+        ancova:AddNumericalControl("Age")
+        ancova:AddNumericalOutput("Score")
+        ancova:AddInputInteraction(c1, c2, false)
+        TestChoice ancovaChoice = ancova:Choose()
+        CheckValue(ancovaChoice:GetTest() = tests:ANCOVA, "I9 an ANCOVA with an interaction only: " + ancovaChoice:ToText())
+        CheckValue(ancovaChoice:GetReason():Contains("Group : Level without its lower terms, but Group and Level were added as inputs on their own"), "I9 the ANCOVA's note: " + ancovaChoice:GetReason())
+
+        // the interaction adds its own inputs: they have no main effects, and there is no note
+        ModelDesign maker
+        ModelVariable onlyGroup = maker:AddCategoricalInput("Group")
+        ModelVariable onlyLevel = maker:AddCategoricalInput("Level")
+        ModelDesign interactionOnly
+        interactionOnly:AddNumericalOutput("Score")
+        interactionOnly:AddInputInteraction(onlyGroup, onlyLevel, false)
+        CheckValue(interactionOnly:IsInteractionOnly(onlyGroup) and interactionOnly:IsInteractionOnly(onlyLevel), "I9 the interaction's own inputs have no main effects")
+        CheckValue(not factorial:IsInteractionOnly(f1), "I9 an input added on its own keeps its main effect")
+        TestChoice onlyChoice = interactionOnly:Choose()
+        CheckValue(onlyChoice:GetTest() = tests:COMPARE_MEANS, "I9 the interaction alone compares means: " + onlyChoice:ToText())
+        CheckValue(not onlyChoice:GetReason():Contains("without its lower terms"), "I9 no note when the interaction adds its own inputs: " + onlyChoice:GetReason())
+
+        ModelDesign repeatedAncova
+        repeatedAncova:SetSubjectIdentifier("Person")
+        ModelVariable r1 = repeatedAncova:AddCategoricalInput("Group")
+        ModelVariable r2 = repeatedAncova:AddRepeatedInput("Session")
+        repeatedAncova:AddNumericalControl("Age")
+        repeatedAncova:AddNumericalOutput("Score")
+        repeatedAncova:AddInputInteraction(r1, r2, false)
+        TestChoice repeatedChoice = repeatedAncova:Choose()
+        CheckValue(repeatedChoice:GetTest() = tests:REPEATED_ANCOVA, "I9 a repeated measures ANCOVA with an interaction only: " + repeatedChoice:ToText())
+        CheckValue(repeatedChoice:GetReason():Contains("Group : Session only, but the repeated measures analysis of covariance includes every lower term"), "I9 the repeated measures ANCOVA's note: " + repeatedChoice:GetReason())
+
+        // I11: a categorical input with a repeated input: a mixed ANOVA
+        ModelDesign mixed
+        mixed:SetSubjectIdentifier("Person")
+        ModelVariable m1 = mixed:AddCategoricalInput("Group")
+        ModelVariable m2 = mixed:AddRepeatedInput("Session")
+        mixed:AddNumericalOutput("Score")
+        mixed:AddInputInteraction(m1, m2)
+        CheckValue(mixed:Choose():GetTest() = tests:COMPARE_MEANS, "I11 a mixed ANOVA with Group * Session: " + mixed:Choose():ToText())
+
+        // I12: an interaction of fixed variables in a mixed model
+        ModelDesign model
+        ModelVariable g = model:AddCategoricalInput("Group")
+        ModelVariable age = model:AddNumericalControl("Age")
+        ModelVariable school = model:AddCategoricalRandom("School")
+        model:AddNumericalOutput("Score")
+        model:AddInputInteraction(g, age)
+        CheckValue(model:Choose():GetTest() = tests:MIXED_MODEL, "I12 a mixed model with Group * Age: " + model:Choose():ToText())
+
+        // I13 (N12): an interaction with the random effect
+        ModelDesign randomInteraction
+        ModelVariable rg = randomInteraction:AddCategoricalInput("Group")
+        ModelVariable rs = randomInteraction:AddCategoricalRandom("School")
+        randomInteraction:AddNumericalOutput("Score")
+        randomInteraction:AddInputInteraction(rg, rs)
+        ExpectNoTest(randomInteraction:Choose(), "Interactions in a mixed model can use its inputs, repeated inputs and control variables", "I13 (N12) an interaction with the random effect")
+
+        // I14 (N31): an interaction with a numerical input
+        ModelDesign numerical
+        ModelVariable n1 = numerical:AddCategoricalInput("Group")
+        ModelVariable n2 = numerical:AddNumericalInput("Hours")
+        numerical:AddNumericalOutput("Score")
+        numerical:AddInputInteraction(n1, n2)
+        ExpectNoTest(numerical:Choose(), "An interaction with a numerical or ranked input needs a regression with interaction terms", "I14 (N31) an interaction with a numerical input")
+
+        // I15 (N31): an interaction with a ranked input
+        ModelDesign ranked
+        ModelVariable k1 = ranked:AddCategoricalInput("Group")
+        ModelVariable k2 = ranked:AddRankedInput("Rating")
+        ranked:AddNumericalOutput("Score")
+        ranked:AddInputInteraction(k1, k2)
+        ExpectNoTest(ranked:Choose(), "An interaction with a numerical or ranked input needs a regression with interaction terms", "I15 (N31) an interaction with a ranked input")
+
+        // I16 (E4): an interaction of one variable stops, and adds nothing
+        ModelDesign single
+        ModelVariable only = single:AddCategoricalInput("Group")
+        single:AddNumericalOutput("Score")
+        Array<ModelVariable> one
+        one:Add(only)
+        boolean stopped = false
+        text message = ""
+        check
+            single:AddInputInteraction(one)
+        detect problem
+            stopped = true
+            message = problem:GetErrorMessage()
+        end
+        CheckValue(stopped, "I16 (E4) an interaction of one variable should stop")
+        CheckValue(message:Contains("An interaction needs two or more variables."), "I16 (E4) the message: got [" + message + "]")
+        CheckValue(single:GetInteractions():IsEmpty(), "I16 (E4) no interaction was added")
+    end
+
+    // One interaction: its text, size and whether it includes lower terms.
+    private action ExpectInteraction(InteractionTerm interaction, text words, integer size, boolean lower, text what)
+        CheckValue(interaction:ToText() = words, what + ": text " + interaction:ToText() + ", expected " + words)
+        CheckValue(interaction:GetVariables():GetSize() = size, what + ": " + interaction:GetVariables():GetSize() + " variables")
+        CheckValue(interaction:IncludesLowerTerms() = lower, what + ": IncludesLowerTerms")
+    end
+
+    // A choice of no test, with a reason containing the text.
+    private action ExpectNoTest(TestChoice choice, text reason, text what)
+        CheckValue(choice:GetTest() = tests:NO_TEST, what + ": expected no test, got " + choice:ToText())
+        CheckValue(choice:GetReason():Contains(reason), what + ": the reason should contain [" + reason + "], got [" + choice:GetReason() + "]")
+    end
+end

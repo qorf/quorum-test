@@ -1,0 +1,6 @@
+R 4.6.2: CompareSeveralCategoriesExample
+chi-squared test of independence, year by major: chi-squared = 20.236745118324063, df = 6, p = 0.0025130326966561947, Cramer's V = 0.31809389430107005, smallest expected count = 5.4000000000000004, cells expecting fewer than 5 = 0 of 12
+pairwise chi-squared tests (no continuity correction):
+    pair First - Second: chi-squared = 4.4048594048594047, df = 3, p = 0.22093523024548578, Bonferroni p = 0.66280569073645734
+    pair First - Third: chi-squared = 18.926532686532688, df = 3, p = 0.0002831299800955631, Bonferroni p = 0.00084938994028668931
+    pair Second - Third: chi-squared = 6.4384090909090919, df = 3, p = 0.092123402190442322, Bonferroni p = 0.27637020657132694

@@ -1,0 +1,5 @@
+R 4.6.2: CompareMeansAcrossFactorsExample
+two-way ANOVA, Type III (balanced, so Types II and III agree)
+    row feedback: Sum Sq = 164.67266666666728, Df = 1, F value = 3.5151527130361209, Pr(>F) = 0.066222394636602205, pes = 0.061116984780940908
+    row timing: Sum Sq = 1079.9663333333319, Df = 2, F value = 11.526644535030057, Pr(>F) = 6.7806232143968715e-05, pes = 0.29918630792125028
+    row feedback:timing: Sum Sq = 356.65833333333421, Df = 2, F value = 3.8066685061382568, Pr(>F) = 0.02840624161016389, pes = 0.12356637996671969

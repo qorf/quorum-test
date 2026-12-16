@@ -1,0 +1,39 @@
+package ModelDesign.StudentChoices.Means
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Is the typical help-desk wait 6 minutes?
+
+    The test the system should choose: a one-sample t-test.
+
+    The data: Data/ModelDesign/StudentChoices/WaitTimes.csv (imaginary; see the
+    README there).
+
+    To notice: Boundary: the waits are strongly skewed (two very long
+    waits; skewness about 4.5, kurtosis about 23). The mean (7.7) is
+    above 6 and the median (4.25) below it. The t-test finds no
+    difference; compare it with CompareRanksToValueSkewedExample, which
+    ranks the same waits.
+*/
+class CompareToValueSkewedExample is ChoiceExample
+    on create
+        SetName("CompareToValueSkewedExample")
+        SetFamily("Means")
+        SetDataSet("WaitTimes")
+        SetQuestion("Is the typical help-desk wait 6 minutes?")
+        SetExpected("a one-sample t-test")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/WaitTimes.csv")
+        ModelDesign design
+        design:AddNumericalOutput("minutes")
+        design:SetComparisonValue(6)
+        return design:Run(frame)
+    end
+end

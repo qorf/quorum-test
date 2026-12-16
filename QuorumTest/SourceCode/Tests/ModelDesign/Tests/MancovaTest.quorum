@@ -1,0 +1,171 @@
+package ModelDesign.Tests
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.TestChoice
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use Libraries.Compute.Statistics.Decisions.Results.Models.CompareMeansOfSeveralOutputsWithControlResult
+use Libraries.Compute.Statistics.Decisions.Results.Parts.MultivariateEffectTest
+use Libraries.Compute.Statistics.Decisions.Results.Parts.MultivariateStatistic
+
+/*
+    Checks step 7, the MANCOVA, against statsmodels and R's car on made-up
+    data (Data/ModelDesign/Mancova: every value comes from make_data.R there, from
+    no published source; its README says what each file is built to show,
+    and example.py and example.R there give the numbers below):
+        - MVREG: locus_of_control, self_concept and motivation by prog with
+          read, write and science held constant, in the layout of
+          statsmodels' multivariate notebook: all four statistics for every
+          term, as statsmodels' mv_test gives them, to six places (car
+          agrees, except that it approximates the Hotelling-Lawley F for
+          prog differently);
+        - ROHWER: SAT, PPVT and Raven by SES with five tasks held constant
+          (the equal-slopes MANCOVA), in the layout of heplots' Rohwer:
+          Pillai's trace, its F and p for every term, as car's Type II
+          Anova and statsmodels both give them.
+*/
+class MancovaTest is ReferenceTest
+    public constant integer MVREG = 1
+    public constant integer ROHWER = 2
+
+    // Six places, for statistics, F values and degrees of freedom.
+    private constant number SIX_PLACES = 0.000001
+    // One part in a million, for p-values such as 8.55e-06.
+    private constant number SIX_FIGURES = 0.000001
+
+    integer route = 0
+    MultivariateStatistic names
+
+    on create
+        SetName("MANCOVA")
+    end
+
+    /*
+        Picks the route to check.
+
+        Attribute: Parameter value One of the route constants.
+    */
+    action SetRoute(integer value)
+        route = value
+        SetName("MANCOVA: " + GetRouteName())
+    end
+
+    action GetRouteName returns text
+        if route = MVREG
+            return "statsmodels mvreg (all four statistics)"
+        elseif route = ROHWER
+            return "heplots Rohwer (Pillai)"
+        end
+        return "route " + route
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            Note("stopped with an error: " + problem:GetErrorMessage())
+            SetPassed(false)
+        end
+        Finish("matches the reference numbers")
+    end
+
+    private action RunChecks
+        TestChoice choices
+        if route = MVREG
+            DataFrame frame
+            frame:Load("Data/ModelDesign/Mancova/mvreg.csv")
+            ModelDesign design
+            design:AddCategoricalInput("prog")
+            design:AddNumericalControl("read")
+            design:AddNumericalControl("write")
+            design:AddNumericalControl("science")
+            design:AddNumericalOutput("locus_of_control")
+            design:AddNumericalOutput("self_concept")
+            design:AddNumericalOutput("motivation")
+            TestResult result = design:Run(frame)
+            CheckValue(result:GetChoice():GetTest() = choices:MANCOVA, "the choice is MANCOVA: " + result:GetChoice():ToText())
+            CompareMeansOfSeveralOutputsWithControlResult analysis = cast(CompareMeansOfSeveralOutputsWithControlResult, result)
+            CheckValue(analysis:GetResidualDegreesOfFreedom() = 594, "594 residual degrees of freedom: got " + analysis:GetResidualDegreesOfFreedom())
+
+            Statistic(analysis, "prog", names:WILKS, 0.839962174299, 6, 1184.0, 17.9798329276)
+            Statistic(analysis, "prog", names:PILLAI, 0.161773702323, 6, 1186.0, 17.3957191957)
+            Statistic(analysis, "prog", names:HOTELLING_LAWLEY, 0.188463187894, 6, 787.558060879, 18.5793957646)
+            Statistic(analysis, "prog", names:ROY, 0.176772374464, 3, 593, 34.942006019)
+
+            Covariate(analysis, "read", 0.990897166879, 0.00910283312111, 0.0091864558961, 1.8127939635, 0.143618820507)
+            Covariate(analysis, "write", 0.969411628535, 0.030588371465, 0.031553542958, 6.22656581038, 0.000362590176388)
+            Covariate(analysis, "science", 0.992899222592, 0.00710077740773, 0.00715155903657, 1.41124098322, 0.238447200626)
+        elseif route = ROHWER
+            DataFrame frame
+            frame:Load("Data/ModelDesign/Mancova/rohwer.csv")
+            ModelDesign design
+            design:AddCategoricalInput("SES")
+            design:AddNumericalControl("n")
+            design:AddNumericalControl("s")
+            design:AddNumericalControl("ns")
+            design:AddNumericalControl("na")
+            design:AddNumericalControl("ss")
+            design:AddNumericalOutput("SAT")
+            design:AddNumericalOutput("PPVT")
+            design:AddNumericalOutput("Raven")
+            TestResult result = design:Run(frame)
+            CompareMeansOfSeveralOutputsWithControlResult analysis = cast(CompareMeansOfSeveralOutputsWithControlResult, result)
+            Pillai(analysis, "SES", 0.351856173606, 10.8573486093, 8.55244408311e-06)
+            Pillai(analysis, "n", 0.0472966728517, 0.992894041702, 0.402376183721)
+            Pillai(analysis, "s", 0.0269343338119, 0.553597454885, 0.647713727298)
+            Pillai(analysis, "ns", 0.110160895999, 2.47597336426, 0.0700015305041)
+            Pillai(analysis, "na", 0.354883767631, 11.0021651859, 7.4609047242e-06)
+            Pillai(analysis, "ss", 0.0159122317824, 0.323390500244, 0.808422087008)
+        end
+    end
+
+    // One statistic of a term, with its F and degrees of freedom, to six places.
+    private action Statistic(CompareMeansOfSeveralOutputsWithControlResult analysis, text term, text statisticName, number value, number numerator, number denominator, number f)
+        MultivariateStatistic statistic = Find(analysis, term, statisticName)
+        if statistic not= undefined
+            text what = term + " " + statisticName
+            Near(statistic:GetValue(), value, SIX_PLACES, what)
+            Near(statistic:GetNumeratorDegreesOfFreedom(), numerator, SIX_PLACES, what + " numerator degrees of freedom")
+            Near(statistic:GetDenominatorDegreesOfFreedom(), denominator, SIX_PLACES, what + " denominator degrees of freedom")
+            Near(statistic:GetF(), f, SIX_PLACES, what + " F")
+        end
+    end
+
+    /*
+        A covariate's row: with one degree of freedom, the four statistics
+        share one F, on 3 and 592 degrees of freedom.
+    */
+    private action Covariate(CompareMeansOfSeveralOutputsWithControlResult analysis, text term, number wilks, number pillai, number hotelling, number f, number p)
+        Statistic(analysis, term, names:WILKS, wilks, 3, 592, f)
+        Statistic(analysis, term, names:PILLAI, pillai, 3, 592, f)
+        Statistic(analysis, term, names:HOTELLING_LAWLEY, hotelling, 3, 592, f)
+        Statistic(analysis, term, names:ROY, hotelling, 3, 592, f)
+        MultivariateStatistic statistic = Find(analysis, term, names:PILLAI)
+        if statistic not= undefined
+            NearRelative(statistic:GetProbability(), p, SIX_FIGURES, term + " p")
+        end
+    end
+
+    // A term's Pillai's trace and its F to six places, on 3 and 60 degrees of freedom, and its p-value to one part in a million.
+    private action Pillai(CompareMeansOfSeveralOutputsWithControlResult analysis, text term, number value, number f, number p)
+        MultivariateStatistic statistic = Find(analysis, term, names:PILLAI)
+        if statistic not= undefined
+            Near(statistic:GetValue(), value, SIX_PLACES, term + " Pillai's trace")
+            Near(statistic:GetF(), f, SIX_PLACES, term + " F")
+            Near(statistic:GetNumeratorDegreesOfFreedom(), 3, SIX_PLACES, term + " numerator degrees of freedom")
+            Near(statistic:GetDenominatorDegreesOfFreedom(), 60, SIX_PLACES, term + " denominator degrees of freedom")
+            NearRelative(statistic:GetProbability(), p, SIX_FIGURES, term + " p")
+        end
+    end
+
+    private action Find(CompareMeansOfSeveralOutputsWithControlResult analysis, text term, text statisticName) returns MultivariateStatistic
+        MultivariateEffectTest test = analysis:GetTest(term)
+        CheckValue(test not= undefined, "a term named " + term)
+        if test = undefined
+            return undefined
+        end
+        MultivariateStatistic statistic = test:GetStatistic(statisticName)
+        CheckValue(statistic not= undefined, term + " has " + statisticName)
+        return statistic
+    end
+end

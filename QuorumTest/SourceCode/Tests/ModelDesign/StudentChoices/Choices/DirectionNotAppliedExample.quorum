@@ -1,0 +1,40 @@
+package ModelDesign.StudentChoices.Choices
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    A one-sided option on a design with four groups.
+
+    The test the system should choose: a one-way ANOVA (the option is
+    ignored).
+
+    The data: Data/ModelDesign/StudentChoices/TeachingMethods.csv (imaginary; see
+    the README there).
+
+    To notice: ExpectGreaterThan applies only to t-tests; with four
+    groups it is ignored, and the result's notes say so.
+*/
+class DirectionNotAppliedExample is ChoiceExample
+    on create
+        SetName("DirectionNotAppliedExample")
+        SetFamily("Choices")
+        SetDataSet("TeachingMethods")
+        SetQuestion("A one-sided option on a design with four groups.")
+        SetExpected("a one-way ANOVA (the option is ignored)")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/TeachingMethods.csv")
+        ModelDesign design
+        design:AddCategoricalInput("method")
+        design:AddNumericalOutput("score")
+        PreparedTest test = design:GetPreparedTest(frame)
+        test:ExpectGreaterThan()
+        return test:Run()
+    end
+end

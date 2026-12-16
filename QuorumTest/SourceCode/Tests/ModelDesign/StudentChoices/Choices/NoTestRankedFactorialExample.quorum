@@ -1,0 +1,40 @@
+package ModelDesign.StudentChoices.Choices
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Compare ranks across two inputs.
+
+    The test the system should choose: no test yet (a factorial rank
+    test, such as Scheirer-Ray-Hare, isn't available).
+
+    The data: Data/ModelDesign/StudentChoices/FeedbackStudy.csv (imaginary; see the
+    README there).
+
+    To notice: The result is a NoTestResult with the reason.
+*/
+class NoTestRankedFactorialExample is ChoiceExample
+    on create
+        SetName("NoTestRankedFactorialExample")
+        SetFamily("Choices")
+        SetDataSet("FeedbackStudy")
+        SetQuestion("Compare ranks across two inputs.")
+        SetExpected("no test yet (a factorial rank test, such as Scheirer-Ray-Hare, isn't available)")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/FeedbackStudy.csv")
+        ModelDesign design
+        design:AddCategoricalInput("feedback")
+        design:AddCategoricalInput("timing")
+        design:AddNumericalOutput("score")
+        PreparedTest test = design:GetPreparedTest(frame)
+        test:Nonparametric(true)
+        return test:Run()
+    end
+end

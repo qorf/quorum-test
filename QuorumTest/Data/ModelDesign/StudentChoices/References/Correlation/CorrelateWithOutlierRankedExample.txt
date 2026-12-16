@@ -1,0 +1,2 @@
+R 4.6.2: CorrelateWithOutlierRankedExample
+Spearman x - y: coefficient = 0.33136690728772827, statistic = 3005.5057517416612, p = 0.073651024589760736

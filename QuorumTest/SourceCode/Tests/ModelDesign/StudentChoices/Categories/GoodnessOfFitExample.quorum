@@ -1,0 +1,35 @@
+package ModelDesign.StudentChoices.Categories
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Are the four majors equally common?
+
+    The test the system should choose: the chi-squared goodness-of-fit
+    test.
+
+    The data: Data/ModelDesign/StudentChoices/CourseChoices.csv (imaginary; see the
+    README there).
+
+    To notice: One categorical output and no inputs.
+*/
+class GoodnessOfFitExample is ChoiceExample
+    on create
+        SetName("GoodnessOfFitExample")
+        SetFamily("Categories")
+        SetDataSet("CourseChoices")
+        SetQuestion("Are the four majors equally common?")
+        SetExpected("the chi-squared goodness-of-fit test")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/CourseChoices.csv")
+        ModelDesign design
+        design:AddCategoricalOutput("major")
+        return design:Run(frame)
+    end
+end

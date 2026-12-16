@@ -1,0 +1,6 @@
+Test: Cochran's Q Test
+KEY Cochran's Q Test: Q = 14.0, df = 2.0, df2 = NaN, p = 9.118819655545164E-4; chance-corrected R = 0.05479452054794498
+KEY Pairwise McNemar's Test For Symmetry with Bonferroni Correction
+    pair First - Second: difference = NaN, statistic = 3.0, p = NaN, adjusted p = 0.24979354999064643
+    pair First - Third: difference = NaN, statistic = 9.0, p = NaN, adjusted p = 0.008099388189780518
+    pair Second - Third: difference = NaN, statistic = 6.0, p = NaN, adjusted p = 0.04291763530628867

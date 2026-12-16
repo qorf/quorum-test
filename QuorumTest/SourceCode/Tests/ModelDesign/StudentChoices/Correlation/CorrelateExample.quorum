@@ -1,0 +1,33 @@
+package ModelDesign.StudentChoices.Correlation
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Do hours studied and exam scores rise together?
+
+    The test the system should choose: Pearson's correlation.
+
+    The data: Data/ModelDesign/StudentChoices/StudyHabits.csv (imaginary; see the
+    README there).
+*/
+class CorrelateExample is ChoiceExample
+    on create
+        SetName("CorrelateExample")
+        SetFamily("Correlation")
+        SetDataSet("StudyHabits")
+        SetQuestion("Do hours studied and exam scores rise together?")
+        SetExpected("Pearson's correlation")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/StudyHabits.csv")
+        ModelDesign design
+        design:AddNumericalInput("hours")
+        design:AddNumericalOutput("exam")
+        return design:Run(frame)
+    end
+end

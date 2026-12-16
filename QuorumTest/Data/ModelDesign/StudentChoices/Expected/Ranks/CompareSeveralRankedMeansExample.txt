@@ -1,0 +1,6 @@
+Test: Kruskal-Wallis Test with tie correction
+KEY Kruskal-Wallis Test with tie correction: H = 12.475114475117937, df = 2.0, df2 = NaN, p = 0.0019546243789016478; epsilon squared = 0.14016982556312288
+KEY Nemenyi Multiple Comparisons Test with tie correction
+    pair North - East: difference = 22.06666666666664, statistic = 3.384663365471663, p = NaN, adjusted p = 0.0032536655756292424
+    pair North - West: difference = 16.733333333333306, statistic = 2.5666178390736767, p = NaN, adjusted p = 0.037113905587091274
+    pair East - West: difference = -5.333333333333336, statistic = -0.8180455263979862, p = NaN, adjusted p = 0.7156248215300554

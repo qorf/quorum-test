@@ -1,0 +1,7 @@
+R 4.6.2: CompareTwoGroupsOfOutputsExample
+Box's M: M (chi-squared approximation) = 8.5603445610089395, df = 6, p = 0.19985512435066582
+MANOVA by track (two groups: Hotelling's T-squared = (n - 2) x Hotelling-Lawley trace)
+    row track, Pillai = 0.053900737614998154: F = 1.0634688580247458, df = 3, df2 = 56, p = 0.37198211370126311
+    row track, Wilks = 0.94609926238500197: F = 1.0634688580247431, df = 3, df2 = 56, p = 0.37198211370126427
+    row track, Hotelling-Lawley = 0.056971545965611374: F = 1.0634688580247456, df = 3, df2 = 56, p = 0.37198211370126333
+    row track, Roy = 0.056971545965611381: F = 1.0634688580247458, df = 3, df2 = 56, p = 0.37198211370126311

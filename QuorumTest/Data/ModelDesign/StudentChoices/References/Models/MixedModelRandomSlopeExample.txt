@@ -1,0 +1,13 @@
+R 4.6.2: MixedModelRandomSlopeExample
+random intercepts and slopes, correlated (REML): log likelihood = -247.13896201165747; variances: classroom (Intercept) NA = 34.577315381792637, classroom hours NA = 0.50315491254844946, classroom (Intercept) hours = -2.2498339240518512, Residual NA NA = 21.129276074406206
+    fixed (Intercept): estimate = 59.301474360077968, standard error = 2.3954003958279935, z = 24.756393320866859, p (normal) = 2.6458232392291553e-135
+    fixed hours: estimate = 1.4343558708594104, standard error = 0.32427850313116763, z = 4.4232221902147701, p (normal) = 9.7239645710078155e-06
+random intercepts and slopes, correlated (maximum likelihood): log likelihood = -248.39563499491064; variances: classroom (Intercept) NA = 29.256489937783471, classroom hours NA = 0.4163244750226246, classroom (Intercept) hours = -1.8259176519617437, Residual NA NA = 21.060553196483024
+    fixed (Intercept): estimate = 59.290710618928152, standard error = 2.2474034966109939, z = 26.38187166138011, p (normal) = 2.2123226829480609e-153
+    fixed hours: estimate = 1.4387330821955937, standard error = 0.30614838258822391, z = 4.6994632799700931, p (normal) = 2.6084611645258828e-06
+random intercepts and slopes, uncorrelated (REML): log likelihood = -247.7901469149927; variances: classroom (Intercept) NA = 25.352184710943661, classroom.1 hours NA = 0.32664883815990048, Residual NA NA = 21.670006975257603
+    fixed (Intercept): estimate = 59.398261710343725, standard error = 2.1340023062907769, z = 27.83420689623668, p (normal) = 1.6729446634593118e-170
+    fixed hours: estimate = 1.4138650398689789, standard error = 0.2878076895975149, z = 4.9125339279370914, p (normal) = 8.9906819242659705e-07
+random intercepts and slopes, uncorrelated (maximum likelihood): log likelihood = -249.00209093000922; variances: classroom (Intercept) NA = 21.02175283218487, classroom.1 hours NA = 0.25574817003565026, Residual NA NA = 21.694996781637407
+    fixed (Intercept): estimate = 59.386913987758433, standard error = 1.9990610760475984, z = 29.707403490229535, p (normal) = 6.1612483909395445e-194
+    fixed hours: estimate = 1.4189581942897027, standard error = 0.27116014427648255, z = 5.2329157667171504, p (normal) = 1.6685678902510386e-07

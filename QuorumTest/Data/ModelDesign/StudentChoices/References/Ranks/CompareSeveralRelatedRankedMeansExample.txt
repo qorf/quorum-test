@@ -1,0 +1,2 @@
+R 4.6.2: CompareSeveralRelatedRankedMeansExample
+Friedman: chi-squared = 35.817813765182187, df = 3, p = 8.1828386999760102e-08, Kendall's W = 0.47757085020242918

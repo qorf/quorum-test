@@ -1,0 +1,7 @@
+R 4.6.2: CorrelateEachPairExample
+Pearson hours - sleep: coefficient = 0.03469018442251498, statistic = 0.26435168302871337, df = 58, p = 0.79244604500294669
+Pearson hours - practiceTests: coefficient = 0.096516563299113095, statistic = 0.73849600537876925, df = 58, p = 0.46319102723632566
+Pearson hours - exam: coefficient = 0.72381978078415021, statistic = 7.989180426241143, df = 58, p = 6.3858539939448114e-11
+Pearson sleep - practiceTests: coefficient = -0.092102285868328429, statistic = -0.70442423075207883, df = 58, p = 0.48398757335091347
+Pearson sleep - exam: coefficient = 0.22378443436922751, statistic = 1.7486393043108579, df = 58, p = 0.085644276737858002
+Pearson practiceTests - exam: coefficient = 0.1743399880445532, statistic = 1.3483835889698201, df = 58, p = 0.18277717041349656

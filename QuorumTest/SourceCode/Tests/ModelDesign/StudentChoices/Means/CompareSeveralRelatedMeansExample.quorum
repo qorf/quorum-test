@@ -1,0 +1,39 @@
+package ModelDesign.StudentChoices.Means
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Does recall change over four weeks?
+
+    The test the system should choose: a one-way repeated measures
+    ANOVA.
+
+    The data: Data/ModelDesign/StudentChoices/RecallOverWeeks.csv (imaginary; see
+    the README there).
+
+    To notice: Boundary: sphericity fails badly (people forget at very
+    different rates), so the Greenhouse-Geisser corrected p is the one
+    to report.
+*/
+class CompareSeveralRelatedMeansExample is ChoiceExample
+    on create
+        SetName("CompareSeveralRelatedMeansExample")
+        SetFamily("Means")
+        SetDataSet("RecallOverWeeks")
+        SetQuestion("Does recall change over four weeks?")
+        SetExpected("a one-way repeated measures ANOVA")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/RecallOverWeeks.csv")
+        ModelDesign design
+        design:SetSubjectIdentifier("person")
+        design:AddRepeatedInput("week")
+        design:AddNumericalOutput("recall")
+        return design:Run(frame)
+    end
+end

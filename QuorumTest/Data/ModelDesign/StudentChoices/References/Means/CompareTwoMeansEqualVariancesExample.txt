@@ -1,0 +1,6 @@
+R 4.6.2: CompareTwoMeansEqualVariancesExample
+Shapiro-Wilk Tutored: W = 0.95518423377591721, p = 0.23222239831913449
+Shapiro-Wilk Untutored: W = 0.99209971989545975, p = 0.99786372136666435
+Brown-Forsythe (center median): F = 0.054608665359511074, df = 1, df2 = 58, p = 0.81605240804754264
+Levene (center mean): F = 0.046280900839754384, df = 1, df2 = 58, p = 0.83042067434807976
+Student's t-test (Tutored minus Untutored): t = 3.8842244575130391, df = 58, p = 0.00026578624384924218, mean difference = 7.4066666666666805, d (pooled standard deviation) = 1.0029024424586359

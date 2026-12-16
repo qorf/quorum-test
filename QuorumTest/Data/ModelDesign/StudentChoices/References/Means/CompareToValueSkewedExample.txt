@@ -1,0 +1,4 @@
+R 4.6.2: CompareToValueSkewedExample
+Shapiro-Wilk all: W = 0.39126433985311271, p = 4.2234594437272583e-13
+one-sample t-test against 6: t = 0.86592087343612711, df = 49, p = 0.39075372127814545, mean difference = 1.7439999999999998, d = 0.12245970431553273
+mean = 7.7439999999999998, median = 4.25

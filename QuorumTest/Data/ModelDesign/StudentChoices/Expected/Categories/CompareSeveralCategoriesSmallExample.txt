@@ -1,0 +1,7 @@
+Test: Pearson's chi-squared test of independence
+KEY Pearson's chi-squared test of independence: chi-squared = 5.62074074074074, df = 6.0, df2 = NaN, p = 0.46698531173665814; Cramer's V = 0.34219696876521094
+    chi-squared = 5.62074074074074, p = 0.46698531173665814, Cramer's V = 0.34219696876521094
+KEY pairwise chi-squared tests
+    pair First - Second: difference = NaN, statistic = 1.2619753086419756, p = 0.7381815981858515, adjusted p = 1.0
+    pair First - Third: difference = NaN, statistic = 4.562962962962962, p = 0.20674242379811059, adjusted p = 0.6202272713943318
+    pair Second - Third: difference = NaN, statistic = 4.3500000000000005, p = 0.22606656856305363, adjusted p = 0.6781997056891609

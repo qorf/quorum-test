@@ -1,0 +1,244 @@
+package ModelDesign.Tests
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.TestChoice
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+
+/*
+    Lessons/Findings.md (2026-11-30): what the statistics lessons found
+    wrong in the rank tests' formal summaries and choices. Each check runs
+    one of the StudentChoices examples' designs on its data
+    (Data/ModelDesign/StudentChoices, loaded from the Compute folder as the examples
+    load it) and expects what R and the data say. They fail until the
+    design system is fixed.
+
+    1. Dunn's test prints "z(0)". The 0 comes from the standard library
+       (CompareMeansPairwise sets no degrees of freedom for Dunn's pairs,
+       so they keep df = 0; quorum-test's RankFindingsDunn checks that),
+       and ComparePairwiseResult.quorum:98-100 prints any df that is a
+       number. Expected: "z = 3.38" (R: z = 3.384663, by Dunn's formula
+       with the tie correction, from SatisfactionRatings) and, for related
+       samples, "z = 3.67" (Data/ModelDesign/StudentChoices/References/Pairwise/
+       CompareRelatedRankedMeansForChosenPairsExample.txt:
+       3.669741).
+    2. The choice for pairwise ranked tests always reads "pairwise ranked
+       comparisons (Nemenyi, Dunn or Conover)" (TestChooser),
+       even with TestEachPairSeparately, which runs Wilcoxon
+       signed-rank tests for related samples and Mann-Whitney U tests for
+       independent groups. PreparedTest:GetChoice
+       (PreparedTest.quorum:381) doesn't pass the approach to Choose.
+       Expected: the choice names the test that ran.
+    3. The one-sample Wilcoxon signed-rank test on SatisfactionRatings
+       against 3: 33 of the 90 ratings equal 3 and are dropped, leaving 57
+       (Data/ModelDesign/StudentChoices/References/Ranks/CompareRanksToValueExample.txt:
+       "zeros (equal to the value, left out): 33; n used = 57"), but the
+       summary gives only N = 90 and n = 90. It also says "The median of
+       rating did not differ" (CompareSignedRanksResult.quorum:84), but the
+       signed-rank test asks whether values tend to fall above or below
+       the value, not whether the median equals it. Expected: the summary
+       gives the 57, and doesn't call it a test of the median.
+    4. The paired Wilcoxon signed-rank test on PrePostStress says "Stress
+       differed significantly between Before and After" with no direction
+       (CompareSignedRanksResult.quorum:73-78), unlike the Mann-Whitney
+       sentence ("significantly higher for"). R: After minus Before, V =
+       80 of a possible 465 (n = 30, no zeros), below its mean 232.5, so
+       stress tends to be lower After; the medians agree (After 22.8,
+       Before 24.1). Expected: "higher" for Before or "lower" for After.
+    5. Pairwise Wilcoxon signed-rank tests print no z or r, and pairwise
+       Mann-Whitney tests no U: CompareRelatedRankedMeansEachPairSeparately-
+       Result and CompareRankedMeansEachPairSeparatelyResult have no
+       GetStatisticSymbol, so ComparePairwiseResult.quorum:49 returns "".
+       The standard library gives z and U for each pair; it gives no r
+       (quorum-test's RankFindingsPairwiseWilcoxon checks that). Expected,
+       for Week1 and Week2 of RecallOverWeeks (R 4.6.2,
+       wilcox.test(paired = TRUE, exact = FALSE, correct = TRUE)):
+       z = qnorm(p / 2, lower.tail = FALSE) = 3.058235, n = 24 nonzero
+       differences, r = z / sqrt(24) = 0.62426, so "z = 3.06" and
+       "r = .62". For North and East of SatisfactionRatings (R:
+       wilcox.test(North, East, exact = FALSE) gives W = 676.5; the other
+       group's U is 30 * 30 - 676.5 = 223.5, the U the library reports and
+       the two-group summary's convention), "U = 223.50".
+*/
+class RanksFindingsTest is ReferenceTest
+    on create
+        SetName("ModelDesign: the rank tests' findings from the lessons")
+    end
+
+    action Run
+        check
+            DunnHasNoDegreesOfFreedom()
+        detect problem
+            Stopped("Dunn's test", problem:GetErrorMessage())
+        end
+        check
+            ChoiceNamesTheTest()
+        detect problem
+            Stopped("the pairwise choice", problem:GetErrorMessage())
+        end
+        check
+            OneSampleGivesTheNumberUsed()
+        detect problem
+            Stopped("the one-sample Wilcoxon test", problem:GetErrorMessage())
+        end
+        check
+            PairedGivesTheDirection()
+        detect problem
+            Stopped("the paired Wilcoxon test", problem:GetErrorMessage())
+        end
+        check
+            PairsGiveTheirStatistics()
+        detect problem
+            Stopped("the pairwise rank tests", problem:GetErrorMessage())
+        end
+        Finish("the rank tests' summaries and choices say what R and the data say")
+    end
+
+    // Finding 1: Dunn's z has no degrees of freedom.
+    private action DunnHasNoDegreesOfFreedom
+        ModelDesign clinics
+        clinics:AddCategoricalInput("clinic")
+        clinics:AddRankedOutput("rating")
+        PreparedTest independent = clinics:GetPairwiseTest(Load("SatisfactionRatings.csv"))
+        independent:CorrectForChosenPairs(true)
+        TestResult independentResult = independent:Run()
+        text independentText = independentResult:GetFormalSummary()
+        Says(independentText, "North and East differed significantly (difference = 22.07, z = 3.38, p = .002)", "Dunn's test, independent groups")
+        Lacks(independentText, "z(0)", "Dunn's test, independent groups")
+
+        ModelDesign weeks = RecallDesign()
+        PreparedTest related = weeks:GetPairwiseTest(Load("RecallOverWeeks.csv"))
+        related:Nonparametric(true)
+        related:CorrectForChosenPairs(true)
+        TestResult relatedResult = related:Run()
+        text relatedText = relatedResult:GetFormalSummary()
+        Says(relatedText, "Week1 and Week3 differed significantly (difference = 1.34, z = 3.67, p = .001)", "Dunn's test, related samples")
+        Lacks(relatedText, "z(0)", "Dunn's test, related samples")
+    end
+
+    // Finding 2: the choice names the test TestEachPairSeparately runs.
+    private action ChoiceNamesTheTest
+        ModelDesign weeks = RecallDesign()
+        PreparedTest wilcoxon = weeks:GetPairwiseTest(Load("RecallOverWeeks.csv"))
+        wilcoxon:Nonparametric(true)
+        wilcoxon:TestEachPairSeparately(true)
+        TestResult wilcoxonResult = wilcoxon:Run()
+        TestChoice wilcoxonChoice = wilcoxonResult:GetChoice()
+        text wilcoxonText = wilcoxonChoice:ToText()
+        CheckValue(wilcoxonText:Contains("Wilcoxon signed-rank"), "pairwise Wilcoxon signed-rank tests: the choice should name the Wilcoxon signed-rank test; it is: " + wilcoxonText)
+
+        ModelDesign clinics
+        clinics:AddCategoricalInput("clinic")
+        clinics:AddRankedOutput("rating")
+        PreparedTest mannWhitney = clinics:GetPairwiseTest(Load("SatisfactionRatings.csv"))
+        mannWhitney:TestEachPairSeparately(true)
+        TestResult mannWhitneyResult = mannWhitney:Run()
+        TestChoice mannWhitneyChoice = mannWhitneyResult:GetChoice()
+        text mannWhitneyText = mannWhitneyChoice:ToText()
+        CheckValue(mannWhitneyText:Contains("Mann-Whitney"), "pairwise Mann-Whitney U tests: the choice should name the Mann-Whitney U test; it is: " + mannWhitneyText)
+    end
+
+    // Finding 3: the one-sample test gives the 57 ratings used and isn't called a test of the median.
+    private action OneSampleGivesTheNumberUsed
+        ModelDesign ratings
+        ratings:AddRankedOutput("rating")
+        ratings:SetComparisonValue(3)
+        TestResult oneSample = ratings:Run(Load("SatisfactionRatings.csv"))
+        text summary = oneSample:GetFormalSummary()
+        // " 57" or "(57", so the p-value's ".577" doesn't count
+        CheckValue(summary:Contains(" 57") or summary:Contains("(57"), "one-sample Wilcoxon: the formal summary should give the 57 ratings used (33 equal to 3 are dropped; R: n used = 57); it is: " + summary)
+        Lacks(summary, "The median of rating", "one-sample Wilcoxon")
+    end
+
+    // Finding 4: the paired test says which way stress changed.
+    private action PairedGivesTheDirection
+        ModelDesign stress
+        stress:SetSubjectIdentifier("person")
+        stress:AddRepeatedInput("time")
+        stress:AddNumericalOutput("stress")
+        PreparedTest paired = stress:GetPreparedTest(Load("PrePostStress.csv"))
+        paired:Nonparametric(true)
+        TestResult pairedResult = paired:Run()
+        text summary = pairedResult:GetFormalSummary()
+        CheckValue(RightDirection(summary), "paired Wilcoxon: the formal summary should say stress was higher Before or lower After (R: V = 80 for After minus Before, below its mean 232.5); it is: " + summary)
+    end
+
+    // Finding 5: the pairwise rank tests give their statistics.
+    private action PairsGiveTheirStatistics
+        ModelDesign weeks = RecallDesign()
+        PreparedTest wilcoxon = weeks:GetPairwiseTest(Load("RecallOverWeeks.csv"))
+        wilcoxon:Nonparametric(true)
+        wilcoxon:TestEachPairSeparately(true)
+        TestResult wilcoxonResult = wilcoxon:Run()
+        text wilcoxonText = wilcoxonResult:GetFormalSummary()
+        Says(wilcoxonText, "z = 3.06", "pairwise Wilcoxon, Week1 and Week2's z")
+        Says(wilcoxonText, "r = .62", "pairwise Wilcoxon, Week1 and Week2's r")
+
+        ModelDesign clinics
+        clinics:AddCategoricalInput("clinic")
+        clinics:AddRankedOutput("rating")
+        PreparedTest mannWhitney = clinics:GetPairwiseTest(Load("SatisfactionRatings.csv"))
+        mannWhitney:TestEachPairSeparately(true)
+        TestResult mannWhitneyResult = mannWhitney:Run()
+        Says(mannWhitneyResult:GetFormalSummary(), "U = 223.50", "pairwise Mann-Whitney, North and East's U")
+    end
+
+    // RecallOverWeeks in long form: four weeks for each person.
+    private action RecallDesign returns ModelDesign
+        ModelDesign weeks
+        weeks:SetSubjectIdentifier("person")
+        weeks:AddRepeatedInput("week")
+        weeks:AddNumericalOutput("recall")
+        return weeks
+    end
+
+    /*
+        True if the test's sentence says stress was higher Before or lower
+        After: after "significantly higher" Before comes first, or after
+        "significantly lower" After does.
+    */
+    private action RightDirection(text summary) returns boolean
+        text lowered = summary:ToLowerCase()
+        if lowered:Contains("significantly higher")
+            text higherPart = lowered:GetSubtext(lowered:IndexOf("significantly higher"))
+            return ComesFirst(higherPart, "before", "after")
+        elseif lowered:Contains("significantly lower")
+            text lowerPart = lowered:GetSubtext(lowered:IndexOf("significantly lower"))
+            return ComesFirst(lowerPart, "after", "before")
+        end
+        return false
+    end
+
+    // True if a text holds the first word, and before the second if it holds both.
+    private action ComesFirst(text part, text first, text second) returns boolean
+        if not part:Contains(first)
+            return false
+        end
+        if not part:Contains(second)
+            return true
+        end
+        return part:IndexOf(first) < part:IndexOf(second)
+    end
+
+    private action Load(text file) returns DataFrame
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/" + file)
+        return frame
+    end
+
+    // The formal summary holds a phrase, word for word.
+    private action Says(text summary, text phrase, text what)
+        CheckValue(summary:Contains(phrase), what + ": the formal summary should say [" + phrase + "]; it is: " + summary)
+    end
+
+    // The formal summary doesn't hold a phrase.
+    private action Lacks(text summary, text phrase, text what)
+        CheckValue(not summary:Contains(phrase), what + ": the formal summary should not say [" + phrase + "]; it is: " + summary)
+    end
+
+    private action Stopped(text what, text message)
+        Note(what + " stopped with an error: " + message)
+        SetPassed(false)
+    end
+end

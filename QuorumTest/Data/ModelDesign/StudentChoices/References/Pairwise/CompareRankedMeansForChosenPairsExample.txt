@@ -1,0 +1,2 @@
+R 4.6.2: CompareRankedMeansForChosenPairsExample
+Dunn, Bonferroni (p values):              East      North | North 0.002137968         NA | West  1.000000000 0.03080872

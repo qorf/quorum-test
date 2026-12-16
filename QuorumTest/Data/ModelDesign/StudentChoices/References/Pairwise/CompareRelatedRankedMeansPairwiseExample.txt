@@ -1,0 +1,2 @@
+R 4.6.2: CompareRelatedRankedMeansPairwiseExample
+Nemenyi for related samples (p values):              Week1        Week2     Week3 | Week2 5.186938e-01           NA        NA | Week3 1.386678e-03 0.0978933981        NA | Week4 2.586311e-07 0.0002334702 0.2697039

@@ -1,0 +1,39 @@
+package ModelDesign.StudentChoices.Correlation
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    How do study hours, sleep, practice tests and exam scores relate to
+    each other?
+
+    The test the system should choose: Pearson's correlation for each
+    pair.
+
+    The data: Data/ModelDesign/StudentChoices/StudyHabits.csv (imaginary; see the
+    README there).
+
+    To notice: Several outputs and no inputs: every pair is correlated.
+*/
+class CorrelateEachPairExample is ChoiceExample
+    on create
+        SetName("CorrelateEachPairExample")
+        SetFamily("Correlation")
+        SetDataSet("StudyHabits")
+        SetQuestion("How do study hours, sleep, practice tests and exam scores relate to each other?")
+        SetExpected("Pearson's correlation for each pair")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/StudyHabits.csv")
+        ModelDesign design
+        design:AddNumericalOutput("hours")
+        design:AddNumericalOutput("sleep")
+        design:AddNumericalOutput("practiceTests")
+        design:AddNumericalOutput("exam")
+        return design:Run(frame)
+    end
+end

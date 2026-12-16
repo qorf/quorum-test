@@ -1,0 +1,8 @@
+R 4.6.2: CompareRelatedCategoriesPairwiseExample
+pairwise McNemar tests:
+    pair First - Second (corrected): chi-squared = 1.3333333333333333, p = 0.24821307898992362, Bonferroni p = 0.74463923696977086
+    pair First - Second (uncorrected): chi-squared = 3, p = 0.083264516663550364, Bonferroni p = 0.24979354999065109
+    pair First - Third (corrected): chi-squared = 7.1111111111111107, p = 0.0076607611351794704, Bonferroni p = 0.022982283405538411
+    pair First - Third (uncorrected): chi-squared = 9, p = 0.0026997960632601861, Bonferroni p = 0.0080993881897805584
+    pair Second - Third (corrected): chi-squared = 4.166666666666667, p = 0.041226833337163656, Bonferroni p = 0.12368050001149097
+    pair Second - Third (uncorrected): chi-squared = 6, p = 0.014305878435429645, Bonferroni p = 0.042917635306288934

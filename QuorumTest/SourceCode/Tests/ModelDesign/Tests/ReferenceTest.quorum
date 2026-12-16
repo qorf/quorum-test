@@ -1,0 +1,93 @@
+package ModelDesign.Tests
+
+use Libraries.Testing.Test
+use Libraries.Compute.Math
+
+/*
+    ReferenceTest holds what most ModelDesign tests share: checks that a
+    number is near a reference one, and the notes that become the test's
+    message. (Compute keeps its own copy for the tests against published
+    data sets.)
+*/
+class ReferenceTest is Test
+    text notes = ""
+    integer checked = 0
+    Math math
+
+    /*
+        Checks that a number is within a tolerance of a published one.
+
+        Attribute: Parameter actual The number computed.
+
+        Attribute: Parameter expected The published number.
+
+        Attribute: Parameter tolerance How far apart they may be.
+
+        Attribute: Parameter what What the number is, for the message.
+    */
+    action Near(number actual, number expected, number tolerance, text what)
+        checked = checked + 1
+        boolean right = math:AbsoluteValue(actual - expected) <= tolerance
+        Check(right, true)
+        if not right
+            Note(what + ": got " + actual + ", published " + expected)
+        end
+    end
+
+    /*
+        Checks that a number is within a fraction of a published one, for
+        numbers published to a few significant figures, such as p-values
+        like 1.35e-22.
+
+        Attribute: Parameter actual The number computed.
+
+        Attribute: Parameter expected The published number.
+
+        Attribute: Parameter fraction How far apart they may be, as a
+        fraction of the published number.
+
+        Attribute: Parameter what What the number is, for the message.
+    */
+    action NearRelative(number actual, number expected, number fraction, text what)
+        Near(actual, expected, fraction * math:AbsoluteValue(expected), what)
+    end
+
+    /*
+        Checks that something is true.
+
+        Attribute: Parameter value The check.
+
+        Attribute: Parameter what What failed, for the message.
+    */
+    action CheckValue(boolean value, text what)
+        checked = checked + 1
+        Check(value, true)
+        if not value
+            Note(what)
+        end
+    end
+
+    /* Adds a line to the notes. */
+    action Note(text line)
+        if notes = ""
+            notes = "failed: " + line
+        else
+            notes = notes + "; " + line
+        end
+    end
+
+    /*
+        Sets the test's message: the notes, or, with none, how many checks
+        passed and what they showed.
+
+        Attribute: Parameter passed What the checks showed, when they all
+        passed.
+    */
+    action Finish(text passed)
+        if notes = ""
+            SetMessage("all " + checked + " checks passed: " + passed)
+        else
+            SetMessage(notes)
+        end
+    end
+end

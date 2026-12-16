@@ -1,0 +1,10 @@
+R 4.6.2: CompareMeansEachPairSeparatelyExample
+pairwise Student's t-tests, each pair alone:
+    pair Discussion - Lecture: difference = 7.4500000000000028, t = 2.6426057547065249, df = 38, p = 0.011882988209043033, Bonferroni p = 0.071297929254258208
+    pair Discussion - Online: difference = 9.2199999999999989, t = 4.3267441037172851, df = 38, p = 0.00010588551302154431, Bonferroni p = 0.00063531307812926584
+    pair Discussion - Project: difference = -1.9650000000000034, t = -0.74603316160066357, df = 38, p = 0.46023786475549999, Bonferroni p = 1
+    pair Lecture - Online: difference = 1.769999999999996, t = 0.67633654368656559, df = 38, p = 0.50292308685315468, Bonferroni p = 1
+    pair Lecture - Project: difference = -9.4150000000000063, t = -3.0963661474241824, df = 38, p = 0.0036710835540183966, Bonferroni p = 0.022026501324110381
+    pair Online - Project: difference = -11.185000000000002, t = -4.6289100305527162, df = 38, p = 4.2011605094890495e-05, Bonferroni p = 0.000252069630569343
+pairwise t-tests with the pooled standard deviation of all groups (pairwise.t.test's default), Bonferroni (p values):          Discussion     Lecture       Online | Lecture 0.034955713          NA           NA | Online  0.004516732 1.000000000           NA | Project 1.000000000 0.003547187 0.0003474086
+the same, unadjusted (p values):           Discussion      Lecture       Online | Lecture 0.0058259522           NA           NA | Online  0.0007527887 0.5022566310           NA | Project 0.4565113343 0.0005911978 5.790144e-05

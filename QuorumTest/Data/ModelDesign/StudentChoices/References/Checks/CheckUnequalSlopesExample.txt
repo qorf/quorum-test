@@ -1,0 +1,5 @@
+R 4.6.2: CheckUnequalSlopesExample
+slopes check for retest (Type II; the program:pretest row is the check)
+    row program: Sum Sq = 10167.313666711321, Df = 2, F value = 307.78192826166492, Pr(>F) = 3.0077896303175575e-30, pes = 0.9193504854333211
+    row pretest: Sum Sq = 828.3403626227971, Df = 1, F value = 50.150551546321232, Pr(>F) = 3.0352795049020288e-09, pes = 0.48151978843834198
+    row program:pretest: Sum Sq = 734.01915043123518, Df = 2, F value = 22.220011785452186, Pr(>F) = 9.0990357563992276e-08, pes = 0.45144263439651777

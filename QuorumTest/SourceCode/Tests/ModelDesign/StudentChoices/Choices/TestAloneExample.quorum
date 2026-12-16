@@ -1,0 +1,40 @@
+package ModelDesign.StudentChoices.Choices
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    The one-way ANOVA alone, without its checks or pairwise tests.
+
+    The test the system should choose: a one-way ANOVA.
+
+    The data: Data/ModelDesign/StudentChoices/TeachingMethods.csv (imaginary; see
+    the README there).
+
+    To notice: IncludeAssumptionChecks(false) and IncludePairwise(false)
+    turn off the steps before and after.
+*/
+class TestAloneExample is ChoiceExample
+    on create
+        SetName("TestAloneExample")
+        SetFamily("Choices")
+        SetDataSet("TeachingMethods")
+        SetQuestion("The one-way ANOVA alone, without its checks or pairwise tests.")
+        SetExpected("a one-way ANOVA")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/TeachingMethods.csv")
+        ModelDesign design
+        design:AddCategoricalInput("method")
+        design:AddNumericalOutput("score")
+        PreparedTest test = design:GetPreparedTest(frame)
+        test:IncludeAssumptionChecks(false)
+        test:IncludePairwise(false)
+        return test:Run()
+    end
+end

@@ -1,0 +1,39 @@
+package ModelDesign.StudentChoices.Multivariate
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Do the morning and evening tracks differ in reading, writing and
+    speaking together?
+
+    The test the system should choose: a one-way MANOVA with two groups
+    (equivalent to Hotelling's T-squared).
+
+    The data: Data/ModelDesign/StudentChoices/ThreeOutcomes.csv (imaginary; see the
+    README there).
+
+    To notice: Three outputs are compared together, not one at a time.
+*/
+class CompareTwoGroupsOfOutputsExample is ChoiceExample
+    on create
+        SetName("CompareTwoGroupsOfOutputsExample")
+        SetFamily("Multivariate")
+        SetDataSet("ThreeOutcomes")
+        SetQuestion("Do the morning and evening tracks differ in reading, writing and speaking together?")
+        SetExpected("a one-way MANOVA with two groups (equivalent to Hotelling's T-squared)")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/ThreeOutcomes.csv")
+        ModelDesign design
+        design:AddCategoricalInput("track")
+        design:AddNumericalOutput("reading")
+        design:AddNumericalOutput("writing")
+        design:AddNumericalOutput("speaking")
+        return design:Run(frame)
+    end
+end

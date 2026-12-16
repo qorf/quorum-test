@@ -1,0 +1,16 @@
+R 4.6.2: CompareSeveralMeansExample
+Shapiro-Wilk Discussion: W = 0.87546727305621608, p = 0.0146789174816813
+Shapiro-Wilk Lecture: W = 0.93206562222775347, p = 0.16920607546460062
+Shapiro-Wilk Online: W = 0.87799420238149306, p = 0.016285427721679915
+Shapiro-Wilk Project: W = 0.96891213183365832, p = 0.73175266045179832
+Brown-Forsythe (center median): F = 3.1838448544836746, df = 3, df2 = 76, p = 0.028560818871195694
+Levene (center mean): F = 3.7542205641472237, df = 3, df2 = 76, p = 0.014291437815056441
+one-way ANOVA (with partial eta squared)
+    row method: Sum Sq = 1806.2573749999992, Df = 3, F value = 8.7344297535042887, Pr(>F) = 4.7603068928944114e-05, pes = 0.25638401122024101
+Tukey HSD (second minus first, as R names the pair)
+    pair Discussion - Lecture: difference = -7.4499999999999886, adjusted.p = 0.029125617042053409
+    pair Discussion - Online: difference = -9.2199999999999989, adjusted.p = 0.0041107909583827373
+    pair Discussion - Project: difference = 1.9650000000000034, adjusted.p = 0.87705917569855274
+    pair Lecture - Online: difference = -1.7700000000000102, adjusted.p = 0.9065545540667358
+    pair Lecture - Project: difference = 9.414999999999992, adjusted.p = 0.0032500328719157201
+    pair Online - Project: difference = 11.185000000000002, adjusted.p = 0.00033218532951151403

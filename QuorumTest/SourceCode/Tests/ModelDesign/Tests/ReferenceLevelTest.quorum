@@ -1,0 +1,91 @@
+package ModelDesign.Tests
+
+use Libraries.Containers.Array
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Variables.CategoricalVariable
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use Libraries.Compute.Statistics.Decisions.Results.Models.MixedModelResult
+use Libraries.Compute.Statistics.Decisions.Results.Parts.FixedEffect
+
+/*
+    RedesignAdoption.md, item 2: SetReferenceLevel chooses the level a
+    categorical input's coefficients are differences from (dummy coding).
+    A linear mixed model, score ~ group + (1 | person), on the imaginary
+    PracticeByGroup data (Data/ModelDesign/StudentChoices), fitted by REML, against R
+    4.6.2's lme4 1.1:
+        - the default reference, Coached (alphabetical): intercept
+          64.2200000000002 (SE 1.25854876925747), groupSelfTaught
+          -5.90666666666687 (SE 1.77985673839188);
+        - relevel(group, "SelfTaught"): intercept 58.3133333333334,
+          groupCoached 5.9066666666666, the same standard error.
+    The likelihood ratio test of the fixed effects doesn't depend on the
+    reference. A reference level that isn't one of the levels stops the
+    test with a message listing the levels.
+*/
+class ReferenceLevelTest is ReferenceTest
+    on create
+        SetName("ModelDesign: SetReferenceLevel")
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            Note("stopped with an error: " + problem:GetErrorMessage())
+            SetPassed(false)
+        end
+        Finish("the reference level changes the coefficients, not the tests")
+    end
+
+    private action RunChecks
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/PracticeByGroup.csv")
+
+        MixedModelResult byDefault = Fit(frame, "")
+        MixedModelResult bySelfTaught = Fit(frame, "SelfTaught")
+        CheckEffects(byDefault, 64.2200000000002, -5.90666666666687, "SelfTaught", "the default reference (Coached)")
+        CheckEffects(bySelfTaught, 58.3133333333334, 5.9066666666666, "Coached", "SetReferenceLevel(SelfTaught)")
+        Near(bySelfTaught:GetModelSignificance(), byDefault:GetModelSignificance(), 0.000000001, "the fixed effects' test is the same with either reference")
+        CheckValue(bySelfTaught:GetFormalSummary():Contains("SelfTaught for group"), "the summary names the reference level: " + bySelfTaught:GetFormalSummary())
+        CheckValue(not byDefault:GetFormalSummary():Contains("reference level"), "with no reference level chosen, the summary doesn't name one")
+
+        // a reference level that isn't a level
+        ModelDesign wrong
+        CategoricalVariable group = wrong:AddCategoricalInput("group")
+        group:SetReferenceLevel("Online")
+        wrong:AddCategoricalRandom("person")
+        wrong:AddNumericalOutput("score")
+        text message = ""
+        check
+            TestResult never = wrong:Run(frame)
+        detect problem
+            message = problem:GetErrorMessage()
+        end
+        CheckValue(message:Contains("The reference level Online of group isn't one of its levels: Coached, SelfTaught."), "an unknown reference level stops the test: [" + message + "]")
+    end
+
+    private action Fit(DataFrame frame, text reference) returns MixedModelResult
+        ModelDesign design
+        CategoricalVariable group = design:AddCategoricalInput("group")
+        if reference not= ""
+            group:SetReferenceLevel(reference)
+        end
+        design:AddCategoricalRandom("person")
+        design:AddNumericalOutput("score")
+        TestResult result = design:Run(frame)
+        MixedModelResult model = cast(MixedModelResult, result)
+        return model
+    end
+
+    private action CheckEffects(MixedModelResult model, number intercept, number effect, text level, text what)
+        Array<FixedEffect> effects = model:GetFixedEffects()
+        CheckValue(effects:GetSize() = 2, what + ": two fixed effects, got " + effects:GetSize())
+        if effects:GetSize() = 2
+            Near(effects:Get(0):GetEstimate(), intercept, 0.0001, what + ": the intercept")
+            Near(effects:Get(1):GetEstimate(), effect, 0.0001, what + ": the group effect")
+            Near(effects:Get(1):GetStandardError(), 1.77985673839188, 0.0001, what + ": its standard error")
+            CheckValue(effects:Get(1):GetName():Contains(level), what + ": the effect is named for " + level + ": " + effects:Get(1):GetName())
+        end
+    end
+end

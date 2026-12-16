@@ -1,0 +1,7 @@
+Test: One-Way Multivariate Analysis of Variance
+KEY Box's M-test for Homogeneity of Covariance Matrices: chi-squared = 8.560344561009046, df = 6.0, df2 = NaN, p = 0.19985512435065902
+    M = 9.068492868283556, F = 1.4263520242557415, df = 6.0, df2 = 24373.132075471625, F p = 0.20004742428164302
+KEY One-Way Multivariate Analysis of Variance: Pillai's trace F = 1.0634688580247302, df = 3.0, df2 = 56.0, p = 0.37198211370127077; Pillai's trace = 0.053900737614997404
+    row track, Pillai's trace = 0.053900737614997404: F = 1.0634688580247302, df = 3.0, df2 = 56.0, p = 0.37198211370127077
+    row track, Wilks' lambda = 0.9460992623850021: F = 1.063468858024741, df = 3.0, df2 = 56.0, p = 0.37198211370126555
+    row track, Hotelling-Lawley trace = 0.056971545965610645: F = 1.063468858024732, df = 3.0, df2 = 56.0, p = 0.3719821137012693

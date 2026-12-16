@@ -1,0 +1,2 @@
+Test: McNemar's Test For Symmetry
+KEY McNemar's Test For Symmetry: chi-squared = 9.8, df = 1.0, df2 = NaN, p = 0.0017451186995288961; Cohen's g = 0.35

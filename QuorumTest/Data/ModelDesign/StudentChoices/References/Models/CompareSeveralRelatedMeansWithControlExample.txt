@@ -1,0 +1,13 @@
+R 4.6.2: CompareSeveralRelatedMeansWithControlExample
+repeated measures ANCOVA (experience a covariate, factorize = FALSE, Type II) (afex, uncorrected; partial eta squared)
+    row group: F = 10.135998055682675, df = 1, df error = 27, p = 0.0036452199890086917, partial eta squared = 0.27294265904701143
+    row experience: F = 1.3518313584844501, df = 1, df error = 27, p = 0.25513208036175361, partial eta squared = 0.047680565724016508
+    row session: F = 70.606577928902311, df = 2, df error = 54, p = 8.5287677904828907e-16, partial eta squared = 0.72337929909122411
+    row group:session: F = 12.302182084613346, df = 2, df error = 54, p = 3.9588743783662896e-05, partial eta squared = 0.31301524322817692
+    row experience:session: F = 0.56136612765597815, df = 2, df error = 54, p = 0.57372218416868437, partial eta squared = 0.020367862937413866
+    Mauchly session: W = 0.90777154242644442, p = 0.28424663492737268
+    Mauchly group:session: W = 0.90777154242644442, p = 0.28424663492737268
+    Mauchly experience:session: W = 0.90777154242644442, p = 0.28424663492737268
+    Greenhouse-Geisser session: epsilon = 0.91555937136224597, corrected p = 1.1817851684048072e-14; Huynh-Feldt epsilon = 0.9788143599359036
+    Greenhouse-Geisser group:session: epsilon = 0.91555937136224597, corrected p = 7.3600616966103206e-05; Huynh-Feldt epsilon = 0.9788143599359036
+    Greenhouse-Geisser experience:session: epsilon = 0.91555937136224597, corrected p = 0.55903143616360562; Huynh-Feldt epsilon = 0.9788143599359036

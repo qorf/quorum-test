@@ -1,0 +1,113 @@
+package ModelDesign.Tests
+
+use Libraries.Testing.Test
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Variables.ModelVariable
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+
+/*
+    Checks what Run does before it runs a test:
+    - a design no test fits gives a result that says why, with no test
+      object, and doesn't stop;
+    - a variable with no column in the frame stops Run with a message
+      naming it, as does a subject identifier with no column;
+    - a level order missing a value in the data stops Run with a message
+      naming the value; a complete level order runs.
+*/
+class RunChecksTest is Test
+    text notes = ""
+
+    on create
+        SetName("Run checks the design against the data first")
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            Note("stopped with an error: " + problem:GetErrorMessage())
+            SetPassed(false)
+        end
+        if notes = ""
+            SetMessage("every check before running matched")
+        else
+            SetMessage(notes)
+        end
+    end
+
+    private action RunChecks
+        DataFrame frame
+        frame:Load("Data/Imaginary/ImaginaryStudy.csv")
+
+        // no test fits: a result that says why
+        ModelDesign covariate
+        covariate:AddCategoricalInput("Group")
+        covariate:AddRankedControl("Rating")
+        covariate:AddNumericalOutput("Score")
+        TestResult none = covariate:Run(frame)
+        CheckValue(not none:HasModelSignificance() and none:GetTestName() = "", "no test when no test fits: got [" + none:GetTestName() + "]")
+        CheckValue(none:GetSummary():Contains("Ranked"), "the summary says why: got [" + none:GetSummary() + "]")
+
+        // a missing column
+        ModelDesign missing
+        missing:AddCategoricalInput("Group")
+        missing:AddNumericalOutput("Height")
+        ExpectStop(missing, frame, "Height", "a variable with no column")
+
+        // a missing subject identifier column
+        DataFrame sessions
+        sessions:Load("Data/Imaginary/ImaginarySessions.csv")
+        ModelDesign noSubject
+        noSubject:SetSubjectIdentifier("Student")
+        noSubject:AddRepeatedInput("Session")
+        noSubject:AddNumericalOutput("Score")
+        ExpectStop(noSubject, sessions, "Student", "a subject identifier with no column")
+
+        // a level order without one of the data's values
+        ModelDesign partial
+        ModelVariable group = partial:AddCategoricalInput("Group")
+        group:SetLevelOrder("Tutor,Video")
+        partial:AddNumericalOutput("Score")
+        ExpectStop(partial, frame, "Reading", "a level order missing Reading")
+
+        // a complete level order runs
+        ModelDesign complete
+        ModelVariable everyGroup = complete:AddCategoricalInput("Group")
+        everyGroup:SetLevelOrder("Reading,Video,Tutor")
+        complete:AddNumericalOutput("Score")
+        TestResult ran = complete:Run(frame)
+        CheckValue(ran:GetTestName() not= "", "a complete level order runs")
+    end
+
+    // Run must stop, with a message containing the text.
+    private action ExpectStop(ModelDesign design, DataFrame frame, text named, text what)
+        boolean stopped = false
+        text message = ""
+        check
+            design:Run(frame)
+        detect problem
+            stopped = true
+            message = problem:GetErrorMessage()
+        end
+        CheckValue(stopped, what + ": Run should stop")
+        if stopped
+            CheckValue(message:Contains(named), what + ": the message should name " + named + ", got [" + message + "]")
+        end
+    end
+
+    private action CheckValue(boolean value, text what)
+        Check(value, true)
+        if not value
+            Note(what)
+        end
+    end
+
+    private action Note(text line)
+        if notes = ""
+            notes = "failed: " + line
+        else
+            notes = notes + "; " + line
+        end
+    end
+end

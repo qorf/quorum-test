@@ -1,0 +1,38 @@
+package ModelDesign.StudentChoices.Checks
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Are the variances of the differences between weeks equal?
+
+    The test the system should choose: Mauchly's test of sphericity.
+
+    The data: Data/ModelDesign/StudentChoices/RecallOverWeeks.csv (imaginary; see
+    the README there).
+
+    To notice: Boundary: they are far from equal.
+*/
+class CheckSphericityExample is ChoiceExample
+    on create
+        SetName("CheckSphericityExample")
+        SetFamily("Checks")
+        SetDataSet("RecallOverWeeks")
+        SetQuestion("Are the variances of the differences between weeks equal?")
+        SetExpected("Mauchly's test of sphericity")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/RecallOverWeeks.csv")
+        ModelDesign design
+        design:SetSubjectIdentifier("person")
+        design:AddRepeatedInput("week")
+        design:AddNumericalOutput("recall")
+        PreparedTest test = design:GetVarianceCheck(frame)
+        return test:Run()
+    end
+end

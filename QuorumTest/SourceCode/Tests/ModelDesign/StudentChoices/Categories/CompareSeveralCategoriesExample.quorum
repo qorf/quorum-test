@@ -1,0 +1,34 @@
+package ModelDesign.StudentChoices.Categories
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Does the choice of major depend on the year?
+
+    The test the system should choose: the chi-squared test of
+    independence, then pairwise chi-squared tests.
+
+    The data: Data/ModelDesign/StudentChoices/CourseChoices.csv (imaginary; see the
+    README there).
+*/
+class CompareSeveralCategoriesExample is ChoiceExample
+    on create
+        SetName("CompareSeveralCategoriesExample")
+        SetFamily("Categories")
+        SetDataSet("CourseChoices")
+        SetQuestion("Does the choice of major depend on the year?")
+        SetExpected("the chi-squared test of independence, then pairwise chi-squared tests")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/CourseChoices.csv")
+        ModelDesign design
+        design:AddCategoricalInput("year")
+        design:AddCategoricalOutput("major")
+        return design:Run(frame)
+    end
+end

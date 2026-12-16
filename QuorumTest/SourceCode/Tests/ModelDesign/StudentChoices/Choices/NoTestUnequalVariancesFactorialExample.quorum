@@ -1,0 +1,38 @@
+package ModelDesign.StudentChoices.Choices
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Two inputs without assuming equal variances.
+
+    The test the system should choose: no test yet (a factorial test
+    with unequal variances).
+
+    The data: Data/ModelDesign/StudentChoices/FeedbackStudy.csv (imaginary; see the
+    README there).
+*/
+class NoTestUnequalVariancesFactorialExample is ChoiceExample
+    on create
+        SetName("NoTestUnequalVariancesFactorialExample")
+        SetFamily("Choices")
+        SetDataSet("FeedbackStudy")
+        SetQuestion("Two inputs without assuming equal variances.")
+        SetExpected("no test yet (a factorial test with unequal variances)")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/FeedbackStudy.csv")
+        ModelDesign design
+        design:AddCategoricalInput("feedback")
+        design:AddCategoricalInput("timing")
+        design:AddNumericalOutput("score")
+        PreparedTest test = design:GetPreparedTest(frame)
+        test:AssumeEqualVariances(false)
+        return test:Run()
+    end
+end

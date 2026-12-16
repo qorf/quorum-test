@@ -1,0 +1,72 @@
+package ModelDesign.StudentChoices
+
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+
+/*
+    One worked example for the StudentChoices set: a small imaginary study,
+    the question it asks, and the design a student would write for it. Each
+    example's Run holds only what a student writes: load the data, give
+    each column its role (input, output, control, repeated, random, the
+    subject), set any options, and run. The system chooses the test.
+
+    StudentChoicesTester runs every example as a StudentChoiceTest, which
+    compares its key numbers with an expected file. The data are in
+    Data/ModelDesign/StudentChoices (made up for teaching; see its README),
+    and R's numbers for each example are in
+    Data/ModelDesign/StudentChoices/References.
+*/
+class ChoiceExample
+    text name = ""
+    text family = ""
+    text dataSet = ""
+    text question = ""
+    text expected = ""
+
+    /* The example's name, the same as its class. */
+    action GetName returns text
+        return name
+    end
+
+    action SetName(text value)
+        name = value
+    end
+
+    /* The family folder the example is in: Means, Ranks, Checks and so on. */
+    action GetFamily returns text
+        return family
+    end
+
+    action SetFamily(text value)
+        family = value
+    end
+
+    /* The data set's name, without the folder or ".csv". */
+    action GetDataSet returns text
+        return dataSet
+    end
+
+    action SetDataSet(text value)
+        dataSet = value
+    end
+
+    /* The study's question, in plain words. */
+    action GetQuestion returns text
+        return question
+    end
+
+    action SetQuestion(text value)
+        question = value
+    end
+
+    /* The test the system should choose, with its technical name. */
+    action GetExpected returns text
+        return expected
+    end
+
+    action SetExpected(text value)
+        expected = value
+    end
+
+    /* Runs the student's design and returns the result. */
+    blueprint action Run returns TestResult
+end

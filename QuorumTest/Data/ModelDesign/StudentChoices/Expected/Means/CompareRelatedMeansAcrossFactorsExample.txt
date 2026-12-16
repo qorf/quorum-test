@@ -1,0 +1,14 @@
+Test: Repeated Measures Analysis of Variance
+KEY Repeated Measures Analysis of Variance
+    row task: F = 62.97044354385882, df = 1, df error = 19, p = 1.890064697372782E-7, partial eta squared = 0.7682091351642628, Greenhouse-Geisser epsilon = 1.0, corrected p = 1.890064697372782E-7
+    row lighting: F = 59.73077974652281, df = 1, df error = 19, p = 2.787678289507553E-7, partial eta squared = 0.7586712584179742, Greenhouse-Geisser epsilon = 1.0, corrected p = 2.787678289507553E-7
+    row task:lighting: F = 37.309747996176924, df = 1, df error = 19, p = 7.142292262050065E-6, partial eta squared = 0.6625806245609556, Greenhouse-Geisser epsilon = 1.0, corrected p = 7.142292262050065E-6
+KEY Tukey HSD Multiple Comparisons Test
+    pair Reading - Typing: difference = -3.2425000000000033, statistic = -7.935391833038806, p = NaN, adjusted p = 1.8900647846820107E-7
+    pair Dim - Bright: difference = 3.337500000000004, statistic = 7.728569062027135, p = NaN, adjusted p = 2.7876783770253155E-7
+    pair Reading.Dim - Reading.Bright: difference = 1.3650000000000002, statistic = 2.9889028523847716, p = NaN, adjusted p = 0.034820350063335725
+    pair Reading.Dim - Typing.Dim: difference = -5.214999999999996, statistic = -11.419141666803348, p = NaN, adjusted p = 3.4090296141542353E-9
+    pair Reading.Dim - Typing.Bright: difference = 0.09500000000000064, statistic = 0.20801887983630415, p = NaN, adjusted p = 0.9967035770004914
+    pair Reading.Bright - Typing.Dim: difference = -6.5799999999999965, statistic = -14.408044519188119, p = NaN, adjusted p = 6.410816322244273E-11
+    pair Reading.Bright - Typing.Bright: difference = -1.2699999999999996, statistic = -2.7808839725484673, p = NaN, adjusted p = 0.053211784378272675
+    pair Typing.Dim - Typing.Bright: difference = 5.309999999999997, statistic = 11.627160546639653, p = NaN, adjusted p = 2.521478914552233E-9

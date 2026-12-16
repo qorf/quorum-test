@@ -1,0 +1,37 @@
+package ModelDesign.StudentChoices.Categories
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    The same question with 24 students.
+
+    The test the system should choose: the chi-squared test of
+    independence.
+
+    The data: Data/ModelDesign/StudentChoices/SmallCourseChoices.csv (imaginary; see
+    the README there).
+
+    To notice: Boundary: every cell expects fewer than 5 students, so
+    the chi-squared approximation is poor; the result should warn.
+*/
+class CompareSeveralCategoriesSmallExample is ChoiceExample
+    on create
+        SetName("CompareSeveralCategoriesSmallExample")
+        SetFamily("Categories")
+        SetDataSet("SmallCourseChoices")
+        SetQuestion("The same question with 24 students.")
+        SetExpected("the chi-squared test of independence")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/SmallCourseChoices.csv")
+        ModelDesign design
+        design:AddCategoricalInput("year")
+        design:AddCategoricalOutput("major")
+        return design:Run(frame)
+    end
+end

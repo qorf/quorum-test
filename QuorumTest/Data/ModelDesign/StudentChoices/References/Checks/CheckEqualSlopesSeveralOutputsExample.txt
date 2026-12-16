@@ -1,0 +1,14 @@
+R 4.6.2: CheckEqualSlopesSeveralOutputsExample
+multivariate slopes check (Type II; the program:pretest row is the check)
+    row program, Pillai = 0.44112891664445136: F = 7.6404526817973144, df = 4, df2 = 108, p = 1.8495816441764888e-05
+    row program, Wilks = 0.5588711980423946: F = 8.947859015034501, df = 4, df2 = 106, p = 2.8938240607988441e-06
+    row program, Hotelling-Lawley = 0.78932084676386682: F = 10.261171007930269, df = 4, df2 = 104, p = 4.830052764498655e-07
+    row program, Roy = 0.78932058677877182: F = 21.311655843026838, df = 2, df2 = 54, p = 1.5045953516430567e-07
+    row pretest, Pillai = 0.72320476311067328: F = 69.238641668157427, df = 2, df2 = 53, p = 1.6489338396335562e-15
+    row pretest, Wilks = 0.27679523688932667: F = 69.238641668157442, df = 2, df2 = 53, p = 1.6489338396335446e-15
+    row pretest, Hotelling-Lawley = 2.6127789308738665: F = 69.238641668157456, df = 2, df2 = 53, p = 1.6489338396335446e-15
+    row pretest, Roy = 2.6127789308738665: F = 69.238641668157456, df = 2, df2 = 53, p = 1.6489338396335446e-15
+    row program:pretest, Pillai = 0.011181830439024779: F = 0.15180343103980917, df = 4, df2 = 108, p = 0.96182324430675004
+    row program:pretest, Wilks = 0.98882690613386193: F = 0.14929573660039247, df = 4, df2 = 106, p = 0.96294180287029729
+    row program:pretest, Hotelling-Lawley = 0.011290507189879726: F = 0.14677659346843644, df = 4, df2 = 104, p = 0.96405243771782412
+    row program:pretest, Roy = 0.010444586646009156: F = 0.28200383944224722, df = 2, df2 = 54, p = 0.75537474071499933

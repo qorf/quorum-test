@@ -1,0 +1,2 @@
+R 4.6.2: CorrelateCurvedExample
+Pearson day - size: coefficient = 0.79609229018084526, statistic = 8.1091263725994001, df = 38, p = 8.1966884505140126e-10

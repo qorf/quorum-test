@@ -1,0 +1,11 @@
+Test: Welch's One-Way Analysis of Variance
+KEY Shapiro-Wilk normality test
+    group Large: W = 0.9493137558680839, p = 0.07181898439160057
+    group Medium: W = 0.9802773035784104, p = 0.8905493373174195
+    group Small: W = 0.7977070728171317, p = 0.008824086078918929
+KEY Levene's Test for Homogeneity of Variances with median as center: F = 7.774410068294252, df = 2.0, df2 = 74.0, p = 8.617047955081201E-4
+KEY Welch's One-Way Analysis of Variance: Welch's F = 4.819351933788321, df = 2.0, df2 = 45.359286344999646, p = 0.012651840463353438; omega squared = 0.09025071886176264
+KEY Games-Howell Multiple Comparisons Test with Welch Correction
+    pair Small - Medium: difference = 1.6490000000000293, statistic = 0.6407629884864898, p = NaN, adjusted p = 0.798792186425751
+    pair Small - Large: difference = 10.532500000000027, statistic = 3.1095026428127084, p = NaN, adjusted p = 0.008540338084701449
+    pair Medium - Large: difference = 8.883499999999998, statistic = 2.4904652024482576, p = NaN, adjusted p = 0.04043036865306304

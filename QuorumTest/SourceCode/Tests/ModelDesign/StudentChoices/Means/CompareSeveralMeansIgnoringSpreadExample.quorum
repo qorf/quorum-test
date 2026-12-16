@@ -1,0 +1,38 @@
+package ModelDesign.StudentChoices.Means
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    The same question, run with the defaults.
+
+    The test the system should choose: the classic one-way ANOVA.
+
+    The data: Data/ModelDesign/StudentChoices/UnevenSpread.csv (imaginary; see the
+    README there).
+
+    To notice: Boundary: compare with
+    CompareSeveralMeansUnequalVariancesExample. The equal-variances
+    check before the ANOVA fails here; the classic ANOVA assumes it
+    holds.
+*/
+class CompareSeveralMeansIgnoringSpreadExample is ChoiceExample
+    on create
+        SetName("CompareSeveralMeansIgnoringSpreadExample")
+        SetFamily("Means")
+        SetDataSet("UnevenSpread")
+        SetQuestion("The same question, run with the defaults.")
+        SetExpected("the classic one-way ANOVA")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/UnevenSpread.csv")
+        ModelDesign design
+        design:AddCategoricalInput("section")
+        design:AddNumericalOutput("score")
+        return design:Run(frame)
+    end
+end

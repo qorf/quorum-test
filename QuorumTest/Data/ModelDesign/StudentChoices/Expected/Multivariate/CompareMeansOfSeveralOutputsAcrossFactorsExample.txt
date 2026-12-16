@@ -1,0 +1,13 @@
+Test: Multivariate Analysis of Variance
+KEY Box's M-test for Homogeneity of Covariance Matrices: chi-squared = 38.78643932872704, df = 30.0, df2 = NaN, p = 0.13058548665333045
+    M = 45.12318255837545, F = 1.2860340487532511, df = 30.0, df2 = 6589.959784207964, F p = 0.1361292576246436
+KEY Multivariate Analysis of Variance
+    row program, Pillai's trace = 0.5290861009244319: F = 6.35468043974074, df = 6.0, df2 = 106.0, p = 9.746769783490531E-6
+    row program, Wilks' lambda = 0.5314221016033462: F = 6.443952721542094, df = 6.0, df2 = 104.0, p = 8.453270704521789E-6
+    row program, Hotelling-Lawley trace = 0.7678824321338809: F = 6.527000673137987, df = 6.0, df2 = 102.0, p = 7.446369282562454E-6
+    row track, Pillai's trace = 0.07160638212977094: F = 1.336908468949487, df = 3.0, df2 = 52.0, p = 0.27244458040832265
+    row track, Wilks' lambda = 0.9283936178702298: F = 1.3369084689494724, df = 3.0, df2 = 52.0, p = 0.27244458040832753
+    row track, Hotelling-Lawley trace = 0.07712933474708591: F = 1.336908468949489, df = 3.0, df2 = 52.0, p = 0.27244458040832265
+    row program:track, Pillai's trace = 0.16143958366262226: F = 1.5512676581249918, df = 6.0, df2 = 106.0, p = 0.16871526029340358
+    row program:track, Wilks' lambda = 0.8435357288992721: F = 1.5392063720322058, df = 6.0, df2 = 104.0, p = 0.1726895555053272
+    row program:track, Hotelling-Lawley trace = 0.17958807593901283: F = 1.526498645481609, df = 6.0, df2 = 102.0, p = 0.176952499416632

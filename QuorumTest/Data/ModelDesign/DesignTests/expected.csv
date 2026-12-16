@@ -1,0 +1,1167 @@
+route,case,quantity,r,python,note
+one_sample_t,genderweight,df,39,39.0,
+one_sample_t,genderweight,mean,66.091174999999993,66.09117499999999,
+one_sample_t,genderweight,p,1.9369403400108917e-05,1.93694034001089e-05,
+one_sample_t,genderweight,t,-4.8615158365103275,-4.861515836510328,
+one_sample_t,mtcars,df,31,31.0,
+one_sample_t,mtcars,mean,24.743749999999999,24.74375,
+one_sample_t,mtcars,p,0.000101164917582319,0.00010116491758231914,
+one_sample_t,mtcars,t,4.4569047934793069,4.456904793479307,
+one_sample_t,sleep,df,19,19.0,
+one_sample_t,sleep,mean,1.73,1.7299999999999998,
+one_sample_t,sleep,p,0.0064372875749625419,0.006437287574962562,
+one_sample_t,sleep,t,3.0604776367086659,3.0604776367086655,
+one_sample_wilcoxon,genderweight,V,127,127.0,mu=75; n=40 nonzero of 40; no zeros; no ties
+one_sample_wilcoxon,genderweight,p_exact,6.268265497055836e-05,6.268265497055836e-05,mu=75; n=40 nonzero of 40; no zeros; no ties
+one_sample_wilcoxon,genderweight,p_normal,0.00014244309785413811,0.00014244309785413814,mu=75; n=40 nonzero of 40; no zeros; no ties
+one_sample_wilcoxon,genderweight,p_normal_cc,0.00014635949396164805,0.00014635949396164796,mu=75; n=40 nonzero of 40; no zeros; no ties
+one_sample_wilcoxon,genderweight,z,-3.8038871384729975,-3.8038871384729975,"mu=75; n=40 nonzero of 40; no zeros; no ties ; z from V, no continuity correction; Python: mu=75; n=40 nonzero of 40; no zeros; no ties; z from V, no continuity correction"
+one_sample_wilcoxon,mtcars,V,447.5,447.5,"mu=20; n=32 nonzero of 32; no zeros; ties in |d|, tie-corrected variance"
+one_sample_wilcoxon,mtcars,p_exact,,,"empty: ties or zeros, no exact distribution"
+one_sample_wilcoxon,mtcars,p_normal,0.00060029644837844565,0.0006002964483784152,"mu=20; n=32 nonzero of 32; no zeros; ties in |d|, tie-corrected variance"
+one_sample_wilcoxon,mtcars,p_normal_cc,0.00062132520145374848,0.0006213252014537714,"mu=20; n=32 nonzero of 32; no zeros; ties in |d|, tie-corrected variance"
+one_sample_wilcoxon,mtcars,z,3.4314804266429029,3.431480426642903,"mu=20; n=32 nonzero of 32; no zeros; ties in |d|, tie-corrected variance ; z from V, no continuity correction; Python: mu=20; n=32 nonzero of 32; no zeros; ties in |d|, tie-corrected variance; z from V, no continuity correction"
+one_sample_wilcoxon,sleep,V,157.5,157.5,"mu=0; n=19 nonzero of 20; zeros dropped (Wilcoxon's method); ties in |d|, tie-corrected variance; Python: mu=0; n=19 nonzero of 20; zeros dropped; ties in |d|, tie-corrected variance"
+one_sample_wilcoxon,sleep,p_exact,,,"empty: ties or zeros, no exact distribution"
+one_sample_wilcoxon,sleep,p_normal,0.011855711701453497,0.0118557117014536,"mu=0; n=19 nonzero of 20; zeros dropped (Wilcoxon's method); ties in |d|, tie-corrected variance; Python: mu=0; n=19 nonzero of 20; zeros dropped; ties in |d|, tie-corrected variance"
+one_sample_wilcoxon,sleep,p_normal_cc,0.012550388393456346,0.012550388393456445,"mu=0; n=19 nonzero of 20; zeros dropped (Wilcoxon's method); ties in |d|, tie-corrected variance; Python: mu=0; n=19 nonzero of 20; zeros dropped; ties in |d|, tie-corrected variance"
+one_sample_wilcoxon,sleep,z,2.5164101736615585,2.5164101736615585,"mu=0; n=19 nonzero of 20; zeros dropped (Wilcoxon's method); ties in |d|, tie-corrected variance ; z from V, no continuity correction; Python: mu=0; n=19 nonzero of 20; zeros dropped; ties in |d|, tie-corrected variance; z from V, no continuity correction"
+two_sample_t,genderweight,df_student,38,38.0,"first group F, second M (t = first minus second)"
+two_sample_t,genderweight,df_welch,31.42644292251239,31.426442922512393,"first group F, second M (t = first minus second)"
+two_sample_t,genderweight,p_student,2.6890493147833874e-12,2.689049314783365e-12,"first group F, second M (t = first minus second)"
+two_sample_t,genderweight,p_welch,2.2448371836846503e-11,2.2448371836846467e-11,"first group F, second M (t = first minus second)"
+two_sample_t,genderweight,t_student,-10.086069100670624,-10.086069100670626,"first group F, second M (t = first minus second)"
+two_sample_t,genderweight,t_welch,-10.086069100670626,-10.086069100670626,"first group F, second M (t = first minus second)"
+two_sample_t,mtcars,df_student,30,30.0,"first group A0, second A1 (t = first minus second)"
+two_sample_t,mtcars,df_welch,29.97571852835306,29.975718528353056,"first group A0, second A1 (t = first minus second)"
+two_sample_t,mtcars,p_student,0.012799690971827336,0.012799690971827331,"first group A0, second A1 (t = first minus second)"
+two_sample_t,mtcars,p_welch,0.0076476400127194226,0.007647640012719416,"first group A0, second A1 (t = first minus second)"
+two_sample_t,mtcars,t_student,-2.6474356858754362,-2.647435685875436,"first group A0, second A1 (t = first minus second)"
+two_sample_t,mtcars,t_welch,-2.8597540280117975,-2.8597540280117975,"first group A0, second A1 (t = first minus second)"
+two_sample_t,sleep,df_student,18,18.0,"first group G1, second G2 (t = first minus second)"
+two_sample_t,sleep,df_welch,15.966136120980302,15.966136120980305,"first group G1, second G2 (t = first minus second)"
+two_sample_t,sleep,p_student,0.06663512552055964,0.06663512552055958,"first group G1, second G2 (t = first minus second)"
+two_sample_t,sleep,p_welch,0.068666150329749709,0.06866615032974967,"first group G1, second G2 (t = first minus second)"
+two_sample_t,sleep,t_student,-1.952297265323887,-1.952297265323888,"first group G1, second G2 (t = first minus second)"
+two_sample_t,sleep,t_welch,-1.952297265323887,-1.952297265323888,"first group G1, second G2 (t = first minus second)"
+mann_whitney,genderweight,U,5,5.0,first group F; no ties ; U of the first group equals R's W; Python: first group F; no ties
+mann_whitney,genderweight,W,5,5.0,first group F; no ties; Python: first group F; no ties; R's W equals scipy's U of the first group
+mann_whitney,genderweight,p_exact,2.7566889297314407e-10,2.75668892973144e-10,first group F; no ties
+mann_whitney,genderweight,p_normal,1.3292459853750271e-07,1.329245985375027e-07,first group F; no ties
+mann_whitney,genderweight,p_normal_cc,1.4308531251443882e-07,1.430853125144383e-07,first group F; no ties
+mann_whitney,genderweight,z,-5.2747673628044787,-5.274767362804479,"first group F; no ties ; z from W, no continuity correction; Python: first group F; no ties; z from U, no continuity correction"
+mann_whitney,mtcars,U,59.5,59.5,"first group A0; ties, tie-corrected variance ; U of the first group equals R's W; Python: first group A0; ties, tie-corrected variance"
+mann_whitney,mtcars,W,59.5,59.5,"first group A0; ties, tie-corrected variance; Python: first group A0; ties, tie-corrected variance; R's W equals scipy's U of the first group"
+mann_whitney,mtcars,p_exact,,,"empty: ties, no exact distribution"
+mann_whitney,mtcars,p_normal,0.014045689798671155,0.014045689798671145,"first group A0; ties, tie-corrected variance"
+mann_whitney,mtcars,p_normal_cc,0.014813589699215099,0.014813589699215084,"first group A0; ties, tie-corrected variance"
+mann_whitney,mtcars,z,-2.4560927574555085,-2.4560927574555085,"first group A0; ties, tie-corrected variance ; z from W, no continuity correction; Python: first group A0; ties, tie-corrected variance; z from U, no continuity correction"
+mann_whitney,sleep,U,29,29.0,"first group G1; ties, tie-corrected variance ; U of the first group equals R's W; Python: first group G1; ties, tie-corrected variance"
+mann_whitney,sleep,W,29,29.0,"first group G1; ties, tie-corrected variance; Python: first group G1; ties, tie-corrected variance; R's W equals scipy's U of the first group"
+mann_whitney,sleep,p_exact,,,"empty: ties, no exact distribution"
+mann_whitney,sleep,p_normal,0.11227550598055695,0.11227550598055691,"first group G1; ties, tie-corrected variance"
+mann_whitney,sleep,p_normal_cc,0.12108458343032173,0.12108458343032176,"first group G1; ties, tie-corrected variance"
+mann_whitney,sleep,z,-1.5880479093932327,-1.5880479093932327,"first group G1; ties, tie-corrected variance ; z from W, no continuity correction; Python: first group G1; ties, tie-corrected variance; z from U, no continuity correction"
+paired_t,mice2,df,9,9.0,before minus after
+paired_t,mice2,mean_difference,-109.23,-109.23000000000002,before minus after
+paired_t,mice2,p,1.5957379532279816e-08,1.5957379532279782e-08,before minus after
+paired_t,mice2,t,-18.759720173467009,-18.759720173467013,before minus after
+paired_t,sleep,df,9,9.0,"G1 minus G2, paired by ID"
+paired_t,sleep,mean_difference,-2.0600000000000001,-2.06,"G1 minus G2, paired by ID"
+paired_t,sleep,p,0.00017286006087051796,0.00017286006087051812,"G1 minus G2, paired by ID"
+paired_t,sleep,t,-6.1299389166292402,-6.12993891662924,"G1 minus G2, paired by ID"
+wilcoxon_signed_rank,mice2,V,0,0.0,before minus after; n=10 nonzero of 10; no zeros; no ties
+wilcoxon_signed_rank,mice2,p_exact,0.001953125,0.001953125,before minus after; n=10 nonzero of 10; no zeros; no ties
+wilcoxon_signed_rank,mice2,p_normal,0.005062032126267867,0.005062032126267864,before minus after; n=10 nonzero of 10; no zeros; no ties
+wilcoxon_signed_rank,mice2,p_normal_cc,0.0059215370241487075,0.005921537024148715,before minus after; n=10 nonzero of 10; no zeros; no ties
+wilcoxon_signed_rank,mice2,z,-2.8030595529069404,-2.8030595529069404,"before minus after; n=10 nonzero of 10; no zeros; no ties ; no continuity correction; Python: before minus after; n=10 nonzero of 10; no zeros; no ties; z from V, no continuity correction"
+wilcoxon_signed_rank,sleep,V,0,0.0,"G1 minus G2, paired by ID; n=10 nonzero of 10; no zeros; ties in |d|, tie-corrected variance"
+wilcoxon_signed_rank,sleep,p_exact,,,"empty: ties or zeros, no exact distribution"
+wilcoxon_signed_rank,sleep,p_normal,0.0050050744029052222,0.005005074402905221,"G1 minus G2, paired by ID; n=10 nonzero of 10; no zeros; ties in |d|, tie-corrected variance"
+wilcoxon_signed_rank,sleep,p_normal_cc,0.005857099085284128,0.00585709908528413,"G1 minus G2, paired by ID; n=10 nonzero of 10; no zeros; ties in |d|, tie-corrected variance"
+wilcoxon_signed_rank,sleep,z,-2.8067069969390586,-2.8067069969390586,"G1 minus G2, paired by ID; n=10 nonzero of 10; no zeros; ties in |d|, tie-corrected variance ; no continuity correction; Python: G1 minus G2, paired by ID; n=10 nonzero of 10; no zeros; ties in |d|, tie-corrected variance; z from V, no continuity correction"
+one_way_anova,chickwts,F,20.242054038206152,20.242054038206124,
+one_way_anova,chickwts,df,5,5.0,
+one_way_anova,chickwts,dferror,65,65.0,
+one_way_anova,chickwts,eta_squared,0.6089290997163207,0.6089290997163205,
+one_way_anova,chickwts,p,4.0394581294123239e-12,4.039458129412418e-12,
+one_way_anova,insectsprays,F,34.554961988904893,34.55496198890488,
+one_way_anova,insectsprays,df,5,5.0,
+one_way_anova,insectsprays,dferror,66,66.0,
+one_way_anova,insectsprays,eta_squared,0.72358893295597615,0.7235889329559759,
+one_way_anova,insectsprays,p,3.5171423467437656e-17,3.5171423467438137e-17,
+one_way_anova,plantgrowth,F,6.2568146521715784,6.2568146521715855,
+one_way_anova,plantgrowth,df,2,2.0,
+one_way_anova,plantgrowth,dferror,27,27.0,
+one_way_anova,plantgrowth,eta_squared,0.31669146885901761,0.31669146885901767,
+one_way_anova,plantgrowth,p,0.0058523107664784062,0.00585231076647838,
+welch_anova,chickwts,F,28.195998763384363,28.195998763384367,Python: pingouin welch_anova
+welch_anova,chickwts,df1,5,5.0,
+welch_anova,chickwts,df2,29.693022897910758,29.69302289791076,
+welch_anova,chickwts,p,1.9695400284340429e-10,1.96954002843404e-10,
+welch_anova,insectsprays,F,38.116348523230975,38.116348523230975,Python: pingouin welch_anova
+welch_anova,insectsprays,df1,5,5.0,
+welch_anova,insectsprays,df2,30.010709573578517,30.010709573578502,
+welch_anova,insectsprays,p,4.022562985061261e-12,4.02256298506129e-12,
+welch_anova,plantgrowth,F,4.9652861210383792,4.965286121038379,Python: pingouin welch_anova
+welch_anova,plantgrowth,df1,2,2.0,
+welch_anova,plantgrowth,df2,17.314712524234565,17.314712524234565,
+welch_anova,plantgrowth,p,0.019750302696651553,0.01975030269665156,
+kruskal_wallis,chickwts,H,41.816420217941989,41.81642021794199,tie corrected
+kruskal_wallis,chickwts,df,5,5.0,
+kruskal_wallis,chickwts,p,6.4163530347266297e-08,6.416353034726628e-08,
+kruskal_wallis,insectsprays,H,52.543342338553131,52.54334233855313,tie corrected
+kruskal_wallis,insectsprays,df,5,5.0,
+kruskal_wallis,insectsprays,p,4.1735536866255452e-10,4.1735536866255426e-10,
+kruskal_wallis,plantgrowth,H,8.4779162956366854,8.477916295636685,tie corrected
+kruskal_wallis,plantgrowth,df,2,2.0,
+kruskal_wallis,plantgrowth,p,0.014422610246226068,0.014422610246226066,
+levene,chickwts,F,0.94966648138610787,0.9496664813861081,median-centered (Brown-Forsythe)
+levene,chickwts,F_mean,1.106651754694479,1.1066517546944805,mean-centered
+levene,chickwts,df1,5,5.0,
+levene,chickwts,df2,65,65.0,
+levene,chickwts,p,0.45524466799149155,0.45524466799149066,median-centered
+levene,chickwts,p_mean,0.36557723631621736,0.36557723631621636,mean-centered
+levene,insectsprays,F,3.329501915708807,3.3295019157088133,median-centered (Brown-Forsythe)
+levene,insectsprays,F_mean,4.8051782626775443,4.805178262677551,mean-centered
+levene,insectsprays,df1,5,5.0,
+levene,insectsprays,df2,66,66.0,
+levene,insectsprays,p,0.0096460189673631246,0.009646018967362998,median-centered
+levene,insectsprays,p_mean,0.00083190521474722681,0.0008319052147472139,mean-centered
+levene,plantgrowth,F,0.62873105668467788,0.6287310566846773,median-centered (Brown-Forsythe)
+levene,plantgrowth,F_mean,0.64917686625656645,0.6491768662565663,mean-centered
+levene,plantgrowth,df1,2,2.0,
+levene,plantgrowth,df2,27,27.0,
+levene,plantgrowth,p,0.54089533684999469,0.540895336849995,median-centered
+levene,plantgrowth,p_mean,0.53043846239239789,0.5304384623923979,mean-centered
+tukey,chickwts,diff:casein-horsebean,189.88333333333333,189.88333333333338,diff:A-B = mean(A) - mean(B)
+tukey,chickwts,diff:casein-linseed,114.0833333333332,114.08333333333337,diff:A-B = mean(A) - mean(B)
+tukey,chickwts,diff:casein-meatmeal,29.446969696969632,29.446969696969745,diff:A-B = mean(A) - mean(B)
+tukey,chickwts,diff:casein-soybean,74.44047619047609,74.4404761904762,diff:A-B = mean(A) - mean(B)
+tukey,chickwts,diff:casein-sunflower,-20.500000000000114,-20.5,diff:A-B = mean(A) - mean(B)
+tukey,chickwts,diff:horsebean-linseed,-75.800000000000125,-75.80000000000001,diff:A-B = mean(A) - mean(B)
+tukey,chickwts,diff:horsebean-meatmeal,-160.43636363636369,-160.43636363636364,diff:A-B = mean(A) - mean(B)
+tukey,chickwts,diff:horsebean-soybean,-115.44285714285724,-115.44285714285718,diff:A-B = mean(A) - mean(B)
+tukey,chickwts,diff:horsebean-sunflower,-210.38333333333344,-210.38333333333338,diff:A-B = mean(A) - mean(B)
+tukey,chickwts,diff:linseed-meatmeal,-84.636363636363569,-84.63636363636363,diff:A-B = mean(A) - mean(B)
+tukey,chickwts,diff:linseed-soybean,-39.64285714285711,-39.64285714285717,diff:A-B = mean(A) - mean(B)
+tukey,chickwts,diff:linseed-sunflower,-134.58333333333331,-134.58333333333337,diff:A-B = mean(A) - mean(B)
+tukey,chickwts,diff:meatmeal-soybean,44.993506493506459,44.99350649350646,diff:A-B = mean(A) - mean(B)
+tukey,chickwts,diff:meatmeal-sunflower,-49.946969696969745,-49.946969696969745,diff:A-B = mean(A) - mean(B)
+tukey,chickwts,diff:soybean-sunflower,-94.940476190476204,-94.9404761904762,diff:A-B = mean(A) - mean(B)
+tukey,chickwts,p:casein-horsebean,1.6310338635250332e-09,1.6295350624417893e-09,"DISAGREEMENT: R's ptukey upper tail is accurate only to about 1e-11 absolute (about 1e-10 at non-integer df), so small p-values differ in relative terms and R gives 0 below about 1e-11. scipy's studentized_range.sf agrees within 3e-14 absolute with a separate cancellation-free integration (see README); trust the Python value; Python: scipy tukey_hsd"
+tukey,chickwts,p:casein-linseed,0.00011944722305567979,0.00011944722068313318,"DISAGREEMENT: R's ptukey upper tail is accurate only to about 1e-11 absolute (about 1e-10 at non-integer df), so small p-values differ in relative terms and R gives 0 below about 1e-11. scipy's studentized_range.sf agrees within 3e-14 absolute with a separate cancellation-free integration (see README); trust the Python value; Python: scipy tukey_hsd"
+tukey,chickwts,p:casein-meatmeal,0.82493048902043986,0.824930489019219,Python: scipy tukey_hsd
+tukey,chickwts,p:casein-soybean,0.020103718446947916,0.02010371845620973,Python: scipy tukey_hsd
+tukey,chickwts,p:casein-sunflower,0.9524609399886661,0.9524609399882085,Python: scipy tukey_hsd
+tukey,chickwts,p:horsebean-linseed,0.035822638583368205,0.03582263860105628,Python: scipy tukey_hsd
+tukey,chickwts,p:horsebean-meatmeal,3.4494797140904865e-07,3.4494646050653444e-07,"DISAGREEMENT: R's ptukey upper tail is accurate only to about 1e-11 absolute (about 1e-10 at non-integer df), so small p-values differ in relative terms and R gives 0 below about 1e-11. scipy's studentized_range.sf agrees within 3e-14 absolute with a separate cancellation-free integration (see README); trust the Python value; Python: scipy tukey_hsd"
+tukey,chickwts,p:horsebean-soybean,0.00012424945326217074,0.000124249450799363,"DISAGREEMENT: R's ptukey upper tail is accurate only to about 1e-11 absolute (about 1e-10 at non-integer df), so small p-values differ in relative terms and R gives 0 below about 1e-11. scipy's studentized_range.sf agrees within 3e-14 absolute with a separate cancellation-free integration (see README); trust the Python value; Python: scipy tukey_hsd"
+tukey,chickwts,p:horsebean-sunflower,5.6690541150317131e-11,5.518474566201803e-11,"DISAGREEMENT: R's ptukey upper tail is accurate only to about 1e-11 absolute (about 1e-10 at non-integer df), so small p-values differ in relative terms and R gives 0 below about 1e-11. scipy's studentized_range.sf agrees within 3e-14 absolute with a separate cancellation-free integration (see README); trust the Python value; Python: scipy tukey_hsd"
+tukey,chickwts,p:linseed-meatmeal,0.010186405602935489,0.010186405602191195,Python: scipy tukey_hsd
+tukey,chickwts,p:linseed-soybean,0.5081862746478425,0.5081862746629604,Python: scipy tukey_hsd
+tukey,chickwts,p:linseed-sunflower,4.4815029645040028e-06,4.4815021564836854e-06,"DISAGREEMENT: R's ptukey upper tail is accurate only to about 1e-11 absolute (about 1e-10 at non-integer df), so small p-values differ in relative terms and R gives 0 below about 1e-11. scipy's studentized_range.sf agrees within 3e-14 absolute with a separate cancellation-free integration (see README); trust the Python value; Python: scipy tukey_hsd"
+tukey,chickwts,p:meatmeal-soybean,0.39182162233275064,0.39182162235248374,Python: scipy tukey_hsd
+tukey,chickwts,p:meatmeal-sunflower,0.31498587630821384,0.3149858763274317,Python: scipy tukey_hsd
+tukey,chickwts,p:soybean-sunflower,0.0012138398596756028,0.001213839850098819,"DISAGREEMENT: R's ptukey upper tail is accurate only to about 1e-11 absolute (about 1e-10 at non-integer df), so small p-values differ in relative terms and R gives 0 below about 1e-11. scipy's studentized_range.sf agrees within 3e-14 absolute with a separate cancellation-free integration (see README); trust the Python value; Python: scipy tukey_hsd"
+tukey,insectsprays,diff:A-B,-9.3333333333333428,-9.333333333333334,diff:A-B = mean(A) - mean(B)
+tukey,insectsprays,diff:A-C,-1.4999999999999956,-1.4999999999999998,diff:A-B = mean(A) - mean(B)
+tukey,insectsprays,diff:A-D,-7.1666666666666634,-7.166666666666667,diff:A-B = mean(A) - mean(B)
+tukey,insectsprays,diff:A-E,-8.25,-8.25,diff:A-B = mean(A) - mean(B)
+tukey,insectsprays,diff:A-F,-0.66666666666666652,-0.6666666666666667,diff:A-B = mean(A) - mean(B)
+tukey,insectsprays,diff:B-C,7.8333333333333481,7.833333333333334,diff:A-B = mean(A) - mean(B)
+tukey,insectsprays,diff:B-D,2.1666666666666803,2.166666666666666,diff:A-B = mean(A) - mean(B)
+tukey,insectsprays,diff:B-E,1.0833333333333428,1.083333333333334,diff:A-B = mean(A) - mean(B)
+tukey,insectsprays,diff:B-F,8.6666666666666767,8.666666666666666,diff:A-B = mean(A) - mean(B)
+tukey,insectsprays,diff:C-D,-5.6666666666666679,-5.666666666666668,diff:A-B = mean(A) - mean(B)
+tukey,insectsprays,diff:C-E,-6.7500000000000053,-6.75,diff:A-B = mean(A) - mean(B)
+tukey,insectsprays,diff:C-F,0.83333333333332904,0.833333333333333,diff:A-B = mean(A) - mean(B)
+tukey,insectsprays,diff:D-E,-1.0833333333333375,-1.0833333333333321,diff:A-B = mean(A) - mean(B)
+tukey,insectsprays,diff:D-F,6.4999999999999964,6.5,diff:A-B = mean(A) - mean(B)
+tukey,insectsprays,diff:E-F,7.5833333333333339,7.583333333333332,diff:A-B = mean(A) - mean(B)
+tukey,insectsprays,p:A-B,0,2.651212582804874e-12,"DISAGREEMENT: R's ptukey upper tail is accurate only to about 1e-11 absolute (about 1e-10 at non-integer df), so small p-values differ in relative terms and R gives 0 below about 1e-11. scipy's studentized_range.sf agrees within 3e-14 absolute with a separate cancellation-free integration (see README); trust the Python value; Python: scipy tukey_hsd"
+tukey,insectsprays,p:A-C,0.67664577369260415,0.6766457736982123,Python: scipy tukey_hsd
+tukey,insectsprays,p:A-D,1.7233579008291144e-08,1.7242215877288913e-08,"DISAGREEMENT: R's ptukey upper tail is accurate only to about 1e-11 absolute (about 1e-10 at non-integer df), so small p-values differ in relative terms and R gives 0 below about 1e-11. scipy's studentized_range.sf agrees within 3e-14 absolute with a separate cancellation-free integration (see README); trust the Python value; Python: scipy tukey_hsd"
+tukey,insectsprays,p:A-E,2.027397139059417e-10,2.1139967554262284e-10,"DISAGREEMENT: R's ptukey upper tail is accurate only to about 1e-11 absolute (about 1e-10 at non-integer df), so small p-values differ in relative terms and R gives 0 below about 1e-11. scipy's studentized_range.sf agrees within 3e-14 absolute with a separate cancellation-free integration (see README); trust the Python value; Python: scipy tukey_hsd"
+tukey,insectsprays,p:A-F,0.98575702409929611,0.9857570241007009,Python: scipy tukey_hsd
+tukey,insectsprays,p:B-C,1.1431752211521484e-09,1.151838624480206e-09,"DISAGREEMENT: R's ptukey upper tail is accurate only to about 1e-11 absolute (about 1e-10 at non-integer df), so small p-values differ in relative terms and R gives 0 below about 1e-11. scipy's studentized_range.sf agrees within 3e-14 absolute with a separate cancellation-free integration (see README); trust the Python value; Python: scipy tukey_hsd"
+tukey,insectsprays,p:B-D,0.27963089616495984,0.27963089618292936,Python: scipy tukey_hsd
+tukey,insectsprays,p:B-E,0.8912964316264308,0.8912964316241815,Python: scipy tukey_hsd
+tukey,insectsprays,p:B-F,3.0244695636838514e-11,3.8902658872075335e-11,"DISAGREEMENT: R's ptukey upper tail is accurate only to about 1e-11 absolute (about 1e-10 at non-integer df), so small p-values differ in relative terms and R gives 0 below about 1e-11. scipy's studentized_range.sf agrees within 3e-14 absolute with a separate cancellation-free integration (see README); trust the Python value; Python: scipy tukey_hsd"
+tukey,insectsprays,p:C-D,6.5634252753854483e-06,6.563434750250785e-06,"DISAGREEMENT: R's ptukey upper tail is accurate only to about 1e-11 absolute (about 1e-10 at non-integer df), so small p-values differ in relative terms and R gives 0 below about 1e-11. scipy's studentized_range.sf agrees within 3e-14 absolute with a separate cancellation-free integration (see README); trust the Python value; Python: scipy tukey_hsd"
+tukey,insectsprays,p:C-E,9.237541831463858e-08,9.238404230504926e-08,"DISAGREEMENT: R's ptukey upper tail is accurate only to about 1e-11 absolute (about 1e-10 at non-integer df), so small p-values differ in relative terms and R gives 0 below about 1e-11. scipy's studentized_range.sf agrees within 3e-14 absolute with a separate cancellation-free integration (see README); trust the Python value; Python: scipy tukey_hsd"
+tukey,insectsprays,p:C-F,0.96215476478440776,0.9621547647844513,Python: scipy tukey_hsd
+tukey,insectsprays,p:D-E,0.89129643162643279,0.8912964316241822,Python: scipy tukey_hsd
+tukey,insectsprays,p:D-F,2.5092543054494598e-07,2.509341046064151e-07,"DISAGREEMENT: R's ptukey upper tail is accurate only to about 1e-11 absolute (about 1e-10 at non-integer df), so small p-values differ in relative terms and R gives 0 below about 1e-11. scipy's studentized_range.sf agrees within 3e-14 absolute with a separate cancellation-free integration (see README); trust the Python value; Python: scipy tukey_hsd"
+tukey,insectsprays,p:E-F,3.1745063244770222e-09,3.183166952247518e-09,"DISAGREEMENT: R's ptukey upper tail is accurate only to about 1e-11 absolute (about 1e-10 at non-integer df), so small p-values differ in relative terms and R gives 0 below about 1e-11. scipy's studentized_range.sf agrees within 3e-14 absolute with a separate cancellation-free integration (see README); trust the Python value; Python: scipy tukey_hsd"
+tukey,plantgrowth,diff:ctrl-trt1,0.23200000000000021,0.23199999999999932,diff:A-B = mean(A) - mean(B)
+tukey,plantgrowth,diff:ctrl-trt2,-0.55700000000000038,-0.5570000000000004,diff:A-B = mean(A) - mean(B)
+tukey,plantgrowth,diff:trt1-trt2,-0.78900000000000059,-0.7889999999999997,diff:A-B = mean(A) - mean(B)
+tukey,plantgrowth,p:ctrl-trt1,0.5758558048756468,0.5758558048756015,Python: scipy tukey_hsd
+tukey,plantgrowth,p:ctrl-trt2,0.055626061539748584,0.055626061539344795,Python: scipy tukey_hsd
+tukey,plantgrowth,p:trt1-trt2,0.0052203291561806475,0.005220329156282677,Python: scipy tukey_hsd
+games_howell,insectsprays,p:A-B,4.1448362086971002e-06,4.1453542175551306e-06,"DISAGREEMENT: R's ptukey upper tail is accurate only to about 1e-11 absolute (about 1e-10 at non-integer df), so small p-values differ in relative terms and R gives 0 below about 1e-11. scipy's studentized_range.sf agrees within 3e-14 absolute with a separate cancellation-free integration (see README); trust the Python value; Python: pingouin pairwise_gameshowell"
+games_howell,insectsprays,p:A-C,0.17958387169105883,0.17958387166818757,Python: pingouin pairwise_gameshowell
+games_howell,insectsprays,p:A-D,0.00010472471643696579,0.0001047245889765902,"DISAGREEMENT: R's ptukey upper tail is accurate only to about 1e-11 absolute (about 1e-10 at non-integer df), so small p-values differ in relative terms and R gives 0 below about 1e-11. scipy's studentized_range.sf agrees within 3e-14 absolute with a separate cancellation-free integration (see README); trust the Python value; Python: pingouin pairwise_gameshowell"
+games_howell,insectsprays,p:A-E,1.8128033618669548e-07,1.814112315923211e-07,"DISAGREEMENT: R's ptukey upper tail is accurate only to about 1e-11 absolute (about 1e-10 at non-integer df), so small p-values differ in relative terms and R gives 0 below about 1e-11. scipy's studentized_range.sf agrees within 3e-14 absolute with a separate cancellation-free integration (see README); trust the Python value; Python: pingouin pairwise_gameshowell"
+games_howell,insectsprays,p:A-F,0.90799206096800866,0.9079920609652694,Python: pingouin pairwise_gameshowell
+games_howell,insectsprays,p:B-C,2.0889120960987384e-05,2.0889131861490107e-05,"DISAGREEMENT: R's ptukey upper tail is accurate only to about 1e-11 absolute (about 1e-10 at non-integer df), so small p-values differ in relative terms and R gives 0 below about 1e-11. scipy's studentized_range.sf agrees within 3e-14 absolute with a separate cancellation-free integration (see README); trust the Python value; Python: pingouin pairwise_gameshowell"
+games_howell,insectsprays,p:B-D,0.62206126666551687,0.6220612666631014,Python: pingouin pairwise_gameshowell
+games_howell,insectsprays,p:B-E,0.93931218007303041,0.9393121800714135,Python: pingouin pairwise_gameshowell
+games_howell,insectsprays,p:B-F,5.2126136397268041e-06,5.212628453210577e-06,"DISAGREEMENT: R's ptukey upper tail is accurate only to about 1e-11 absolute (about 1e-10 at non-integer df), so small p-values differ in relative terms and R gives 0 below about 1e-11. scipy's studentized_range.sf agrees within 3e-14 absolute with a separate cancellation-free integration (see README); trust the Python value; Python: pingouin pairwise_gameshowell"
+games_howell,insectsprays,p:C-D,0.0011031245442207904,0.0011031245439366844,Python: pingouin pairwise_gameshowell
+games_howell,insectsprays,p:C-E,2.2730543460802721e-06,2.2730698254758153e-06,"DISAGREEMENT: R's ptukey upper tail is accurate only to about 1e-11 absolute (about 1e-10 at non-integer df), so small p-values differ in relative terms and R gives 0 below about 1e-11. scipy's studentized_range.sf agrees within 3e-14 absolute with a separate cancellation-free integration (see README); trust the Python value; Python: pingouin pairwise_gameshowell"
+games_howell,insectsprays,p:C-F,0.87774324122428271,0.8777432412207281,Python: pingouin pairwise_gameshowell
+games_howell,insectsprays,p:D-E,0.94277389123322786,0.9427738912317826,Python: pingouin pairwise_gameshowell
+games_howell,insectsprays,p:D-F,0.00026891180247878843,0.0002689117989401746,"DISAGREEMENT: R's ptukey upper tail is accurate only to about 1e-11 absolute (about 1e-10 at non-integer df), so small p-values differ in relative terms and R gives 0 below about 1e-11. scipy's studentized_range.sf agrees within 3e-14 absolute with a separate cancellation-free integration (see README); trust the Python value; Python: pingouin pairwise_gameshowell"
+games_howell,insectsprays,p:E-F,4.9400470236715677e-07,4.940151918653157e-07,"DISAGREEMENT: R's ptukey upper tail is accurate only to about 1e-11 absolute (about 1e-10 at non-integer df), so small p-values differ in relative terms and R gives 0 below about 1e-11. scipy's studentized_range.sf agrees within 3e-14 absolute with a separate cancellation-free integration (see README); trust the Python value; Python: pingouin pairwise_gameshowell"
+games_howell,plantgrowth,p:ctrl-trt1,0.52873669417121749,0.5287366941711692,Python: pingouin pairwise_gameshowell
+games_howell,plantgrowth,p:ctrl-trt2,0.057116370338236466,0.0571163703377231,Python: pingouin pairwise_gameshowell
+games_howell,plantgrowth,p:trt1-trt2,0.015711181290406606,0.015711181290317677,Python: pingouin pairwise_gameshowell
+pairwise_t_bonferroni,chickwts,p_pooled:casein-horsebean,1.6399573148813243e-09,1.639957314881339e-09,"pooled SD, df = N - k, Bonferroni; Python: pooled SD, df = N - k, Bonferroni (formula)"
+pairwise_t_bonferroni,chickwts,p_pooled:casein-linseed,0.00012634877026599238,0.00012634877026599246,"pooled SD, df = N - k, Bonferroni; Python: pooled SD, df = N - k, Bonferroni (formula)"
+pairwise_t_bonferroni,chickwts,p_pooled:casein-meatmeal,1,1.0,"pooled SD, df = N - k, Bonferroni; Python: pooled SD, df = N - k, Bonferroni (formula)"
+pairwise_t_bonferroni,chickwts,p_pooled:casein-soybean,0.025383768361128226,0.025383768361128253,"pooled SD, df = N - k, Bonferroni; Python: pooled SD, df = N - k, Bonferroni (formula)"
+pairwise_t_bonferroni,chickwts,p_pooled:casein-sunflower,1,1.0,"pooled SD, df = N - k, Bonferroni; Python: pooled SD, df = N - k, Bonferroni (formula)"
+pairwise_t_bonferroni,chickwts,p_pooled:horsebean-linseed,0.047569244352321009,0.047569244352321155,"pooled SD, df = N - k, Bonferroni; Python: pooled SD, df = N - k, Bonferroni (formula)"
+pairwise_t_bonferroni,chickwts,p_pooled:horsebean-meatmeal,3.5053774986735322e-07,3.505377498673543e-07,"pooled SD, df = N - k, Bonferroni; Python: pooled SD, df = N - k, Bonferroni (formula)"
+pairwise_t_bonferroni,chickwts,p_pooled:horsebean-soybean,0.00013149905231789308,0.00013149905231789346,"pooled SD, df = N - k, Bonferroni; Python: pooled SD, df = N - k, Bonferroni (formula)"
+pairwise_t_bonferroni,chickwts,p_pooled:horsebean-sunflower,5.5393777244254316e-11,5.5393777244254536e-11,"pooled SD, df = N - k, Bonferroni; Python: pooled SD, df = N - k, Bonferroni (formula)"
+pairwise_t_bonferroni,chickwts,p_pooled:linseed-meatmeal,0.012289114998882952,0.012289114998883004,"pooled SD, df = N - k, Bonferroni; Python: pooled SD, df = N - k, Bonferroni (formula)"
+pairwise_t_bonferroni,chickwts,p_pooled:linseed-soybean,1,1.0,"pooled SD, df = N - k, Bonferroni; Python: pooled SD, df = N - k, Bonferroni (formula)"
+pairwise_t_bonferroni,chickwts,p_pooled:linseed-sunflower,4.6034455854286744e-06,4.603445585428695e-06,"pooled SD, df = N - k, Bonferroni; Python: pooled SD, df = N - k, Bonferroni (formula)"
+pairwise_t_bonferroni,chickwts,p_pooled:meatmeal-soybean,0.86354886720928081,0.8635488672092814,"pooled SD, df = N - k, Bonferroni; Python: pooled SD, df = N - k, Bonferroni (formula)"
+pairwise_t_bonferroni,chickwts,p_pooled:meatmeal-sunflower,0.63440028628088707,0.634400286280888,"pooled SD, df = N - k, Bonferroni; Python: pooled SD, df = N - k, Bonferroni (formula)"
+pairwise_t_bonferroni,chickwts,p_pooled:soybean-sunflower,0.0013434838070585668,0.0013434838070585664,"pooled SD, df = N - k, Bonferroni; Python: pooled SD, df = N - k, Bonferroni (formula)"
+pairwise_t_bonferroni,chickwts,p_unpooled:casein-horsebean,3.8951996573269032e-07,3.895199657326909e-07,"Welch t per pair, Bonferroni"
+pairwise_t_bonferroni,chickwts,p_unpooled:casein-linseed,0.00021295379622396642,0.0002129537962239665,"Welch t per pair, Bonferroni"
+pairwise_t_bonferroni,chickwts,p_unpooled:casein-meatmeal,1,1.0,"Welch t per pair, Bonferroni"
+pairwise_t_bonferroni,chickwts,p_unpooled:casein-soybean,0.041644057783479918,0.04164405778347993,"Welch t per pair, Bonferroni"
+pairwise_t_bonferroni,chickwts,p_unpooled:casein-sunflower,1,1.0,"Welch t per pair, Bonferroni"
+pairwise_t_bonferroni,chickwts,p_unpooled:horsebean-linseed,0.020318215253109433,0.020318215253109395,"Welch t per pair, Bonferroni"
+pairwise_t_bonferroni,chickwts,p_unpooled:horsebean-meatmeal,0.0010526920175634689,0.0010526920175634692,"Welch t per pair, Bonferroni"
+pairwise_t_bonferroni,chickwts,p_unpooled:horsebean-soybean,0.00048036108328215819,0.0004803610832821587,"Welch t per pair, Bonferroni"
+pairwise_t_bonferroni,chickwts,p_unpooled:horsebean-sunflower,3.1580723595374533e-08,3.1580723595374473e-08,"Welch t per pair, Bonferroni"
+pairwise_t_bonferroni,chickwts,p_unpooled:linseed-meatmeal,0.17010845972680358,0.17010845972680358,"Welch t per pair, Bonferroni"
+pairwise_t_bonferroni,chickwts,p_unpooled:linseed-soybean,1,1.0,"Welch t per pair, Bonferroni"
+pairwise_t_bonferroni,chickwts,p_unpooled:linseed-sunflower,3.0106863261388981e-06,3.0106863261388943e-06,"Welch t per pair, Bonferroni"
+pairwise_t_bonferroni,chickwts,p_unpooled:meatmeal-soybean,1,1.0,"Welch t per pair, Bonferroni"
+pairwise_t_bonferroni,chickwts,p_unpooled:meatmeal-sunflower,1,1.0,"Welch t per pair, Bonferroni"
+pairwise_t_bonferroni,chickwts,p_unpooled:soybean-sunflower,0.0013949751908700861,0.0013949751908700916,"Welch t per pair, Bonferroni"
+pairwise_t_bonferroni,plantgrowth,p_pooled:ctrl-trt1,0.96164547184757931,0.9616454718475796,"pooled SD, df = N - k, Bonferroni; Python: pooled SD, df = N - k, Bonferroni (formula)"
+pairwise_t_bonferroni,plantgrowth,p_pooled:ctrl-trt2,0.066142403444627282,0.06614240344462724,"pooled SD, df = N - k, Bonferroni; Python: pooled SD, df = N - k, Bonferroni (formula)"
+pairwise_t_bonferroni,plantgrowth,p_pooled:trt1-trt2,0.005694320521244676,0.005694320521244695,"pooled SD, df = N - k, Bonferroni; Python: pooled SD, df = N - k, Bonferroni (formula)"
+pairwise_t_bonferroni,plantgrowth,p_unpooled:ctrl-trt1,0.86479803964312252,0.8647980396431222,"Welch t per pair, Bonferroni"
+pairwise_t_bonferroni,plantgrowth,p_unpooled:ctrl-trt2,0.069600140141743441,0.06960014014174376,"Welch t per pair, Bonferroni"
+pairwise_t_bonferroni,plantgrowth,p_unpooled:trt1-trt2,0.017969323230985487,0.017969323230985566,"Welch t per pair, Bonferroni"
+dunn,chickwts,p:casein-horsebean,1.4311759990540808e-06,1.4311759990540772e-06,unadjusted
+dunn,chickwts,p:casein-linseed,0.00050814253785802185,0.000508142537858021,unadjusted
+dunn,chickwts,p:casein-meatmeal,0.33164584720432067,0.3316458472043208,unadjusted
+dunn,chickwts,p:casein-soybean,0.014814833159392631,0.014814833159392627,unadjusted
+dunn,chickwts,p:casein-sunflower,0.64914374270971165,0.6491437427097115,unadjusted
+dunn,chickwts,p:horsebean-linseed,0.13207484107904446,0.13207484107904444,unadjusted
+dunn,chickwts,p:horsebean-meatmeal,0.00014673097955633204,0.0001467309795563319,unadjusted
+dunn,chickwts,p:horsebean-soybean,0.0075896508195624195,0.007589650819562412,unadjusted
+dunn,chickwts,p:horsebean-sunflower,1.4851347699335731e-07,1.4851347699335708e-07,unadjusted
+dunn,chickwts,p:linseed-meatmeal,0.015131823563287494,0.01513182356328748,unadjusted
+dunn,chickwts,p:linseed-soybean,0.24168536289544762,0.24168536289544762,unadjusted
+dunn,chickwts,p:linseed-sunflower,8.4459987406946597e-05,8.445998740694656e-05,unadjusted
+dunn,chickwts,p:meatmeal-soybean,0.16957709829823084,0.16957709829823076,unadjusted
+dunn,chickwts,p:meatmeal-sunflower,0.15684696798285705,0.15684696798285705,unadjusted
+dunn,chickwts,p:soybean-sunflower,0.0036258660026032121,0.003625866002603211,unadjusted
+dunn,chickwts,p_bonferroni:casein-horsebean,2.1467639985811213e-05,2.146763998581116e-05,
+dunn,chickwts,p_bonferroni:casein-linseed,0.0076221380678703279,0.007622138067870315,
+dunn,chickwts,p_bonferroni:casein-meatmeal,1,1.0,
+dunn,chickwts,p_bonferroni:casein-soybean,0.22222249739088945,0.2222224973908894,
+dunn,chickwts,p_bonferroni:casein-sunflower,1,1.0,
+dunn,chickwts,p_bonferroni:horsebean-linseed,1,1.0,
+dunn,chickwts,p_bonferroni:horsebean-meatmeal,0.0022009646933449805,0.002200964693344979,
+dunn,chickwts,p_bonferroni:horsebean-soybean,0.11384476229343629,0.11384476229343618,
+dunn,chickwts,p_bonferroni:horsebean-sunflower,2.2277021549003599e-06,2.227702154900356e-06,
+dunn,chickwts,p_bonferroni:linseed-meatmeal,0.22697735344931241,0.2269773534493122,
+dunn,chickwts,p_bonferroni:linseed-soybean,1,1.0,
+dunn,chickwts,p_bonferroni:linseed-sunflower,0.0012668998111041989,0.0012668998111041983,
+dunn,chickwts,p_bonferroni:meatmeal-soybean,1,1.0,
+dunn,chickwts,p_bonferroni:meatmeal-sunflower,1,1.0,
+dunn,chickwts,p_bonferroni:soybean-sunflower,0.054387990039048179,0.054387990039048165,
+dunn,chickwts,z:casein-horsebean,4.8206132236099331,4.820613223609933,"z:A-B = (mean rank A - mean rank B)/se, tie corrected; Python: z:A-B = (mean rank A - mean rank B)/se, tie corrected (formula)"
+dunn,chickwts,z:casein-linseed,3.4764270023251944,3.4764270023251944,"z:A-B = (mean rank A - mean rank B)/se, tie corrected; Python: z:A-B = (mean rank A - mean rank B)/se, tie corrected (formula)"
+dunn,chickwts,z:casein-meatmeal,0.9708040865982287,0.9708040865982287,"z:A-B = (mean rank A - mean rank B)/se, tie corrected; Python: z:A-B = (mean rank A - mean rank B)/se, tie corrected (formula)"
+dunn,chickwts,z:casein-soybean,2.436874179520192,2.436874179520192,"z:A-B = (mean rank A - mean rank B)/se, tie corrected; Python: z:A-B = (mean rank A - mean rank B)/se, tie corrected (formula)"
+dunn,chickwts,z:casein-sunflower,-0.45495204013359614,-0.45495204013359614,"z:A-B = (mean rank A - mean rank B)/se, tie corrected; Python: z:A-B = (mean rank A - mean rank B)/se, tie corrected (formula)"
+dunn,chickwts,z:horsebean-linseed,-1.50597013264966,-1.50597013264966,"z:A-B = (mean rank A - mean rank B)/se, tie corrected; Python: z:A-B = (mean rank A - mean rank B)/se, tie corrected (formula)"
+dunn,chickwts,z:horsebean-meatmeal,-3.7965378307403488,-3.796537830740349,"z:A-B = (mean rank A - mean rank B)/se, tie corrected; Python: z:A-B = (mean rank A - mean rank B)/se, tie corrected (formula)"
+dunn,chickwts,z:horsebean-soybean,-2.6697996952559779,-2.669799695255978,"z:A-B = (mean rank A - mean rank B)/se, tie corrected; Python: z:A-B = (mean rank A - mean rank B)/se, tie corrected (formula)"
+dunn,chickwts,z:horsebean-sunflower,-5.2543929737782769,-5.254392973778277,"z:A-B = (mean rank A - mean rank B)/se, tie corrected; Python: z:A-B = (mean rank A - mean rank B)/se, tie corrected (formula)"
+dunn,chickwts,z:linseed-meatmeal,-2.4292085953148601,-2.42920859531486,"z:A-B = (mean rank A - mean rank B)/se, tie corrected; Python: z:A-B = (mean rank A - mean rank B)/se, tie corrected (formula)"
+dunn,chickwts,z:linseed-soybean,-1.1707846163338591,-1.170784616333859,"z:A-B = (mean rank A - mean rank B)/se, tie corrected; Python: z:A-B = (mean rank A - mean rank B)/se, tie corrected (formula)"
+dunn,chickwts,z:linseed-sunflower,-3.93137904245879,-3.93137904245879,"z:A-B = (mean rank A - mean rank B)/se, tie corrected; Python: z:A-B = (mean rank A - mean rank B)/se, tie corrected (formula)"
+dunn,chickwts,z:meatmeal-soybean,1.3735639397560799,1.37356393975608,"z:A-B = (mean rank A - mean rank B)/se, tie corrected; Python: z:A-B = (mean rank A - mean rank B)/se, tie corrected (formula)"
+dunn,chickwts,z:meatmeal-sunflower,-1.415755959622417,-1.415755959622417,"z:A-B = (mean rank A - mean rank B)/se, tie corrected; Python: z:A-B = (mean rank A - mean rank B)/se, tie corrected (formula)"
+dunn,chickwts,z:soybean-sunflower,-2.9090002239278347,-2.9090002239278347,"z:A-B = (mean rank A - mean rank B)/se, tie corrected; Python: z:A-B = (mean rank A - mean rank B)/se, tie corrected (formula)"
+dunn,insectsprays,p:A-B,5.0670569647266892e-07,5.067056964726682e-07,unadjusted
+dunn,insectsprays,p:A-C,0.27534117595274954,0.27534117595274954,unadjusted
+dunn,insectsprays,p:A-D,3.2809172005478251e-05,3.2809172005478224e-05,unadjusted
+dunn,insectsprays,p:A-E,2.7828329807397203e-06,2.7828329807397177e-06,unadjusted
+dunn,insectsprays,p:A-F,0.64916225390959037,0.6491622539095905,unadjusted
+dunn,insectsprays,p:B-C,8.3923202279044998e-05,8.392320227904485e-05,unadjusted
+dunn,insectsprays,p:B-D,0.38390750631197718,0.3839075063119771,unadjusted
+dunn,insectsprays,p:B-E,0.73572043670629683,0.7357204367062968,unadjusted
+dunn,insectsprays,p:B-F,4.9045478801653606e-06,4.904547880165359e-06,unadjusted
+dunn,insectsprays,p:C-D,0.0021972235459076172,0.002197223545907616,unadjusted
+dunn,insectsprays,p:C-E,0.00032391175024670701,0.00032391175024670674,unadjusted
+dunn,insectsprays,p:C-F,0.52482954509789725,0.5248295450978973,unadjusted
+dunn,insectsprays,p:D-E,0.59389984656565775,0.5938998465656578,unadjusted
+dunn,insectsprays,p:D-F,0.00021721020557621712,0.00021721020557621655,unadjusted
+dunn,insectsprays,p:E-F,2.3234055301573726e-05,2.3234055301573716e-05,unadjusted
+dunn,insectsprays,p_bonferroni:A-B,7.6005854470900336e-06,7.600585447090023e-06,
+dunn,insectsprays,p_bonferroni:A-C,1,1.0,
+dunn,insectsprays,p_bonferroni:A-D,0.00049213758008217372,0.0004921375800821734,
+dunn,insectsprays,p_bonferroni:A-E,4.1742494711095807e-05,4.1742494711095766e-05,
+dunn,insectsprays,p_bonferroni:A-F,1,1.0,
+dunn,insectsprays,p_bonferroni:B-C,0.001258848034185675,0.0012588480341856727,
+dunn,insectsprays,p_bonferroni:B-D,1,1.0,
+dunn,insectsprays,p_bonferroni:B-E,1,1.0,
+dunn,insectsprays,p_bonferroni:B-F,7.3568218202480415e-05,7.356821820248039e-05,
+dunn,insectsprays,p_bonferroni:C-D,0.032958353188614259,0.03295835318861424,
+dunn,insectsprays,p_bonferroni:C-E,0.0048586762537006049,0.0048586762537006015,
+dunn,insectsprays,p_bonferroni:C-F,1,1.0,
+dunn,insectsprays,p_bonferroni:D-E,1,1.0,
+dunn,insectsprays,p_bonferroni:D-F,0.0032581530836432566,0.0032581530836432483,
+dunn,insectsprays,p_bonferroni:E-F,0.0003485108295236059,0.00034851082952360574,
+dunn,insectsprays,z:A-B,-5.023756136048604,-5.023756136048604,"z:A-B = (mean rank A - mean rank B)/se, tie corrected; Python: z:A-B = (mean rank A - mean rank B)/se, tie corrected (formula)"
+dunn,insectsprays,z:A-C,-1.0908448085090934,-1.0908448085090934,"z:A-B = (mean rank A - mean rank B)/se, tie corrected; Python: z:A-B = (mean rank A - mean rank B)/se, tie corrected (formula)"
+dunn,insectsprays,z:A-D,-4.153036961543588,-4.153036961543588,"z:A-B = (mean rank A - mean rank B)/se, tie corrected; Python: z:A-B = (mean rank A - mean rank B)/se, tie corrected (formula)"
+dunn,insectsprays,z:A-E,-4.6862301639090189,-4.686230163909019,"z:A-B = (mean rank A - mean rank B)/se, tie corrected; Python: z:A-B = (mean rank A - mean rank B)/se, tie corrected (formula)"
+dunn,insectsprays,z:A-F,-0.45492631027509267,-0.45492631027509267,"z:A-B = (mean rank A - mean rank B)/se, tie corrected; Python: z:A-B = (mean rank A - mean rank B)/se, tie corrected (formula)"
+dunn,insectsprays,z:B-C,3.9329113275395109,3.932911327539511,"z:A-B = (mean rank A - mean rank B)/se, tie corrected; Python: z:A-B = (mean rank A - mean rank B)/se, tie corrected (formula)"
+dunn,insectsprays,z:B-D,0.87071917450501579,0.8707191745050158,"z:A-B = (mean rank A - mean rank B)/se, tie corrected; Python: z:A-B = (mean rank A - mean rank B)/se, tie corrected (formula)"
+dunn,insectsprays,z:B-E,0.33752597213958491,0.3375259721395849,"z:A-B = (mean rank A - mean rank B)/se, tie corrected; Python: z:A-B = (mean rank A - mean rank B)/se, tie corrected (formula)"
+dunn,insectsprays,z:B-F,4.5688298257735109,4.568829825773511,"z:A-B = (mean rank A - mean rank B)/se, tie corrected; Python: z:A-B = (mean rank A - mean rank B)/se, tie corrected (formula)"
+dunn,insectsprays,z:C-D,-3.0621921530344949,-3.062192153034495,"z:A-B = (mean rank A - mean rank B)/se, tie corrected; Python: z:A-B = (mean rank A - mean rank B)/se, tie corrected (formula)"
+dunn,insectsprays,z:C-E,-3.5953853553999258,-3.5953853553999258,"z:A-B = (mean rank A - mean rank B)/se, tie corrected; Python: z:A-B = (mean rank A - mean rank B)/se, tie corrected (formula)"
+dunn,insectsprays,z:C-F,0.63591849823400071,0.6359184982340007,"z:A-B = (mean rank A - mean rank B)/se, tie corrected; Python: z:A-B = (mean rank A - mean rank B)/se, tie corrected (formula)"
+dunn,insectsprays,z:D-E,-0.53319320236543088,-0.5331932023654309,"z:A-B = (mean rank A - mean rank B)/se, tie corrected; Python: z:A-B = (mean rank A - mean rank B)/se, tie corrected (formula)"
+dunn,insectsprays,z:D-F,3.6981106512684954,3.6981106512684954,"z:A-B = (mean rank A - mean rank B)/se, tie corrected; Python: z:A-B = (mean rank A - mean rank B)/se, tie corrected (formula)"
+dunn,insectsprays,z:E-F,4.2313038536339267,4.231303853633927,"z:A-B = (mean rank A - mean rank B)/se, tie corrected; Python: z:A-B = (mean rank A - mean rank B)/se, tie corrected (formula)"
+factorial_anova,anova3_unbalanced,F:Drug,0.12993098692188335,0.12993098692188265,1 rows with missing Cholesterol dropped
+factorial_anova,anova3_unbalanced,F:Risk,12.57486409576391,12.57486409576391,1 rows with missing Cholesterol dropped
+factorial_anova,anova3_unbalanced,F:Risk:Drug,0.37516333240152738,0.3751633324015233,1 rows with missing Cholesterol dropped
+factorial_anova,anova3_unbalanced,F:Sex,0.77057470682397899,0.7705747068239222,1 rows with missing Cholesterol dropped
+factorial_anova,anova3_unbalanced,F:Sex:Drug,2.7683697269230709,2.768369726923078,1 rows with missing Cholesterol dropped
+factorial_anova,anova3_unbalanced,F:Sex:Risk,1.1575445519429688,1.15754455194299,1 rows with missing Cholesterol dropped
+factorial_anova,anova3_unbalanced,F:Sex:Risk:Drug,1.1816331228709744,1.181633122870969,1 rows with missing Cholesterol dropped
+factorial_anova,anova3_unbalanced,df:Drug,2,2.0,1 rows with missing Cholesterol dropped
+factorial_anova,anova3_unbalanced,df:Risk,1,1.0,1 rows with missing Cholesterol dropped
+factorial_anova,anova3_unbalanced,df:Risk:Drug,2,2.0,1 rows with missing Cholesterol dropped
+factorial_anova,anova3_unbalanced,df:Sex,1,1.0,1 rows with missing Cholesterol dropped
+factorial_anova,anova3_unbalanced,df:Sex:Drug,2,2.0,1 rows with missing Cholesterol dropped
+factorial_anova,anova3_unbalanced,df:Sex:Risk,1,1.0,1 rows with missing Cholesterol dropped
+factorial_anova,anova3_unbalanced,df:Sex:Risk:Drug,2,2.0,1 rows with missing Cholesterol dropped
+factorial_anova,anova3_unbalanced,dferror:Drug,58,58.0,1 rows with missing Cholesterol dropped
+factorial_anova,anova3_unbalanced,dferror:Risk,58,58.0,1 rows with missing Cholesterol dropped
+factorial_anova,anova3_unbalanced,dferror:Risk:Drug,58,58.0,1 rows with missing Cholesterol dropped
+factorial_anova,anova3_unbalanced,dferror:Sex,58,58.0,1 rows with missing Cholesterol dropped
+factorial_anova,anova3_unbalanced,dferror:Sex:Drug,58,58.0,1 rows with missing Cholesterol dropped
+factorial_anova,anova3_unbalanced,dferror:Sex:Risk,58,58.0,1 rows with missing Cholesterol dropped
+factorial_anova,anova3_unbalanced,dferror:Sex:Risk:Drug,58,58.0,1 rows with missing Cholesterol dropped
+factorial_anova,anova3_unbalanced,p:Drug,0.87841091404447669,0.8784109140444774,1 rows with missing Cholesterol dropped
+factorial_anova,anova3_unbalanced,p:Risk,0.00078122593298638951,0.0007812259329863895,1 rows with missing Cholesterol dropped
+factorial_anova,anova3_unbalanced,p:Risk:Drug,0.68883233795754517,0.6888323379575482,1 rows with missing Cholesterol dropped
+factorial_anova,anova3_unbalanced,p:Sex,0.38366121563402844,0.38366121563404576,1 rows with missing Cholesterol dropped
+factorial_anova,anova3_unbalanced,p:Sex:Drug,0.071070441395081549,0.0710704413950811,1 rows with missing Cholesterol dropped
+factorial_anova,anova3_unbalanced,p:Sex:Risk,0.28643049255075731,0.28643049255075265,1 rows with missing Cholesterol dropped
+factorial_anova,anova3_unbalanced,p:Sex:Risk:Drug,0.31405275280865036,0.3140527528086519,1 rows with missing Cholesterol dropped
+factorial_anova,anova3_unbalanced,ss:Drug,0.22228463951663002,0.22228463951662883,1 rows with missing Cholesterol dropped
+factorial_anova,anova3_unbalanced,ss:Risk,10.756476182921688,10.756476182921686,1 rows with missing Cholesterol dropped
+factorial_anova,anova3_unbalanced,ss:Risk:Drug,0.64182569592016137,0.6418256959201543,1 rows with missing Cholesterol dropped
+factorial_anova,anova3_unbalanced,ss:Sex,0.65914577032337007,0.6591457703233214,1 rows with missing Cholesterol dropped
+factorial_anova,anova3_unbalanced,ss:Sex:Drug,4.7360993814956132,4.736099381495626,1 rows with missing Cholesterol dropped
+factorial_anova,anova3_unbalanced,ss:Sex:Risk,0.99015785052020533,0.9901578505202234,1 rows with missing Cholesterol dropped
+factorial_anova,anova3_unbalanced,ss:Sex:Risk:Drug,2.0215261884849625,2.021526188484953,1 rows with missing Cholesterol dropped
+factorial_anova,anova3_unbalanced,ss_residual,49.612911428571429,49.61291142857142,1 rows with missing Cholesterol dropped
+factorial_anova,jobsatisfaction,F:education_level,76.645157714891212,76.64515771489113,
+factorial_anova,jobsatisfaction,F:gender,0.066243288827372446,0.06624328882738356,
+factorial_anova,jobsatisfaction,F:gender:education_level,4.9591077756715212,4.959107775671532,
+factorial_anova,jobsatisfaction,df:education_level,2,2.0,
+factorial_anova,jobsatisfaction,df:gender,1,1.0,
+factorial_anova,jobsatisfaction,df:gender:education_level,2,2.0,
+factorial_anova,jobsatisfaction,dferror:education_level,52,52.0,
+factorial_anova,jobsatisfaction,dferror:gender,52,52.0,
+factorial_anova,jobsatisfaction,dferror:gender:education_level,52,52.0,
+factorial_anova,jobsatisfaction,p:education_level,3.1225321755752759e-16,3.1225321755753444e-16,
+factorial_anova,jobsatisfaction,p:gender,0.79790297806923616,0.7979029780692197,
+factorial_anova,jobsatisfaction,p:gender:education_level,0.010685816437886025,0.010685816437885923,
+factorial_anova,jobsatisfaction,ss:education_level,105.99055455935286,105.99055455935283,
+factorial_anova,jobsatisfaction,ss:gender,0.045803043062200288,0.04580304306220801,
+factorial_anova,jobsatisfaction,ss:gender:education_level,6.8578185358851727,6.857818535885192,
+factorial_anova,jobsatisfaction,ss_residual,35.954709999999977,35.954710000000006,
+factorial_anova,toothgrowth,F:dose,53.882347694228905,53.8823476942294,
+factorial_anova,toothgrowth,F:supp,22.299527250022287,22.29952725002216,
+factorial_anova,toothgrowth,F:supp:dose,6.6391044509856396,6.63910445098566,
+factorial_anova,toothgrowth,df:dose,2,2.0,
+factorial_anova,toothgrowth,df:supp,1,1.0,
+factorial_anova,toothgrowth,df:supp:dose,2,2.0,
+factorial_anova,toothgrowth,dferror:dose,54,54.0,
+factorial_anova,toothgrowth,dferror:supp,54,54.0,
+factorial_anova,toothgrowth,dferror:supp:dose,54,54.0,
+factorial_anova,toothgrowth,p:dose,1.3638619701086756e-13,1.363861970108457e-13,
+factorial_anova,toothgrowth,p:supp,1.6992184583051801e-05,1.699218458305255e-05,
+factorial_anova,toothgrowth,p:supp:dose,0.0026425435117219623,0.0026425435117219155,
+factorial_anova,toothgrowth,ss:dose,805.43333333333362,805.4333333333411,
+factorial_anova,toothgrowth,ss:supp,166.66666666666657,166.66666666666563,
+factorial_anova,toothgrowth,ss:supp:dose,99.24133333333333,99.24133333333364,
+factorial_anova,toothgrowth,ss_residual,403.596,403.596,
+factorial_anova,warpbreaks,F:tension,7.3059848925043722,7.305984892504379,
+factorial_anova,warpbreaks,F:wool,4.8362579895409681,4.836257989540998,
+factorial_anova,warpbreaks,F:wool:tension,16.019058686810027,16.01905868681001,
+factorial_anova,warpbreaks,df:tension,2,2.0,
+factorial_anova,warpbreaks,df:wool,1,1.0,
+factorial_anova,warpbreaks,df:wool:tension,2,2.0,
+factorial_anova,warpbreaks,dferror:tension,48,48.0,
+factorial_anova,warpbreaks,dferror:wool,48,48.0,
+factorial_anova,warpbreaks,dferror:wool:tension,48,48.0,
+factorial_anova,warpbreaks,p:tension,0.0016982940546431124,0.0016982940546431023,
+factorial_anova,warpbreaks,p:wool,0.032717956224833623,0.03271795622483313,
+factorial_anova,warpbreaks,p:wool:tension,4.6845183280105187e-06,4.684518328010578e-06,
+factorial_anova,warpbreaks,ss:tension,582.111111111112,582.1111111111128,
+factorial_anova,warpbreaks,ss:wool,192.66666666666674,192.666666666668,
+factorial_anova,warpbreaks,ss:wool:tension,1276.3333333333355,1276.3333333333346,
+factorial_anova,warpbreaks,ss_residual,1912.2222222222215,1912.2222222222222,
+repeated_anova,rm_anova_disgust,F:Disgustingness,12.400838566878418,12.400838566878337,5 subjects with a missing DesireToKill dropped (88 left) ; mean over Frighteningness per subject; pingouin gives 12.400838566878404 (relative difference 5.4e-15 from the Python value)
+repeated_anova,rm_anova_disgust,df:Disgustingness,1,1.0,5 subjects with a missing DesireToKill dropped (88 left) ; mean over Frighteningness per subject
+repeated_anova,rm_anova_disgust,dferror:Disgustingness,87,87.0,5 subjects with a missing DesireToKill dropped (88 left) ; mean over Frighteningness per subject
+repeated_anova,rm_anova_disgust,ges:Disgustingness,0.017436075793329356,0.017436075793329238,5 subjects with a missing DesireToKill dropped (88 left) ; mean over Frighteningness per subject; pingouin gives 0.017436075793329352 (relative difference 6.6e-15 from the Python value)
+repeated_anova,rm_anova_disgust,gg:Disgustingness,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+repeated_anova,rm_anova_disgust,gg_p:Disgustingness,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+repeated_anova,rm_anova_disgust,hf:Disgustingness,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+repeated_anova,rm_anova_disgust,hf_p:Disgustingness,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+repeated_anova,rm_anova_disgust,mauchly_W:Disgustingness,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+repeated_anova,rm_anova_disgust,mauchly_p_contrasts:Disgustingness,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+repeated_anova,rm_anova_disgust,mauchly_p_r:Disgustingness,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+repeated_anova,rm_anova_disgust,p:Disgustingness,0.00068582747716065264,0.0006858274771606799,5 subjects with a missing DesireToKill dropped (88 left) ; mean over Frighteningness per subject; pingouin gives 0.0006858274771606578 (relative difference 3.2e-14 from the Python value)
+repeated_anova,rm_anova_two_within,F:Disgustingness,12.400838566878429,12.400838566878543,5 subjects with a missing DesireToKill dropped (88 left); pingouin gives 12.4008385668784 (relative difference 1.1e-14 from the Python value)
+repeated_anova,rm_anova_two_within,F:Disgustingness:Frighteningness,0.84540636042400163,0.8454063604242457,5 subjects with a missing DesireToKill dropped (88 left); pingouin gives 0.8454063604241182 (relative difference 1.5e-13 from the Python value)
+repeated_anova,rm_anova_two_within,F:Frighteningness,134.11820283628532,134.11820283628552,5 subjects with a missing DesireToKill dropped (88 left); pingouin gives 134.1182028362855 (relative difference 2.1e-16 from the Python value)
+repeated_anova,rm_anova_two_within,df:Disgustingness,1,1.0,5 subjects with a missing DesireToKill dropped (88 left)
+repeated_anova,rm_anova_two_within,df:Disgustingness:Frighteningness,1,1.0,5 subjects with a missing DesireToKill dropped (88 left)
+repeated_anova,rm_anova_two_within,df:Frighteningness,1,1.0,5 subjects with a missing DesireToKill dropped (88 left)
+repeated_anova,rm_anova_two_within,dferror:Disgustingness,87,87.0,5 subjects with a missing DesireToKill dropped (88 left)
+repeated_anova,rm_anova_two_within,dferror:Disgustingness:Frighteningness,87,87.0,5 subjects with a missing DesireToKill dropped (88 left)
+repeated_anova,rm_anova_two_within,dferror:Frighteningness,87,87.0,5 subjects with a missing DesireToKill dropped (88 left)
+repeated_anova,rm_anova_two_within,ges:Disgustingness,0.014169261949780626,0.014169261949780746,5 subjects with a missing DesireToKill dropped (88 left); pingouin gives 0.014169261949780614 (relative difference 9.3e-15 from the Python value)
+repeated_anova,rm_anova_two_within,ges:Disgustingness:Frighteningness,0.00087746333327287413,0.0008774633332731265,5 subjects with a missing DesireToKill dropped (88 left); pingouin gives 0.0008774633332729927 (relative difference 1.5e-13 from the Python value)
+repeated_anova,rm_anova_two_within,ges:Frighteningness,0.13319083277890212,0.1331908327789023,5 subjects with a missing DesireToKill dropped (88 left); pingouin gives 0.1331908327789024 (relative difference 6.3e-16 from the Python value)
+repeated_anova,rm_anova_two_within,gg:Disgustingness,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+repeated_anova,rm_anova_two_within,gg:Disgustingness:Frighteningness,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+repeated_anova,rm_anova_two_within,gg:Frighteningness,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+repeated_anova,rm_anova_two_within,gg_p:Disgustingness,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+repeated_anova,rm_anova_two_within,gg_p:Disgustingness:Frighteningness,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+repeated_anova,rm_anova_two_within,gg_p:Frighteningness,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+repeated_anova,rm_anova_two_within,hf:Disgustingness,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+repeated_anova,rm_anova_two_within,hf:Disgustingness:Frighteningness,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+repeated_anova,rm_anova_two_within,hf:Frighteningness,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+repeated_anova,rm_anova_two_within,hf_p:Disgustingness,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+repeated_anova,rm_anova_two_within,hf_p:Disgustingness:Frighteningness,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+repeated_anova,rm_anova_two_within,hf_p:Frighteningness,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+repeated_anova,rm_anova_two_within,mauchly_W:Disgustingness,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+repeated_anova,rm_anova_two_within,mauchly_W:Disgustingness:Frighteningness,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+repeated_anova,rm_anova_two_within,mauchly_W:Frighteningness,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+repeated_anova,rm_anova_two_within,mauchly_p_contrasts:Disgustingness,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+repeated_anova,rm_anova_two_within,mauchly_p_contrasts:Disgustingness:Frighteningness,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+repeated_anova,rm_anova_two_within,mauchly_p_contrasts:Frighteningness,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+repeated_anova,rm_anova_two_within,mauchly_p_r:Disgustingness,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+repeated_anova,rm_anova_two_within,mauchly_p_r:Disgustingness:Frighteningness,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+repeated_anova,rm_anova_two_within,mauchly_p_r:Frighteningness,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+repeated_anova,rm_anova_two_within,p:Disgustingness,0.00068582747716064982,0.0006858274771606138,5 subjects with a missing DesireToKill dropped (88 left); pingouin gives 0.0006858274771606595 (relative difference 6.7e-14 from the Python value)
+repeated_anova,rm_anova_two_within,p:Disgustingness:Frighteningness,0.36039742541855213,0.36039742541848285,5 subjects with a missing DesireToKill dropped (88 left); pingouin gives 0.3603974254185188 (relative difference 1.0e-13 from the Python value)
+repeated_anova,rm_anova_two_within,p:Frighteningness,2.5960421092816829e-19,2.5960421092815895e-19,5 subjects with a missing DesireToKill dropped (88 left); pingouin gives 2.596042109281605e-19 (relative difference 5.9e-15 from the Python value)
+repeated_anova,rm_anova_wide,F:time,8.8353834074849651,8.835383407484986,9 people at four times; pingouin gives 8.835383407484953 (relative difference 3.8e-15 from the Python value)
+repeated_anova,rm_anova_wide,df:time,3,3.0,9 people at four times
+repeated_anova,rm_anova_wide,dferror:time,24,24.0,9 people at four times
+repeated_anova,rm_anova_wide,ges:time,0.38376040740441381,0.3837604074044142,9 people at four times; pingouin gives 0.38376040740441364 (relative difference 1.4e-15 from the Python value)
+repeated_anova,rm_anova_wide,gg:time,0.71701747302830854,0.7170174730283098,"9 people at four times; Mauchly n = error df 8, 3 contrasts, 4 within cells; pingouin gives 0.7170174730283095 (relative difference 3.1e-16 from the Python value)"
+repeated_anova,rm_anova_wide,gg_p:time,0.0019542700952224087,0.0019542700952223757,"9 people at four times; Mauchly n = error df 8, 3 contrasts, 4 within cells; pingouin gives 0.001954270095222412 (relative difference 1.9e-14 from the Python value)"
+repeated_anova,rm_anova_wide,hf:time,0.98932167035814111,0.9893216703581434,"9 people at four times; Mauchly n = error df 8, 3 contrasts, 4 within cells; uncapped, R's (Lecoutre) formula with n = error df"
+repeated_anova,rm_anova_wide,hf_p:time,0.00042450457157035607,0.0004245045715703454,"9 people at four times; Mauchly n = error df 8, 3 contrasts, 4 within cells; df scaled by min(1, hf)"
+repeated_anova,rm_anova_wide,mauchly_W:time,0.549918783599886,0.5499187835998871,"9 people at four times; Mauchly n = error df 8, 3 contrasts, 4 within cells; pingouin gives 0.549918783599887 (relative difference 2.0e-16 from the Python value)"
+repeated_anova,rm_anova_wide,mauchly_p_contrasts:time,0.55026424546353836,0.5502642454635408,"9 people at four times; Mauchly n = error df 8, 3 contrasts, 4 within cells; second-order term uses the contrast count throughout"
+repeated_anova,rm_anova_wide,mauchly_p_r:time,0.55035735760913396,0.5503573576091364,"9 people at four times; Mauchly n = error df 8, 3 contrasts, 4 within cells; R/car second-order term uses the within cell count; pingouin's sphericity p 0.550357357609136 (relative difference 8.1e-16; pingouin 0.7 follows R and uses the level count in the second-order term)"
+repeated_anova,rm_anova_wide,p:time,0.00040002625390352326,0.0004000262539035176,9 people at four times; pingouin gives 0.0004000262539035271 (relative difference 2.4e-14 from the Python value)
+repeated_anova,selfesteem,F:time,23.814881576690983,23.81488157669095,pingouin gives 23.814881576691022 (relative difference 3.0e-15 from the Python value)
+repeated_anova,selfesteem,df:time,2,2.0,
+repeated_anova,selfesteem,dferror:time,18,18.0,
+repeated_anova,selfesteem,ges:time,0.63351032070973345,0.6335103207097326,pingouin gives 0.6335103207097338 (relative difference 1.9e-15 from the Python value)
+repeated_anova,selfesteem,gg:time,0.638216598363055,0.6382165983630552,"Mauchly n = error df 9, 2 contrasts, 3 within cells; pingouin gives 0.6382165983630551 (relative difference 1.7e-16 from the Python value)"
+repeated_anova,selfesteem,gg_p:time,0.00024159513728307837,0.0002415951372830793,"Mauchly n = error df 9, 2 contrasts, 3 within cells; pingouin gives 0.00024159513728307666 (relative difference 1.1e-14 from the Python value)"
+repeated_anova,selfesteem,hf:time,0.69684980019194509,0.6968498001919453,"Mauchly n = error df 9, 2 contrasts, 3 within cells; uncapped, R's (Lecoutre) formula with n = error df"
+repeated_anova,selfesteem,hf_p:time,0.00014066027549678497,0.0001406602754967854,"Mauchly n = error df 9, 2 contrasts, 3 within cells; df scaled by min(1, hf)"
+repeated_anova,selfesteem,mauchly_W:time,0.43313382546791507,0.4331338254679159,"Mauchly n = error df 9, 2 contrasts, 3 within cells; pingouin gives 0.4331338254679156 (relative difference 6.4e-16 from the Python value)"
+repeated_anova,selfesteem,mauchly_p_contrasts:time,0.035195602542944862,0.03519560254294514,"Mauchly n = error df 9, 2 contrasts, 3 within cells; second-order term uses the contrast count throughout"
+repeated_anova,selfesteem,mauchly_p_r:time,0.035195602542944862,0.03519560254294514,"Mauchly n = error df 9, 2 contrasts, 3 within cells; R/car second-order term uses the within cell count; pingouin's sphericity p 0.03519560254294504 (relative difference 2.8e-15; pingouin 0.7 follows R and uses the level count in the second-order term)"
+repeated_anova,selfesteem,p:time,8.7810209487434752e-06,8.78102094874354e-06,pingouin gives 8.78102094874338e-06 (relative difference 1.8e-14 from the Python value)
+mixed_anova,anxiety,F:group,1.8013217642516384,1.8013217642516406,pingouin gives 1.8013217642516395 (relative difference 6.2e-16 from the Python value)
+mixed_anova,anxiety,F:group:time,27.350508408291002,27.350508408290967,pingouin gives 27.35050840829083 (relative difference 5.1e-15 from the Python value)
+mixed_anova,anxiety,F:time,94.491787250684567,94.49178725068592,pingouin gives 94.49178725068519 (relative difference 7.7e-15 from the Python value)
+mixed_anova,anxiety,df:group,2,2.0,
+mixed_anova,anxiety,df:group:time,4,4.0,
+mixed_anova,anxiety,df:time,2,2.0,
+mixed_anova,anxiety,dferror:group,42,42.0,
+mixed_anova,anxiety,dferror:group:time,84,84.0,
+mixed_anova,anxiety,dferror:time,84,84.0,
+mixed_anova,anxiety,ges:group,0.07298702762358103,0.07298702762358111,pingouin gives 0.0729870276235811 (relative difference 1.9e-16 from the Python value)
+mixed_anova,anxiety,ges:group:time,0.096615299175142957,0.0966152991751431,pingouin gives 0.09661529917514222 (relative difference 9.0e-15 from the Python value)
+mixed_anova,anxiety,ges:time,0.15593624965753985,0.15593624965754213,pingouin gives 0.15593624965754047 (relative difference 1.1e-14 from the Python value)
+mixed_anova,anxiety,gg:group:time,0.92465741755893471,0.924657417558935,"Mauchly n = error df 42, 2 contrasts, 3 within cells; pingouin gives 0.9246574175589362 (relative difference 1.2e-15 from the Python value)"
+mixed_anova,anxiety,gg:time,0.92465741755893471,0.924657417558935,"Mauchly n = error df 42, 2 contrasts, 3 within cells; pingouin gives 0.9246574175589362 (relative difference 1.2e-15 from the Python value)"
+mixed_anova,anxiety,gg_p:group:time,1.3006294547725378e-13,1.300629454772577e-13,"Mauchly n = error df 42, 2 contrasts, 3 within cells; pingouin gives 1.30062945477267e-13 (relative difference 7.2e-14 from the Python value)"
+mixed_anova,anxiety,gg_p:time,9.823486862433522e-21,9.823486862429499e-21,"Mauchly n = error df 42, 2 contrasts, 3 within cells; pingouin gives 9.823486862431002e-21 (relative difference 1.5e-13 from the Python value)"
+mixed_anova,anxiety,hf:group:time,0.96537005024601497,0.9653700502460154,"Mauchly n = error df 42, 2 contrasts, 3 within cells; uncapped, R's (Lecoutre) formula with n = error df"
+mixed_anova,anxiety,hf:time,0.96537005024601497,0.9653700502460154,"Mauchly n = error df 42, 2 contrasts, 3 within cells; uncapped, R's (Lecoutre) formula with n = error df"
+mixed_anova,anxiety,hf_p:group:time,4.0772681312288218e-14,4.077268131228881e-14,"Mauchly n = error df 42, 2 contrasts, 3 within cells; df scaled by min(1, hf)"
+mixed_anova,anxiety,hf_p:time,1.537674920647077e-21,1.5376749206464289e-21,"Mauchly n = error df 42, 2 contrasts, 3 within cells; df scaled by min(1, hf)"
+mixed_anova,anxiety,mauchly_W:group:time,0.91851838204038094,0.9185183820403809,"Mauchly n = error df 42, 2 contrasts, 3 within cells; pingouin gives 0.9185183820403829 (relative difference 2.2e-15 from the Python value)"
+mixed_anova,anxiety,mauchly_W:time,0.91851838204038094,0.9185183820403809,"Mauchly n = error df 42, 2 contrasts, 3 within cells; pingouin gives 0.9185183820403829 (relative difference 2.2e-15 from the Python value)"
+mixed_anova,anxiety,mauchly_p_contrasts:group:time,0.17510597637208608,0.17510597637208605,"Mauchly n = error df 42, 2 contrasts, 3 within cells; second-order term uses the contrast count throughout"
+mixed_anova,anxiety,mauchly_p_contrasts:time,0.17510597637208608,0.17510597637208605,"Mauchly n = error df 42, 2 contrasts, 3 within cells; second-order term uses the contrast count throughout"
+mixed_anova,anxiety,mauchly_p_r:group:time,0.17510597637208594,0.17510597637208605,"Mauchly n = error df 42, 2 contrasts, 3 within cells; R/car second-order term uses the within cell count; pingouin's sphericity p 0.1751059763720939 (relative difference 4.5e-14; pingouin 0.7 follows R and uses the level count in the second-order term)"
+mixed_anova,anxiety,mauchly_p_r:time,0.17510597637208594,0.17510597637208605,"Mauchly n = error df 42, 2 contrasts, 3 within cells; R/car second-order term uses the within cell count; pingouin's sphericity p 0.1751059763720939 (relative difference 4.5e-14; pingouin 0.7 follows R and uses the level count in the second-order term)"
+mixed_anova,anxiety,p:group,0.17760071151889117,0.17760071151889073,pingouin gives 0.17760071151889087 (relative difference 7.8e-16 from the Python value)
+mixed_anova,anxiety,p:group:time,1.5208474818470082e-14,1.5208474818470562e-14,pingouin gives 1.5208474818472247e-14 (relative difference 1.1e-13 from the Python value)
+mixed_anova,anxiety,p:time,3.1768472536564929e-22,3.1768472536551867e-22,pingouin gives 3.176847253655885e-22 (relative difference 2.2e-13 from the Python value)
+mixed_anova,mixed_anova_unbalanced,F:Group,0.75563174478807349,0.7556317447879266,pingouin gives 0.7556317447880748 (relative difference 2.0e-13 from the Python value)
+mixed_anova,mixed_anova_unbalanced,F:Group:Time,0.77140357366959122,0.7714035736695936,pingouin gives 0.771403573669585 (relative difference 1.1e-14 from the Python value)
+mixed_anova,mixed_anova_unbalanced,F:Time,2.4508876991569002,2.4508876991568194,pingouin gives 2.450887699156896 (relative difference 3.1e-14 from the Python value)
+mixed_anova,mixed_anova_unbalanced,df:Group,2,2.0,
+mixed_anova,mixed_anova_unbalanced,df:Group:Time,6,6.0,
+mixed_anova,mixed_anova_unbalanced,df:Time,3,3.0,
+mixed_anova,mixed_anova_unbalanced,dferror:Group,23,23.0,
+mixed_anova,mixed_anova_unbalanced,dferror:Group:Time,69,69.0,
+mixed_anova,mixed_anova_unbalanced,dferror:Time,69,69.0,
+mixed_anova,mixed_anova_unbalanced,ges:Group,0.043529104498675981,0.04352910449866829,pingouin gives 0.04352910449867606 (relative difference 1.8e-13 from the Python value)
+mixed_anova,mixed_anova_unbalanced,ges:Group:Time,0.020202011973232115,0.02020201197323174,pingouin gives 0.020202011973231956 (relative difference 1.1e-14 from the Python value)
+mixed_anova,mixed_anova_unbalanced,ges:Time,0.031715589674868337,0.03171558967486665,pingouin gives 0.03171558967486829 (relative difference 5.2e-14 from the Python value)
+mixed_anova,mixed_anova_unbalanced,gg:Group:Time,0.97636832558511633,0.976368325585116,"Mauchly n = error df 23, 3 contrasts, 4 within cells; pingouin gives 0.976368325585116 (relative difference 0.0e+00 from the Python value)"
+mixed_anova,mixed_anova_unbalanced,gg:Time,0.97636832558511633,0.976368325585116,"Mauchly n = error df 23, 3 contrasts, 4 within cells; pingouin gives 0.976368325585116 (relative difference 0.0e+00 from the Python value)"
+mixed_anova,mixed_anova_unbalanced,gg_p:Group:Time,0.59226933173554364,0.5922693317355425,"Mauchly n = error df 23, 3 contrasts, 4 within cells; pingouin gives 0.5922693317355492 (relative difference 1.1e-14 from the Python value)"
+mixed_anova,mixed_anova_unbalanced,gg_p:Time,0.072362066675627459,0.07236206667563452,"Mauchly n = error df 23, 3 contrasts, 4 within cells; pingouin gives 0.07236206667562778 (relative difference 9.3e-14 from the Python value)"
+mixed_anova,mixed_anova_unbalanced,hf:Group:Time,1.1342878890557695,1.134287889055769,"Mauchly n = error df 23, 3 contrasts, 4 within cells; uncapped, R's (Lecoutre) formula with n = error df"
+mixed_anova,mixed_anova_unbalanced,hf:Time,1.1342878890557695,1.134287889055769,"Mauchly n = error df 23, 3 contrasts, 4 within cells; uncapped, R's (Lecoutre) formula with n = error df"
+mixed_anova,mixed_anova_unbalanced,hf_p:Group:Time,0.59501479291460013,0.5950147929145981,"Mauchly n = error df 23, 3 contrasts, 4 within cells; df scaled by min(1, hf)"
+mixed_anova,mixed_anova_unbalanced,hf_p:Time,0.070740634985797912,0.07074063498580482,"Mauchly n = error df 23, 3 contrasts, 4 within cells; df scaled by min(1, hf)"
+mixed_anova,mixed_anova_unbalanced,mauchly_W:Group:Time,0.96484325049568176,0.9648432504956824,"Mauchly n = error df 23, 3 contrasts, 4 within cells; pingouin gives 0.9648432504956813 (relative difference 1.2e-15 from the Python value)"
+mixed_anova,mixed_anova_unbalanced,mauchly_W:Time,0.96484325049568176,0.9648432504956824,"Mauchly n = error df 23, 3 contrasts, 4 within cells; pingouin gives 0.9648432504956813 (relative difference 1.2e-15 from the Python value)"
+mixed_anova,mixed_anova_unbalanced,mauchly_p_contrasts:Group:Time,0.97847129915651054,0.9784712991565114,"Mauchly n = error df 23, 3 contrasts, 4 within cells; second-order term uses the contrast count throughout"
+mixed_anova,mixed_anova_unbalanced,mauchly_p_contrasts:Time,0.97847129915651054,0.9784712991565114,"Mauchly n = error df 23, 3 contrasts, 4 within cells; second-order term uses the contrast count throughout"
+mixed_anova,mixed_anova_unbalanced,mauchly_p_r:Group:Time,0.9784718228791307,0.9784718228791317,"Mauchly n = error df 23, 3 contrasts, 4 within cells; R/car second-order term uses the within cell count; pingouin's sphericity p 0.9784718228791301 (relative difference 1.6e-15; pingouin 0.7 follows R and uses the level count in the second-order term)"
+mixed_anova,mixed_anova_unbalanced,mauchly_p_r:Time,0.9784718228791307,0.9784718228791317,"Mauchly n = error df 23, 3 contrasts, 4 within cells; R/car second-order term uses the within cell count; pingouin's sphericity p 0.9784718228791301 (relative difference 1.6e-15; pingouin 0.7 follows R and uses the level count in the second-order term)"
+mixed_anova,mixed_anova_unbalanced,p:Group,0.48102160270704358,0.4810216027071099,pingouin gives 0.481021602707043 (relative difference 1.4e-13 from the Python value)
+mixed_anova,mixed_anova_unbalanced,p:Group:Time,0.59501479291460013,0.5950147929145981,pingouin gives 0.5950147929146049 (relative difference 1.1e-14 from the Python value)
+mixed_anova,mixed_anova_unbalanced,p:Time,0.070740634985797912,0.07074063498580482,pingouin gives 0.07074063498579826 (relative difference 9.3e-14 from the Python value)
+mixed_anova,obk_long,F:gender,0.86503460043606017,0.8650346004360774,
+mixed_anova,obk_long,F:gender:hour,1.2483637312844669,1.2483637312844678,
+mixed_anova,obk_long,F:gender:phase,0.5764599643199092,0.5764599643199084,
+mixed_anova,obk_long,F:gender:phase:hour,1.6017507271829212,1.6017507271829206,
+mixed_anova,obk_long,F:hour,27.673779146502387,27.673779146502426,
+mixed_anova,obk_long,F:phase,115.57827926657259,115.578279266573,
+mixed_anova,obk_long,F:phase:hour,2.1999358151476258,2.1999358151476383,
+mixed_anova,obk_long,F:treatment,10.518410686722831,10.51841068672282,
+mixed_anova,obk_long,F:treatment:gender,1.4172674259253912,1.417267425925429,
+mixed_anova,obk_long,F:treatment:gender:hour,1.5380329542936599,1.5380329542936635,
+mixed_anova,obk_long,F:treatment:gender:phase,1.2530756797380906,1.2530756797381035,
+mixed_anova,obk_long,F:treatment:gender:phase:hour,1.5218369048846068,1.5218369048846085,
+mixed_anova,obk_long,F:treatment:hour,1.057655563084255,1.0576555630842561,
+mixed_anova,obk_long,F:treatment:phase,16.014202176397308,16.014202176397326,
+mixed_anova,obk_long,F:treatment:phase:hour,1.174328050185997,1.1743280501859958,
+mixed_anova,obk_long,df:gender,1,1.0,
+mixed_anova,obk_long,df:gender:hour,4,4.0,
+mixed_anova,obk_long,df:gender:phase,2,2.0,
+mixed_anova,obk_long,df:gender:phase:hour,8,8.0,
+mixed_anova,obk_long,df:hour,4,4.0,
+mixed_anova,obk_long,df:phase,2,2.0,
+mixed_anova,obk_long,df:phase:hour,8,8.0,
+mixed_anova,obk_long,df:treatment,2,2.0,
+mixed_anova,obk_long,df:treatment:gender,2,2.0,
+mixed_anova,obk_long,df:treatment:gender:hour,8,8.0,
+mixed_anova,obk_long,df:treatment:gender:phase,4,4.0,
+mixed_anova,obk_long,df:treatment:gender:phase:hour,16,16.0,
+mixed_anova,obk_long,df:treatment:hour,8,8.0,
+mixed_anova,obk_long,df:treatment:phase,4,4.0,
+mixed_anova,obk_long,df:treatment:phase:hour,16,16.0,
+mixed_anova,obk_long,dferror:gender,10,10.0,
+mixed_anova,obk_long,dferror:gender:hour,40,40.0,
+mixed_anova,obk_long,dferror:gender:phase,20,20.0,
+mixed_anova,obk_long,dferror:gender:phase:hour,80,80.0,
+mixed_anova,obk_long,dferror:hour,40,40.0,
+mixed_anova,obk_long,dferror:phase,20,20.0,
+mixed_anova,obk_long,dferror:phase:hour,80,80.0,
+mixed_anova,obk_long,dferror:treatment,10,10.0,
+mixed_anova,obk_long,dferror:treatment:gender,10,10.0,
+mixed_anova,obk_long,dferror:treatment:gender:hour,40,40.0,
+mixed_anova,obk_long,dferror:treatment:gender:phase,20,20.0,
+mixed_anova,obk_long,dferror:treatment:gender:phase:hour,80,80.0,
+mixed_anova,obk_long,dferror:treatment:hour,40,40.0,
+mixed_anova,obk_long,dferror:treatment:phase,20,20.0,
+mixed_anova,obk_long,dferror:treatment:phase:hour,80,80.0,
+mixed_anova,obk_long,ges:gender,0.050904242171009785,0.05090424217101065,
+mixed_anova,obk_long,ges:gender:hour,0.010748730263992234,0.01074873026399227,
+mixed_anova,obk_long,ges:gender:phase,0.0031203125514226702,0.0031203125514226693,
+mixed_anova,obk_long,ges:gender:phase:hour,0.036816408474174653,0.03681640847417474,
+mixed_anova,obk_long,ges:hour,0.19411206517462434,0.194112065174625,
+mixed_anova,obk_long,ges:phase,0.38558723884810842,0.3855872388481095,
+mixed_anova,obk_long,ges:phase:hour,0.049879938877974254,0.04987993887797468,
+mixed_anova,obk_long,ges:treatment,0.56603613269505471,0.5660361326950539,
+mixed_anova,obk_long,ges:treatment:gender,0.14947815794497185,0.14947815794497502,
+mixed_anova,obk_long,ges:treatment:gender:hour,0.026075364824812233,0.026075364824812368,
+mixed_anova,obk_long,ges:treatment:gender:phase,0.013425283907831398,0.01342528390783155,
+mixed_anova,obk_long,ges:treatment:gender:phase:hour,0.06771490343361336,0.06771490343361362,
+mixed_anova,obk_long,ges:treatment:hour,0.018078419684127853,0.018078419684127926,
+mixed_anova,obk_long,ges:treatment:phase,0.14814505287910026,0.14814505287910051,
+mixed_anova,obk_long,ges:treatment:phase:hour,0.053072966147687126,0.05307296614768723,
+mixed_anova,obk_long,gg:gender:hour,0.73616616672527657,0.7361661667252768,"Mauchly n = error df 10, 4 contrasts, 15 within cells"
+mixed_anova,obk_long,gg:gender:phase,0.63060250092831394,0.6306025009283143,"Mauchly n = error df 10, 2 contrasts, 15 within cells"
+mixed_anova,obk_long,gg:gender:phase:hour,0.46296029103953329,0.4629602910395331,"Mauchly n = error df 10, 8 contrasts, 15 within cells"
+mixed_anova,obk_long,gg:hour,0.73616616672527657,0.7361661667252768,"Mauchly n = error df 10, 4 contrasts, 15 within cells"
+mixed_anova,obk_long,gg:phase,0.63060250092831394,0.6306025009283143,"Mauchly n = error df 10, 2 contrasts, 15 within cells"
+mixed_anova,obk_long,gg:phase:hour,0.46296029103953329,0.4629602910395331,"Mauchly n = error df 10, 8 contrasts, 15 within cells"
+mixed_anova,obk_long,gg:treatment:gender:hour,0.73616616672527657,0.7361661667252768,"Mauchly n = error df 10, 4 contrasts, 15 within cells"
+mixed_anova,obk_long,gg:treatment:gender:phase,0.63060250092831394,0.6306025009283143,"Mauchly n = error df 10, 2 contrasts, 15 within cells"
+mixed_anova,obk_long,gg:treatment:gender:phase:hour,0.46296029103953329,0.4629602910395331,"Mauchly n = error df 10, 8 contrasts, 15 within cells"
+mixed_anova,obk_long,gg:treatment:hour,0.73616616672527657,0.7361661667252768,"Mauchly n = error df 10, 4 contrasts, 15 within cells"
+mixed_anova,obk_long,gg:treatment:phase,0.63060250092831394,0.6306025009283143,"Mauchly n = error df 10, 2 contrasts, 15 within cells"
+mixed_anova,obk_long,gg:treatment:phase:hour,0.46296029103953329,0.4629602910395331,"Mauchly n = error df 10, 8 contrasts, 15 within cells"
+mixed_anova,obk_long,gg_p:gender:hour,0.30980602973425969,0.30980602973425925,"Mauchly n = error df 10, 4 contrasts, 15 within cells"
+mixed_anova,obk_long,gg_p:gender:phase,0.50009139493588284,0.500091394935883,"Mauchly n = error df 10, 2 contrasts, 15 within cells"
+mixed_anova,obk_long,gg_p:gender:phase:hour,0.1976310219395114,0.19763102193951143,"Mauchly n = error df 10, 8 contrasts, 15 within cells"
+mixed_anova,obk_long,gg_p:hour,1.1874281468658912e-08,1.187428146865868e-08,"Mauchly n = error df 10, 4 contrasts, 15 within cells"
+mixed_anova,obk_long,gg_p:phase,4.2176611400544443e-08,4.217661140054326e-08,"Mauchly n = error df 10, 2 contrasts, 15 within cells"
+mixed_anova,obk_long,gg_p:phase:hour,0.092385211439093368,0.09238521143909208,"Mauchly n = error df 10, 8 contrasts, 15 within cells"
+mixed_anova,obk_long,gg_p:treatment:gender:hour,0.20143591917536607,0.2014359191753653,"Mauchly n = error df 10, 4 contrasts, 15 within cells"
+mixed_anova,obk_long,gg_p:treatment:gender:phase,0.32709210709902148,0.3270921070990178,"Mauchly n = error df 10, 2 contrasts, 15 within cells"
+mixed_anova,obk_long,gg_p:treatment:gender:phase:hour,0.18728818557618901,0.1872881855761888,"Mauchly n = error df 10, 8 contrasts, 15 within cells"
+mixed_anova,obk_long,gg_p:treatment:hour,0.40900626816978841,0.4090062681697885,"Mauchly n = error df 10, 4 contrasts, 15 within cells"
+mixed_anova,obk_long,gg_p:treatment:phase,0.00020199951946074161,0.00020199951946073987,"Mauchly n = error df 10, 2 contrasts, 15 within cells"
+mixed_anova,obk_long,gg_p:treatment:phase:hour,0.34066113988934477,0.3406611398893464,"Mauchly n = error df 10, 8 contrasts, 15 within cells"
+mixed_anova,obk_long,hf:gender:hour,1.0768911008856148,1.076891100885615,"Mauchly n = error df 10, 4 contrasts, 15 within cells; uncapped, R's (Lecoutre) formula with n = error df"
+mixed_anova,obk_long,hf:gender:phase,0.6793416611183507,0.6793416611183513,"Mauchly n = error df 10, 2 contrasts, 15 within cells; uncapped, R's (Lecoutre) formula with n = error df"
+mixed_anova,obk_long,hf:gender:phase:hour,0.76911036798749854,0.7691103679874981,"Mauchly n = error df 10, 8 contrasts, 15 within cells; uncapped, R's (Lecoutre) formula with n = error df"
+mixed_anova,obk_long,hf:hour,1.0768911008856148,1.076891100885615,"Mauchly n = error df 10, 4 contrasts, 15 within cells; uncapped, R's (Lecoutre) formula with n = error df"
+mixed_anova,obk_long,hf:phase,0.6793416611183507,0.6793416611183513,"Mauchly n = error df 10, 2 contrasts, 15 within cells; uncapped, R's (Lecoutre) formula with n = error df"
+mixed_anova,obk_long,hf:phase:hour,0.76911036798749854,0.7691103679874981,"Mauchly n = error df 10, 8 contrasts, 15 within cells; uncapped, R's (Lecoutre) formula with n = error df"
+mixed_anova,obk_long,hf:treatment:gender:hour,1.0768911008856148,1.076891100885615,"Mauchly n = error df 10, 4 contrasts, 15 within cells; uncapped, R's (Lecoutre) formula with n = error df"
+mixed_anova,obk_long,hf:treatment:gender:phase,0.6793416611183507,0.6793416611183513,"Mauchly n = error df 10, 2 contrasts, 15 within cells; uncapped, R's (Lecoutre) formula with n = error df"
+mixed_anova,obk_long,hf:treatment:gender:phase:hour,0.76911036798749854,0.7691103679874981,"Mauchly n = error df 10, 8 contrasts, 15 within cells; uncapped, R's (Lecoutre) formula with n = error df"
+mixed_anova,obk_long,hf:treatment:hour,1.0768911008856148,1.076891100885615,"Mauchly n = error df 10, 4 contrasts, 15 within cells; uncapped, R's (Lecoutre) formula with n = error df"
+mixed_anova,obk_long,hf:treatment:phase,0.6793416611183507,0.6793416611183513,"Mauchly n = error df 10, 2 contrasts, 15 within cells; uncapped, R's (Lecoutre) formula with n = error df"
+mixed_anova,obk_long,hf:treatment:phase:hour,0.76911036798749854,0.7691103679874981,"Mauchly n = error df 10, 8 contrasts, 15 within cells; uncapped, R's (Lecoutre) formula with n = error df"
+mixed_anova,obk_long,hf_p:gender:hour,0.30621027892454428,0.30621027892454367,"Mauchly n = error df 10, 4 contrasts, 15 within cells; df scaled by min(1, hf)"
+mixed_anova,obk_long,hf_p:gender:phase,0.51139420172594707,0.5113942017259476,"Mauchly n = error df 10, 2 contrasts, 15 within cells; df scaled by min(1, hf)"
+mixed_anova,obk_long,hf_p:gender:phase:hour,0.16031078241098032,0.16031078241098054,"Mauchly n = error df 10, 8 contrasts, 15 within cells; df scaled by min(1, hf)"
+mixed_anova,obk_long,hf_p:hour,4.7301431889209743e-11,4.730143188920859e-11,"Mauchly n = error df 10, 4 contrasts, 15 within cells; df scaled by min(1, hf)"
+mixed_anova,obk_long,hf_p:phase,1.4009554976955378e-08,1.400955497695488e-08,"Mauchly n = error df 10, 2 contrasts, 15 within cells; df scaled by min(1, hf)"
+mixed_anova,obk_long,hf_p:phase:hour,0.053430840885536394,0.05343084088553522,"Mauchly n = error df 10, 8 contrasts, 15 within cells; df scaled by min(1, hf)"
+mixed_anova,obk_long,hf_p:treatment:gender:hour,0.17499796359980044,0.17499796359979913,"Mauchly n = error df 10, 4 contrasts, 15 within cells; df scaled by min(1, hf)"
+mixed_anova,obk_long,hf_p:treatment:gender:phase,0.32669753235620946,0.32669753235620563,"Mauchly n = error df 10, 2 contrasts, 15 within cells; df scaled by min(1, hf)"
+mixed_anova,obk_long,hf_p:treatment:gender:phase:hour,0.13904817784557513,0.1390481778455744,"Mauchly n = error df 10, 8 contrasts, 15 within cells; df scaled by min(1, hf)"
+mixed_anova,obk_long,hf_p:treatment:hour,0.41126731687746487,0.41126731687746443,"Mauchly n = error df 10, 4 contrasts, 15 within cells; df scaled by min(1, hf)"
+mixed_anova,obk_long,hf_p:treatment:phase,0.0001234847914343412,0.00012348479143433968,"Mauchly n = error df 10, 2 contrasts, 15 within cells; df scaled by min(1, hf)"
+mixed_anova,obk_long,hf_p:treatment:phase:hour,0.32071774557639193,0.32071774557639215,"Mauchly n = error df 10, 8 contrasts, 15 within cells; df scaled by min(1, hf)"
+mixed_anova,obk_long,mauchly_W:gender:hour,0.42252339262820549,0.4225233926282059,"Mauchly n = error df 10, 4 contrasts, 15 within cells"
+mixed_anova,obk_long,mauchly_W:gender:phase,0.41421497928109435,0.41421497928109563,"Mauchly n = error df 10, 2 contrasts, 15 within cells"
+mixed_anova,obk_long,mauchly_W:gender:phase:hour,0.0020244284900742321,0.0020244284900742147,"Mauchly n = error df 10, 8 contrasts, 15 within cells"
+mixed_anova,obk_long,mauchly_W:hour,0.42252339262820549,0.4225233926282059,"Mauchly n = error df 10, 4 contrasts, 15 within cells"
+mixed_anova,obk_long,mauchly_W:phase,0.41421497928109435,0.41421497928109563,"Mauchly n = error df 10, 2 contrasts, 15 within cells"
+mixed_anova,obk_long,mauchly_W:phase:hour,0.0020244284900742321,0.0020244284900742147,"Mauchly n = error df 10, 8 contrasts, 15 within cells"
+mixed_anova,obk_long,mauchly_W:treatment:gender:hour,0.42252339262820549,0.4225233926282059,"Mauchly n = error df 10, 4 contrasts, 15 within cells"
+mixed_anova,obk_long,mauchly_W:treatment:gender:phase,0.41421497928109435,0.41421497928109563,"Mauchly n = error df 10, 2 contrasts, 15 within cells"
+mixed_anova,obk_long,mauchly_W:treatment:gender:phase:hour,0.0020244284900742321,0.0020244284900742147,"Mauchly n = error df 10, 8 contrasts, 15 within cells"
+mixed_anova,obk_long,mauchly_W:treatment:hour,0.42252339262820549,0.4225233926282059,"Mauchly n = error df 10, 4 contrasts, 15 within cells"
+mixed_anova,obk_long,mauchly_W:treatment:phase,0.41421497928109435,0.41421497928109563,"Mauchly n = error df 10, 2 contrasts, 15 within cells"
+mixed_anova,obk_long,mauchly_W:treatment:phase:hour,0.0020244284900742321,0.0020244284900742147,"Mauchly n = error df 10, 8 contrasts, 15 within cells"
+mixed_anova,obk_long,mauchly_p_contrasts:gender:hour,0.618290115336663,0.6182901153366638,"Mauchly n = error df 10, 4 contrasts, 15 within cells; second-order term uses the contrast count throughout"
+mixed_anova,obk_long,mauchly_p_contrasts:gender:phase,0.018945937537941396,0.01894593753794167,"Mauchly n = error df 10, 2 contrasts, 15 within cells; second-order term uses the contrast count throughout"
+mixed_anova,obk_long,mauchly_p_contrasts:gender:phase:hour,0.21724118418577248,0.2172411841857702,"Mauchly n = error df 10, 8 contrasts, 15 within cells; second-order term uses the contrast count throughout"
+mixed_anova,obk_long,mauchly_p_contrasts:hour,0.618290115336663,0.6182901153366638,"Mauchly n = error df 10, 4 contrasts, 15 within cells; second-order term uses the contrast count throughout"
+mixed_anova,obk_long,mauchly_p_contrasts:phase,0.018945937537941396,0.01894593753794167,"Mauchly n = error df 10, 2 contrasts, 15 within cells; second-order term uses the contrast count throughout"
+mixed_anova,obk_long,mauchly_p_contrasts:phase:hour,0.21724118418577248,0.2172411841857702,"Mauchly n = error df 10, 8 contrasts, 15 within cells; second-order term uses the contrast count throughout"
+mixed_anova,obk_long,mauchly_p_contrasts:treatment:gender:hour,0.618290115336663,0.6182901153366638,"Mauchly n = error df 10, 4 contrasts, 15 within cells; second-order term uses the contrast count throughout"
+mixed_anova,obk_long,mauchly_p_contrasts:treatment:gender:phase,0.018945937537941396,0.01894593753794167,"Mauchly n = error df 10, 2 contrasts, 15 within cells; second-order term uses the contrast count throughout"
+mixed_anova,obk_long,mauchly_p_contrasts:treatment:gender:phase:hour,0.21724118418577248,0.2172411841857702,"Mauchly n = error df 10, 8 contrasts, 15 within cells; second-order term uses the contrast count throughout"
+mixed_anova,obk_long,mauchly_p_contrasts:treatment:hour,0.618290115336663,0.6182901153366638,"Mauchly n = error df 10, 4 contrasts, 15 within cells; second-order term uses the contrast count throughout"
+mixed_anova,obk_long,mauchly_p_contrasts:treatment:phase,0.018945937537941396,0.01894593753794167,"Mauchly n = error df 10, 2 contrasts, 15 within cells; second-order term uses the contrast count throughout"
+mixed_anova,obk_long,mauchly_p_contrasts:treatment:phase:hour,0.21724118418577248,0.2172411841857702,"Mauchly n = error df 10, 8 contrasts, 15 within cells; second-order term uses the contrast count throughout"
+mixed_anova,obk_long,mauchly_p_r:gender:hour,0.61930096230529741,0.6193009623052982,"Mauchly n = error df 10, 4 contrasts, 15 within cells; R/car second-order term uses the within cell count"
+mixed_anova,obk_long,mauchly_p_r:gender:phase,0.018945937537941396,0.01894593753794167,"Mauchly n = error df 10, 2 contrasts, 15 within cells; R/car second-order term uses the within cell count"
+mixed_anova,obk_long,mauchly_p_r:gender:phase:hour,0.21841403736447509,0.21841403736447282,"Mauchly n = error df 10, 8 contrasts, 15 within cells; R/car second-order term uses the within cell count"
+mixed_anova,obk_long,mauchly_p_r:hour,0.61930096230529741,0.6193009623052982,"Mauchly n = error df 10, 4 contrasts, 15 within cells; R/car second-order term uses the within cell count"
+mixed_anova,obk_long,mauchly_p_r:phase,0.018945937537941396,0.01894593753794167,"Mauchly n = error df 10, 2 contrasts, 15 within cells; R/car second-order term uses the within cell count"
+mixed_anova,obk_long,mauchly_p_r:phase:hour,0.21841403736447509,0.21841403736447282,"Mauchly n = error df 10, 8 contrasts, 15 within cells; R/car second-order term uses the within cell count"
+mixed_anova,obk_long,mauchly_p_r:treatment:gender:hour,0.61930096230529741,0.6193009623052982,"Mauchly n = error df 10, 4 contrasts, 15 within cells; R/car second-order term uses the within cell count"
+mixed_anova,obk_long,mauchly_p_r:treatment:gender:phase,0.018945937537941396,0.01894593753794167,"Mauchly n = error df 10, 2 contrasts, 15 within cells; R/car second-order term uses the within cell count"
+mixed_anova,obk_long,mauchly_p_r:treatment:gender:phase:hour,0.21841403736447509,0.21841403736447282,"Mauchly n = error df 10, 8 contrasts, 15 within cells; R/car second-order term uses the within cell count"
+mixed_anova,obk_long,mauchly_p_r:treatment:hour,0.61930096230529741,0.6193009623052982,"Mauchly n = error df 10, 4 contrasts, 15 within cells; R/car second-order term uses the within cell count"
+mixed_anova,obk_long,mauchly_p_r:treatment:phase,0.018945937537941396,0.01894593753794167,"Mauchly n = error df 10, 2 contrasts, 15 within cells; R/car second-order term uses the within cell count"
+mixed_anova,obk_long,mauchly_p_r:treatment:phase:hour,0.21841403736447509,0.21841403736447282,"Mauchly n = error df 10, 8 contrasts, 15 within cells; R/car second-order term uses the within cell count"
+mixed_anova,obk_long,p:gender,0.3742407758069618,0.37424077580695725,
+mixed_anova,obk_long,p:gender:hour,0.30621027892454428,0.30621027892454367,
+mixed_anova,obk_long,p:gender:phase,0.57094819227568017,0.5709481922756807,
+mixed_anova,obk_long,p:gender:phase:hour,0.13742986275667618,0.13742986275667643,
+mixed_anova,obk_long,p:hour,4.7301431889209743e-11,4.730143188920859e-11,
+mixed_anova,obk_long,p:phase,1.0253088864655428e-11,1.0253088864655066e-11,
+mixed_anova,obk_long,p:phase:hour,0.035900858993839178,0.03590085899383817,
+mixed_anova,obk_long,p:treatment,0.0034722726245999926,0.003472272624600005,
+mixed_anova,obk_long,p:treatment:gender,0.28714372622261847,0.28714372622261014,
+mixed_anova,obk_long,p:treatment:gender:hour,0.17499796359980044,0.17499796359979913,
+mixed_anova,obk_long,p:treatment:gender:phase,0.32096207267240601,0.3209620726724009,
+mixed_anova,obk_long,p:treatment:gender:phase:hour,0.11255805097556076,0.11255805097556013,
+mixed_anova,obk_long,p:treatment:hour,0.41126731687746487,0.41126731687746443,
+mixed_anova,obk_long,p:treatment:phase,5.0131573250504372e-06,5.013157325050388e-06,
+mixed_anova,obk_long,p:treatment:phase:hour,0.30649723286006553,0.306497232860067,
+mixed_anova,performance,F:gender,0.0087337214650701038,0.008733721465774445,
+mixed_anova,performance,F:gender:stress,0.0096061847956110911,0.009606184790356168,
+mixed_anova,performance,F:gender:stress:time,11.230375903345202,11.230375903345177,
+mixed_anova,performance,F:gender:time,1.4716468577747994,1.4716468577747817,
+mixed_anova,performance,F:stress,27.282073756474585,27.28207375647881,
+mixed_anova,performance,F:stress:time,1.03507031209361,1.0350703120935623,
+mixed_anova,performance,F:time,3.0590182316302617,3.0590182316298677,
+mixed_anova,performance,df:gender,1,1.0,
+mixed_anova,performance,df:gender:stress,2,2.0,
+mixed_anova,performance,df:gender:stress:time,2,2.0,
+mixed_anova,performance,df:gender:time,1,1.0,
+mixed_anova,performance,df:stress,2,2.0,
+mixed_anova,performance,df:stress:time,2,2.0,
+mixed_anova,performance,df:time,1,1.0,
+mixed_anova,performance,dferror:gender,54,54.0,
+mixed_anova,performance,dferror:gender:stress,54,54.0,
+mixed_anova,performance,dferror:gender:stress:time,54,54.0,
+mixed_anova,performance,dferror:gender:time,54,54.0,
+mixed_anova,performance,dferror:stress,54,54.0,
+mixed_anova,performance,dferror:stress:time,54,54.0,
+mixed_anova,performance,dferror:time,54,54.0,
+mixed_anova,performance,ges:gender,0.00012813526390461607,0.0001281352639149503,
+mixed_anova,performance,ges:gender:stress,0.0002818275865746992,0.00028182758642057726,
+mixed_anova,performance,ges:gender:stress:time,0.079502143103170123,0.07950214310316576,
+mixed_anova,performance,ges:gender:time,0.0056271002505913692,0.0056271002505909815,
+mixed_anova,performance,ges:stress,0.44463910368799037,0.44463910368803233,
+mixed_anova,performance,ges:stress:time,0.0078974733483096523,0.007897473348308844,
+mixed_anova,performance,ges:time,0.011626127648974676,0.01162612764897254,
+mixed_anova,performance,gg:gender:stress:time,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+mixed_anova,performance,gg:gender:time,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+mixed_anova,performance,gg:stress:time,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+mixed_anova,performance,gg:time,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+mixed_anova,performance,gg_p:gender:stress:time,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+mixed_anova,performance,gg_p:gender:time,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+mixed_anova,performance,gg_p:stress:time,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+mixed_anova,performance,gg_p:time,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+mixed_anova,performance,hf:gender:stress:time,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+mixed_anova,performance,hf:gender:time,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+mixed_anova,performance,hf:stress:time,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+mixed_anova,performance,hf:time,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+mixed_anova,performance,hf_p:gender:stress:time,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+mixed_anova,performance,hf_p:gender:time,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+mixed_anova,performance,hf_p:stress:time,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+mixed_anova,performance,hf_p:time,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+mixed_anova,performance,mauchly_W:gender:stress:time,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+mixed_anova,performance,mauchly_W:gender:time,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+mixed_anova,performance,mauchly_W:stress:time,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+mixed_anova,performance,mauchly_W:time,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+mixed_anova,performance,mauchly_p_contrasts:gender:stress:time,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+mixed_anova,performance,mauchly_p_contrasts:gender:time,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+mixed_anova,performance,mauchly_p_contrasts:stress:time,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+mixed_anova,performance,mauchly_p_contrasts:time,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+mixed_anova,performance,mauchly_p_r:gender:stress:time,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+mixed_anova,performance,mauchly_p_r:gender:time,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+mixed_anova,performance,mauchly_p_r:stress:time,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+mixed_anova,performance,mauchly_p_r:time,,,"empty: within part has 2 levels, sphericity holds trivially (epsilon 1)"
+mixed_anova,performance,p:gender,0.92588847315583522,0.9258884731528557,
+mixed_anova,performance,p:gender:stress,0.99044149933992331,0.9904414993451262,
+mixed_anova,performance,p:gender:stress:time,8.351996214667773e-05,8.351996214667936e-05,
+mixed_anova,performance,p:gender:time,0.23036608103483064,0.23036608103483316,
+mixed_anova,performance,p:stress,6.472886629884098e-09,6.472886629870528e-09,
+mixed_anova,performance,p:stress:time,0.36214049575089352,0.36214049575091023,
+mixed_anova,performance,p:time,0.0859723520307316,0.08597235203075118,
+mauchly,anxiety,W,0.91851838204038094,0.9185183820403809,"time, group between; n = error df 42"
+mauchly,anxiety,chi2,3.4847278181573831,3.484727818157383,"time, group between; n = error df 42"
+mauchly,anxiety,df,2,2.0,"time, group between; n = error df 42"
+mauchly,anxiety,gg,0.92465741755893471,0.924657417558935,"time, group between; n = error df 42"
+mauchly,anxiety,hf,0.96537005024601497,0.9653700502460154,"time, group between; n = error df 42; uncapped"
+mauchly,anxiety,p_contrasts,0.17510597637208608,0.17510597637208605,"time, group between; n = error df 42"
+mauchly,anxiety,p_r,0.17510597637208608,0.17510597637208605,"time, group between; n = error df 42"
+mauchly,obk_long_hour,W,0.42252339262820549,0.4225233926282059,"hour, treatment and gender between, phase also within (15 within cells); n = error df 10"
+mauchly,obk_long_hour,chi2,7.251046426798049,7.251046426798042,"hour, treatment and gender between, phase also within (15 within cells); n = error df 10"
+mauchly,obk_long_hour,df,9,9.0,"hour, treatment and gender between, phase also within (15 within cells); n = error df 10"
+mauchly,obk_long_hour,gg,0.73616616672527657,0.7361661667252768,"hour, treatment and gender between, phase also within (15 within cells); n = error df 10"
+mauchly,obk_long_hour,hf,1.0768911008856148,1.076891100885615,"hour, treatment and gender between, phase also within (15 within cells); n = error df 10; uncapped"
+mauchly,obk_long_hour,p_contrasts,0.618290115336663,0.6182901153366638,"hour, treatment and gender between, phase also within (15 within cells); n = error df 10"
+mauchly,obk_long_hour,p_r,0.61930096230529741,0.6193009623052982,"hour, treatment and gender between, phase also within (15 within cells); n = error df 10"
+mauchly,obk_long_phase_hour,W,0.0020244284900742321,0.0020244284900742147,"phase:hour, treatment and gender between (15 within cells); n = error df 10"
+mauchly,obk_long_phase_hour,chi2,44.192583398339913,44.19258339833998,"phase:hour, treatment and gender between (15 within cells); n = error df 10"
+mauchly,obk_long_phase_hour,df,35,35.0,"phase:hour, treatment and gender between (15 within cells); n = error df 10"
+mauchly,obk_long_phase_hour,gg,0.46296029103953329,0.4629602910395331,"phase:hour, treatment and gender between (15 within cells); n = error df 10"
+mauchly,obk_long_phase_hour,hf,0.76911036798749854,0.7691103679874981,"phase:hour, treatment and gender between (15 within cells); n = error df 10; uncapped"
+mauchly,obk_long_phase_hour,p_contrasts,0.21724118418577248,0.2172411841857702,"phase:hour, treatment and gender between (15 within cells); n = error df 10"
+mauchly,obk_long_phase_hour,p_r,0.21841403736447509,0.21841403736447282,"phase:hour, treatment and gender between (15 within cells); n = error df 10"
+mauchly,selfesteem,W,0.43313382546791507,0.4331338254679159,time; n = error df 9
+mauchly,selfesteem,chi2,6.6936682638789122,6.693668263878896,time; n = error df 9
+mauchly,selfesteem,df,2,2.0,time; n = error df 9
+mauchly,selfesteem,gg,0.638216598363055,0.6382165983630552,time; n = error df 9
+mauchly,selfesteem,hf,0.69684980019194509,0.6968498001919453,time; n = error df 9; uncapped
+mauchly,selfesteem,p_contrasts,0.035195602542944862,0.03519560254294514,time; n = error df 9
+mauchly,selfesteem,p_r,0.035195602542944862,0.03519560254294514,time; n = error df 9
+mauchly,weightloss,W,0.70113147650778529,0.7011314765077868,"time, with exercises between and diet also within (6 within cells); n = error df 22"
+mauchly,weightloss,chi2,7.4562569316478911,7.456256931647845,"time, with exercises between and diet also within (6 within cells); n = error df 22"
+mauchly,weightloss,df,2,2.0,"time, with exercises between and diet also within (6 within cells); n = error df 22"
+mauchly,weightloss,gg,0.76990086518637069,0.7699008651863719,"time, with exercises between and diet also within (6 within cells); n = error df 22"
+mauchly,weightloss,hf,0.8165961873443226,0.8165961873443242,"time, with exercises between and diet also within (6 within cells); n = error df 22; uncapped"
+mauchly,weightloss,p_contrasts,0.024037781294319049,0.024037781294319615,"time, with exercises between and diet also within (6 within cells); n = error df 22"
+mauchly,weightloss,p_r,0.024037781294319049,0.024037781294319615,"time, with exercises between and diet also within (6 within cells); n = error df 22"
+mauchly,weightloss_diet_time,W,0.84230648230840099,0.8423064823084011,"diet:time, with exercises between (6 within cells); n = error df 22"
+mauchly,weightloss_diet_time,chi2,3.603838092306852,3.6038380923068494,"diet:time, with exercises between (6 within cells); n = error df 22"
+mauchly,weightloss_diet_time,df,2,2.0,"diet:time, with exercises between (6 within cells); n = error df 22"
+mauchly,weightloss_diet_time,gg,0.86378647260111285,0.8637864726011126,"diet:time, with exercises between (6 within cells); n = error df 22"
+mauchly,weightloss_diet_time,hf,0.93067735889869274,0.9306773588986924,"diet:time, with exercises between (6 within cells); n = error df 22; uncapped"
+mauchly,weightloss_diet_time,p_contrasts,0.16498197620762864,0.1649819762076289,"diet:time, with exercises between (6 within cells); n = error df 22"
+mauchly,weightloss_diet_time,p_r,0.16498197620762864,0.1649819762076289,"diet:time, with exercises between (6 within cells); n = error df 22"
+manova,iris,hotelling_lawley:F,281.40987365180013,282.2169342621762,"DISAGREEMENT: different published F approximations for Hotelling-Lawley when s > 1: R's summary.manova uses Pillai-Samson (df2 = 2(sn+1)), statsmodels uses McKeon (1974). Both are given as matched pairs in hotelling_lawley:*_pillai_samson and hotelling_lawley:*_mckeon"
+manova,iris,hotelling_lawley:F_mckeon,282.21693426217894,282.2169342621762,McKeon (1974) by formula; Python: statsmodels (McKeon 1974)
+manova,iris,hotelling_lawley:F_pillai_samson,281.40987365180013,281.4098736517974,"R summary.manova's approximation, df2 = 2(sn+1); Python: Pillai-Samson by formula (R's choice)"
+manova,iris,hotelling_lawley:dendf,286,203.40239043824732,"DISAGREEMENT: different published F approximations for Hotelling-Lawley when s > 1: R's summary.manova uses Pillai-Samson (df2 = 2(sn+1)), statsmodels uses McKeon (1974). Both are given as matched pairs in hotelling_lawley:*_pillai_samson and hotelling_lawley:*_mckeon"
+manova,iris,hotelling_lawley:dendf_mckeon,203.40239043824732,203.40239043824732,McKeon (1974) by formula; Python: statsmodels (McKeon 1974)
+manova,iris,hotelling_lawley:dendf_pillai_samson,286,286.0,R summary.manova's approximation; Python: Pillai-Samson by formula
+manova,iris,hotelling_lawley:numdf,8,8.0,
+manova,iris,hotelling_lawley:numdf_mckeon,8,8.0,McKeon (1974) by formula; Python: statsmodels (McKeon 1974)
+manova,iris,hotelling_lawley:p,9.7040298837118049e-131,1.0912027793730242e-105,"DISAGREEMENT: different published F approximations for Hotelling-Lawley when s > 1: R's summary.manova uses Pillai-Samson (df2 = 2(sn+1)), statsmodels uses McKeon (1974). Both are given as matched pairs in hotelling_lawley:*_pillai_samson and hotelling_lawley:*_mckeon"
+manova,iris,hotelling_lawley:p_mckeon,1.0912027793720332e-105,1.0912027793730242e-105,McKeon (1974) by formula; Python: statsmodels (McKeon 1974)
+manova,iris,hotelling_lawley:p_pillai_samson,9.7040298837118049e-131,9.704029883723898e-131,R summary.manova's approximation; Python: Pillai-Samson by formula
+manova,iris,hotelling_lawley:statistic,15.743209714786023,15.74320971478587,
+manova,iris,pillai:F,59.54212572805065,59.5421257280489,
+manova,iris,pillai:dendf,290,290.0,
+manova,iris,pillai:numdf,8,8.0,
+manova,iris,pillai:p,8.2517702101701867e-57,8.2517702101917e-57,
+manova,iris,pillai:statistic,1.2431528223329744,1.2431528223329606,
+manova,iris,roy:F,554.82191888674367,554.821918886739,"Roy: R's F is an upper bound, F = theta*dendf/numdf with numdf = max(p, q); Python: Roy: statsmodels' F is an upper bound, F = theta*dendf/numdf with numdf = max(p, q)"
+manova,iris,roy:dendf,145,145.0,"Roy: R's F is an upper bound, F = theta*dendf/numdf with numdf = max(p, q); Python: Roy: statsmodels' F is an upper bound, F = theta*dendf/numdf with numdf = max(p, q)"
+manova,iris,roy:numdf,4,4.0,"Roy: R's F is an upper bound, F = theta*dendf/numdf with numdf = max(p, q); Python: Roy: statsmodels' F is an upper bound, F = theta*dendf/numdf with numdf = max(p, q)"
+manova,iris,roy:p,8.8123875545165264e-87,8.812387554521572e-87,"Roy: R's F is an upper bound, F = theta*dendf/numdf with numdf = max(p, q); Python: Roy: statsmodels' F is an upper bound, F = theta*dendf/numdf with numdf = max(p, q)"
+manova,iris,roy:statistic,15.305432245151549,15.305432245151422,"Roy: R's F is an upper bound, F = theta*dendf/numdf with numdf = max(p, q); Python: Roy: statsmodels' F is an upper bound, F = theta*dendf/numdf with numdf = max(p, q)"
+manova,iris,wilks:F,138.30686652192034,138.30686652191807,
+manova,iris,wilks:dendf,288,288.0,
+manova,iris,wilks:numdf,8,8.0,
+manova,iris,wilks:p,5.9441294276300299e-94,5.944129427640989e-94,
+manova,iris,wilks:statistic,0.042655595567712826,0.04265559556771395,
+manova,mtcars,hotelling_lawley:F,3.3893588563687365,3.3893588563686543,
+manova,mtcars,hotelling_lawley:F_mckeon,3.3893588563687369,3.3893588563686543,McKeon (1974) by formula; Python: statsmodels (McKeon 1974)
+manova,mtcars,hotelling_lawley:F_pillai_samson,3.3893588563687365,3.389358856368654,"R summary.manova's approximation, df2 = 2(sn+1); Python: Pillai-Samson by formula (R's choice)"
+manova,mtcars,hotelling_lawley:dendf,29,29.000000000000014,
+manova,mtcars,hotelling_lawley:dendf_mckeon,29.000000000000014,29.000000000000014,McKeon (1974) by formula; Python: statsmodels (McKeon 1974)
+manova,mtcars,hotelling_lawley:dendf_pillai_samson,29,29.0,R summary.manova's approximation; Python: Pillai-Samson by formula
+manova,mtcars,hotelling_lawley:numdf,2,2.0,
+manova,mtcars,hotelling_lawley:numdf_mckeon,2,2.0,McKeon (1974) by formula; Python: statsmodels (McKeon 1974)
+manova,mtcars,hotelling_lawley:p,0.047556707610074876,0.047556707610078075,
+manova,mtcars,hotelling_lawley:p_mckeon,0.04755670761007489,0.047556707610078075,McKeon (1974) by formula; Python: statsmodels (McKeon 1974)
+manova,mtcars,hotelling_lawley:p_pillai_samson,0.047556707610074876,0.047556707610078075,R summary.manova's approximation; Python: Pillai-Samson by formula
+manova,mtcars,hotelling_lawley:statistic,0.23374888664611976,0.23374888664611407,
+manova,mtcars,pillai:F,3.389358856368736,3.389358856368654,
+manova,mtcars,pillai:dendf,29,29.0,
+manova,mtcars,pillai:numdf,2,2.0,
+manova,mtcars,pillai:p,0.047556707610074932,0.047556707610078075,
+manova,mtcars,pillai:statistic,0.18946228780927499,0.18946228780927127,
+manova,mtcars,roy:F,3.3893588563687373,3.389358856368654,"Roy: R's F is an upper bound, F = theta*dendf/numdf with numdf = max(p, q); Python: Roy: statsmodels' F is an upper bound, F = theta*dendf/numdf with numdf = max(p, q)"
+manova,mtcars,roy:dendf,29,29.0,"Roy: R's F is an upper bound, F = theta*dendf/numdf with numdf = max(p, q); Python: Roy: statsmodels' F is an upper bound, F = theta*dendf/numdf with numdf = max(p, q)"
+manova,mtcars,roy:numdf,2,2.0,"Roy: R's F is an upper bound, F = theta*dendf/numdf with numdf = max(p, q); Python: Roy: statsmodels' F is an upper bound, F = theta*dendf/numdf with numdf = max(p, q)"
+manova,mtcars,roy:p,0.047556707610074855,0.047556707610078075,"Roy: R's F is an upper bound, F = theta*dendf/numdf with numdf = max(p, q); Python: Roy: statsmodels' F is an upper bound, F = theta*dendf/numdf with numdf = max(p, q)"
+manova,mtcars,roy:statistic,0.23374888664611981,0.23374888664611407,"Roy: R's F is an upper bound, F = theta*dendf/numdf with numdf = max(p, q); Python: Roy: statsmodels' F is an upper bound, F = theta*dendf/numdf with numdf = max(p, q)"
+manova,mtcars,wilks:F,3.3893588563687391,3.389358856368655,
+manova,mtcars,wilks:dendf,29,29.0,
+manova,mtcars,wilks:numdf,2,2.0,
+manova,mtcars,wilks:p,0.047556707610074821,0.047556707610078054,
+manova,mtcars,wilks:statistic,0.8105377121907249,0.8105377121907287,
+manova,multivariate,hotelling_lawley:F,5.3539218103910402,5.35392181038855,
+manova,multivariate,hotelling_lawley:F_mckeon,5.3539218103910411,5.35392181038855,McKeon (1974) by formula; Python: statsmodels (McKeon 1974)
+manova,multivariate,hotelling_lawley:F_pillai_samson,5.3539218103910402,5.353921810388549,"R summary.manova's approximation, df2 = 2(sn+1); Python: Pillai-Samson by formula (R's choice)"
+manova,multivariate,hotelling_lawley:dendf,32,31.999999999999996,
+manova,multivariate,hotelling_lawley:dendf_mckeon,31.999999999999996,31.999999999999996,McKeon (1974) by formula; Python: statsmodels (McKeon 1974)
+manova,multivariate,hotelling_lawley:dendf_pillai_samson,32,32.0,R summary.manova's approximation; Python: Pillai-Samson by formula
+manova,multivariate,hotelling_lawley:numdf,3,3.0,
+manova,multivariate,hotelling_lawley:numdf_mckeon,3,3.0,McKeon (1974) by formula; Python: statsmodels (McKeon 1974)
+manova,multivariate,hotelling_lawley:p,0.0042039350122847893,0.004203935012294684,
+manova,multivariate,hotelling_lawley:p_mckeon,0.0042039350122847936,0.004203935012294684,McKeon (1974) by formula; Python: statsmodels (McKeon 1974)
+manova,multivariate,hotelling_lawley:p_pillai_samson,0.0042039350122847893,0.004203935012294681,R summary.manova's approximation; Python: Pillai-Samson by formula
+manova,multivariate,hotelling_lawley:statistic,0.50193016972416005,0.5019301697239265,
+manova,multivariate,pillai:F,5.3539218103910402,5.353921810388548,
+manova,multivariate,pillai:dendf,32,32.0,
+manova,multivariate,pillai:numdf,3,3.0,
+manova,multivariate,pillai:p,0.0042039350122847893,0.0042039350122947015,
+manova,multivariate,pillai:statistic,0.33419008409448425,0.33419008409438067,
+manova,multivariate,roy:F,5.3539218103910402,5.353921810388549,"Roy: R's F is an upper bound, F = theta*dendf/numdf with numdf = max(p, q); Python: Roy: statsmodels' F is an upper bound, F = theta*dendf/numdf with numdf = max(p, q)"
+manova,multivariate,roy:dendf,32,32.0,"Roy: R's F is an upper bound, F = theta*dendf/numdf with numdf = max(p, q); Python: Roy: statsmodels' F is an upper bound, F = theta*dendf/numdf with numdf = max(p, q)"
+manova,multivariate,roy:numdf,3,3.0,"Roy: R's F is an upper bound, F = theta*dendf/numdf with numdf = max(p, q); Python: Roy: statsmodels' F is an upper bound, F = theta*dendf/numdf with numdf = max(p, q)"
+manova,multivariate,roy:p,0.0042039350122847893,0.004203935012294681,"Roy: R's F is an upper bound, F = theta*dendf/numdf with numdf = max(p, q); Python: Roy: statsmodels' F is an upper bound, F = theta*dendf/numdf with numdf = max(p, q)"
+manova,multivariate,roy:statistic,0.50193016972416005,0.5019301697239265,"Roy: R's F is an upper bound, F = theta*dendf/numdf with numdf = max(p, q); Python: Roy: statsmodels' F is an upper bound, F = theta*dendf/numdf with numdf = max(p, q)"
+manova,multivariate,wilks:F,5.3539218103910402,5.353921810388548,
+manova,multivariate,wilks:dendf,32,32.0,
+manova,multivariate,wilks:numdf,3,3.0,
+manova,multivariate,wilks:p,0.0042039350122847893,0.0042039350122947015,
+manova,multivariate,wilks:statistic,0.66580991590551575,0.6658099159056193,
+friedman,rm_anova_wide,chi2,15,15.0,tie corrected
+friedman,rm_anova_wide,df,3,3.0,
+friedman,rm_anova_wide,p,0.0018166489665723236,0.0018166489665723223,
+friedman,selfesteem,chi2,9.8000000000000007,9.800000000000011,tie corrected
+friedman,selfesteem,df,2,2.0,
+friedman,selfesteem,p,0.0074465830709243381,0.007446583070924297,
+pearson,airquality,df,114,114.0,complete pairs only (116 of 153)
+pearson,airquality,n,116,116.0,complete pairs only (116 of 153)
+pearson,airquality,p,1.1256180789932791e-12,1.1256180789932418e-12,complete pairs only (116 of 153)
+pearson,airquality,r,0.59976275819345481,0.599762758193455,complete pairs only (116 of 153)
+pearson,airquality,t,8.0028629767610227,8.002862976761028,complete pairs only (116 of 153); Python: complete pairs only (116 of 153); t by formula
+pearson,faithful,df,270,270.0,
+pearson,faithful,n,272,272.0,
+pearson,faithful,p,2.4961826006854635e-100,2.496182600685775e-100,
+pearson,faithful,r,0.90172127900170918,0.901721279001709,
+pearson,faithful,t,34.272913076002197,34.272913076002155,Python: t by formula
+pearson,mtcars,df,30,30.0,
+pearson,mtcars,n,32,32.0,
+pearson,mtcars,p,4.5233104632742582e-10,4.5233104632742923e-10,
+pearson,mtcars,r,-0.85531363134139904,-0.855313631341399,
+pearson,mtcars,t,-9.0419800558018579,-9.041980055801858,Python: t by formula
+spearman,airquality,p,2.7035325511572762e-15,2.7035325511572656e-15,"complete pairs only (116 of 153); R's own p: R used the asymptotic t approximation (ties present); Python: complete pairs only (116 of 153); R used the t approximation (ties), as scipy does"
+spearman,airquality,p_asymptotic,2.7035325511572762e-15,2.7035325511572656e-15,"t approximation, df = n - 2; Python: scipy spearmanr, t approximation, df = n - 2"
+spearman,airquality,rho,0.65055251980630702,0.6505525198063071,complete pairs only (116 of 153)
+spearman,faithful,p,2.7829241304991575e-66,2.782924130499366e-66,"R's own p: R used the asymptotic t approximation (ties present); Python: R used the t approximation (ties), as scipy does"
+spearman,faithful,p_asymptotic,2.7829241304990779e-66,2.782924130499366e-66,"t approximation, df = n - 2; Python: scipy spearmanr, t approximation, df = n - 2"
+spearman,faithful,rho,0.81620870607791285,0.8162087060779127,
+spearman,mtcars,p,1.701456788491472e-09,1.7014567884914916e-09,"R's own p: R used the asymptotic t approximation (ties present); Python: R used the t approximation (ties), as scipy does"
+spearman,mtcars,p_asymptotic,1.7014567884914782e-09,1.7014567884914916e-09,"t approximation, df = n - 2; Python: scipy spearmanr, t approximation, df = n - 2"
+spearman,mtcars,rho,-0.84087994080187711,-0.840879940801877,
+regression,longley,F,293.72243678145145,293.7224367813712,
+regression,longley,adj_r2,0.99153180893953974,0.9915318089395374,
+regression,longley,coef:Armed.Forces,-0.0012767979810834238,-0.0012767979810870411,
+regression,longley,coef:GNP,0.045365177134935313,0.045365177134915724,
+regression,longley,coef:GNP.deflator,-0.098170773418959731,-0.09817077341890723,
+regression,longley,coef:Intercept,-1766.3966683901954,-1766.3966683890903,
+regression,longley,coef:Population,-0.58262547934347497,-0.5826254793428944,
+regression,longley,coef:Unemployed,-0.010990611256067746,-0.01099061125607028,
+regression,longley,coef:Year,0.9446676387170535,0.944667638716453,
+regression,longley,df1,6,6.0,
+regression,longley,df2,9,9.0,
+regression,longley,p,8.4210550126560362e-10,8.421055012666337e-10,
+regression,longley,p:Armed.Forces,0.74384708686180157,0.7438470868608819,
+regression,longley,p:GNP,0.011103430573813675,0.011103430573904177,
+regression,longley,p:GNP.deflator,0.38573687098424358,0.3857368709842673,
+regression,longley,p:Intercept,0.56942800927482107,0.5694280092748544,
+regression,longley,p:Population,0.45742637305375899,0.4574263730536844,
+regression,longley,p:Unemployed,7.6275809108077239e-06,7.627580910784679e-06,
+regression,longley,p:Year,0.55441101742677468,0.5544110174268069,
+regression,longley,r2,0.99491908536372387,0.9949190853637224,
+regression,longley,se:Armed.Forces,0.0037887881165789145,0.003788788116575462,
+regression,longley,se:GNP,0.014245422224000043,0.014245422224016594,
+regression,longley,se:GNP.deflator,0.10768858141530782,0.1076885814152558,
+regression,longley,se:Intercept,2991.7029755407443,2991.702975539135,
+regression,longley,se:Population,0.75041146983684914,0.7504114698359725,
+regression,longley,se:Unemployed,0.001204482119083688,0.0012044821190835223,
+regression,longley,se:Year,1.538526536027562,1.5385265360267113,
+regression,longley,t:Armed.Forces,-0.33699376734645914,-0.33699376734772096,
+regression,longley,t:GNP,3.1845442291282962,3.184544229123221,
+regression,longley,t:GNP.deflator,-0.91161729617700082,-0.9116172961769536,
+regression,longley,t:Intercept,-0.59043183191370219,-0.5904318319136505,
+regression,longley,t:Population,-0.77640801448590147,-0.7764080144860348,
+regression,longley,t:Unemployed,-9.1247608261954714,-9.124760826198832,
+regression,longley,t:Year,0.6140080242984709,0.61400802429842,
+regression,mtcars,F,62.538055408370944,62.53805540837096,
+regression,mtcars,adj_r2,0.79880073662508666,0.7988007366250867,
+regression,mtcars,coef:Intercept,43.541673952027658,43.541673952027935,
+regression,mtcars,coef:hp,-0.057210686821057587,-0.05721068682106034,
+regression,mtcars,coef:wt,-3.8413358525346535,-3.8413358525346926,
+regression,mtcars,df1,2,2.0,
+regression,mtcars,df2,29,29.0,
+regression,mtcars,p,3.0381485942341279e-11,3.038148594234125e-11,
+regression,mtcars,p:Intercept,2.4838181240396636e-18,2.483818124040964e-18,
+regression,mtcars,p:hp,0.0014628736050892614,0.0014628736050887631,
+regression,mtcars,p:wt,0.0011623889340945637,0.0011623889340945616,
+regression,mtcars,r2,0.8117813342621778,0.8117813342621778,
+regression,mtcars,se:Intercept,2.2106277365292319,2.210627736529289,
+regression,mtcars,se:hp,0.01627302825397817,0.016273028253978354,
+regression,mtcars,se:wt,1.0662271264514169,1.0662271264514274,
+regression,mtcars,t:Intercept,19.696520238359856,19.696520238359476,
+regression,mtcars,t:hp,-3.5156755047771537,-3.5156755047772834,
+regression,mtcars,t:wt,-3.6027369377847895,-3.602736937784791,
+regression,swiss,F,16.760269792553249,16.76026979255325,
+regression,swiss,adj_r2,0.63141424045245009,0.6314142404524503,
+regression,swiss,coef:Agriculture,-0.18218524660693963,-0.1821852466069393,
+regression,swiss,coef:Catholic,0.06833215111347965,0.06833215111347996,
+regression,swiss,coef:Education,-0.72303174237588963,-0.7230317423758891,
+regression,swiss,coef:Examination,-0.5253519192008963,-0.525351919200894,
+regression,swiss,coef:Infant.Mortality,1.5716282657247749,1.571628265724768,
+regression,swiss,coef:Intercept,54.313678913340908,54.31367891334093,
+regression,swiss,df1,5,5.0,
+regression,swiss,df2,41,41.0,
+regression,swiss,p,5.3374449847763815e-09,5.337444984776402e-09,
+regression,swiss,p:Agriculture,0.00209229652568427,0.0020922965256843003,
+regression,swiss,p:Catholic,0.005406169721017577,0.005406169721017358,
+regression,swiss,p:Education,0.012581981078292028,0.012581981078292072,
+regression,swiss,p:Examination,0.1008848020240108,0.10088480202401208,
+regression,swiss,p:Infant.Mortality,1.5738194045618211e-05,1.5738194045619156e-05,
+regression,swiss,p:Intercept,1.6071807937384785e-08,1.6071807937384884e-08,
+regression,swiss,r2,0.67147790996848822,0.6714779099684883,
+regression,swiss,se:Agriculture,0.055456500338361109,0.05545650033836111,
+regression,swiss,se:Catholic,0.023260960560123688,0.023260960560123667,
+regression,swiss,se:Education,0.27701458690321806,0.277014586903218,
+regression,swiss,se:Examination,0.31301542105694752,0.31301542105694735,
+regression,swiss,se:Infant.Mortality,0.32110033350969486,0.32110033350969464,
+regression,swiss,se:Intercept,7.7505708214432074,7.750570821443214,
+regression,swiss,t:Agriculture,-3.2851919161028635,-3.2851919161028578,
+regression,swiss,t:Catholic,2.9376323878310338,2.9376323878310497,
+regression,swiss,t:Education,-2.6100854487799907,-2.610085448779989,
+regression,swiss,t:Examination,-1.6783579461579241,-1.6783579461579177,
+regression,swiss,t:Infant.Mortality,4.8945083567698111,4.894508356769793,
+regression,swiss,t:Intercept,7.0077004861465602,7.0077004861465575,
+chisq_independence,chi2_independence,chi2,26.367259575867173,26.36725957586717,sex by target
+chisq_independence,chi2_independence,chi2_yates,25.140904003242504,25.140904003242497,sex by target
+chisq_independence,chi2_independence,cramers_v,0.29499264171539652,0.29499264171539646,no bias correction
+chisq_independence,chi2_independence,df,1,1.0,sex by target
+chisq_independence,chi2_independence,p,2.8228508583591885e-07,2.822850858359195e-07,sex by target
+chisq_independence,chi2_independence,p_yates,5.3290417854228693e-07,5.329041785422887e-07,sex by target
+chisq_independence,haireyecolor,chi2,125.13917591874683,125.13917591874683,Hair by Eye
+chisq_independence,haireyecolor,cramers_v,0.26544537611719116,0.26544537611719116,no bias correction
+chisq_independence,haireyecolor,df,9,9.0,Hair by Eye
+chisq_independence,haireyecolor,p,1.1818959033150775e-22,1.1818959033150789e-22,Hair by Eye
+chisq_independence,survey,chi2,4.1746430709856126,4.174643070985613,"Smoke by Exer, complete cases"
+chisq_independence,survey,cramers_v,0.094045641991066714,0.09404564199106671,no bias correction
+chisq_independence,survey,df,6,6.0,"Smoke by Exer, complete cases"
+chisq_independence,survey,p,0.65305573741715672,0.6530557374171568,"Smoke by Exer, complete cases"
+chisq_goodness_of_fit,haireyecolor,chi2,35.067567567567572,35.06756756756757,"Eye, equal proportions"
+chisq_goodness_of_fit,haireyecolor,df,3,3.0,"Eye, equal proportions"
+chisq_goodness_of_fit,haireyecolor,p,1.1788564449502863e-07,1.1788564449502863e-07,"Eye, equal proportions"
+chisq_goodness_of_fit,survey,chi2,310.81355932203394,310.81355932203394,"Smoke, 1 missing dropped, equal proportions"
+chisq_goodness_of_fit,survey,df,3,3.0,"Smoke, 1 missing dropped, equal proportions"
+chisq_goodness_of_fit,survey,p,4.5422787673134235e-67,4.542278767313441e-67,"Smoke, 1 missing dropped, equal proportions"
+cramers_v,haireyecolor,chi2,6.1930784594594801,6.19307845945948,Hair by Sex
+cramers_v,haireyecolor,df,3,3.0,Hair by Sex
+cramers_v,haireyecolor,p,0.102585215393954,0.10258521539395397,Hair by Sex
+cramers_v,haireyecolor,v,0.10228040468007248,0.10228040468007248,"Hair by Sex ; no Yates, no bias correction; Python: Hair by Sex; no Yates, no bias correction"
+cramers_v,survey,chi2,1.9293580075867713,1.9293580075867711,"Sex by Smoke, complete cases"
+cramers_v,survey,df,3,3.0,"Sex by Smoke, complete cases"
+cramers_v,survey,p,0.58719737714945497,0.587197377149455,"Sex by Smoke, complete cases"
+cramers_v,survey,v,0.09060923835259474,0.09060923835259473,"Sex by Smoke, complete cases ; no Yates, no bias correction; Python: Sex by Smoke, complete cases; no Yates, no bias correction"
+pairwise_chisq,haireyecolor,chi2:Black-Blond,98.36049927152969,98.36049927152969,rows Black and Blond of the table; 6 pairs for Bonferroni
+pairwise_chisq,haireyecolor,chi2:Black-Brown,6.369355591007964,6.369355591007963,rows Black and Brown of the table; 6 pairs for Bonferroni
+pairwise_chisq,haireyecolor,chi2:Black-Red,18.400214278072362,18.400214278072365,rows Black and Red of the table; 6 pairs for Bonferroni
+pairwise_chisq,haireyecolor,chi2:Blond-Brown,57.542011754501004,57.542011754501004,rows Blond and Brown of the table; 6 pairs for Bonferroni
+pairwise_chisq,haireyecolor,chi2:Blond-Red,39.967036071166589,39.96703607116659,rows Blond and Red of the table; 6 pairs for Bonferroni
+pairwise_chisq,haireyecolor,chi2:Brown-Red,11.748482217713175,11.748482217713175,rows Brown and Red of the table; 6 pairs for Bonferroni
+pairwise_chisq,haireyecolor,p:Black-Blond,3.4993652932855696e-21,3.499365293285569e-21,rows Black and Blond of the table; 6 pairs for Bonferroni
+pairwise_chisq,haireyecolor,p:Black-Brown,0.094959664277890349,0.09495966427789049,rows Black and Brown of the table; 6 pairs for Bonferroni
+pairwise_chisq,haireyecolor,p:Black-Red,0.00036368049517844861,0.0003636804951784479,rows Black and Red of the table; 6 pairs for Bonferroni
+pairwise_chisq,haireyecolor,p:Blond-Brown,1.9688079324890255e-12,1.968807932489029e-12,rows Blond and Brown of the table; 6 pairs for Bonferroni
+pairwise_chisq,haireyecolor,p:Blond-Red,1.0827906186494425e-08,1.082790618649442e-08,rows Blond and Red of the table; 6 pairs for Bonferroni
+pairwise_chisq,haireyecolor,p:Brown-Red,0.0082963458276316022,0.008296345827631597,rows Brown and Red of the table; 6 pairs for Bonferroni
+pairwise_chisq,haireyecolor,p_bonferroni:Black-Blond,2.0996191759713418e-20,2.0996191759713412e-20,rows Black and Blond of the table; 6 pairs for Bonferroni
+pairwise_chisq,haireyecolor,p_bonferroni:Black-Brown,0.56975798566734204,0.5697579856673429,rows Black and Brown of the table; 6 pairs for Bonferroni
+pairwise_chisq,haireyecolor,p_bonferroni:Black-Red,0.0021820829710706919,0.0021820829710706875,rows Black and Red of the table; 6 pairs for Bonferroni
+pairwise_chisq,haireyecolor,p_bonferroni:Blond-Brown,1.1812847594934154e-11,1.1812847594934175e-11,rows Blond and Brown of the table; 6 pairs for Bonferroni
+pairwise_chisq,haireyecolor,p_bonferroni:Blond-Red,6.4967437118966544e-08,6.496743711896652e-08,rows Blond and Red of the table; 6 pairs for Bonferroni
+pairwise_chisq,haireyecolor,p_bonferroni:Brown-Red,0.049778074965789613,0.04977807496578958,rows Brown and Red of the table; 6 pairs for Bonferroni
+pairwise_chisq,survey,chi2:Heavy-Never,2.6237332788597629,2.623733278859763,rows Heavy and Never of the table; 6 pairs for Bonferroni
+pairwise_chisq,survey,chi2:Heavy-Occas,0.41648589138002318,0.4164858913800232,rows Heavy and Occas of the table; 6 pairs for Bonferroni
+pairwise_chisq,survey,chi2:Heavy-Regul,0.89795918367346894,0.8979591836734689,rows Heavy and Regul of the table; 6 pairs for Bonferroni
+pairwise_chisq,survey,chi2:Never-Occas,1.4902765336624553,1.4902765336624557,rows Never and Occas of the table; 6 pairs for Bonferroni
+pairwise_chisq,survey,chi2:Never-Regul,0.48063613620678847,0.48063613620678847,rows Never and Regul of the table; 6 pairs for Bonferroni
+pairwise_chisq,survey,chi2:Occas-Regul,0.75383597883597886,0.7538359788359787,rows Occas and Regul of the table; 6 pairs for Bonferroni
+pairwise_chisq,survey,p:Heavy-Never,0.26931686940889749,0.26931686940889743,rows Heavy and Never of the table; 6 pairs for Bonferroni
+pairwise_chisq,survey,p:Heavy-Occas,0.81200973848032076,0.8120097384803208,rows Heavy and Occas of the table; 6 pairs for Bonferroni
+pairwise_chisq,survey,p:Heavy-Regul,0.63827912466543546,0.6382791246654355,rows Heavy and Regul of the table; 6 pairs for Bonferroni
+pairwise_chisq,survey,p:Never-Occas,0.47466866447029338,0.4746686644702931,rows Never and Occas of the table; 6 pairs for Bonferroni
+pairwise_chisq,survey,p:Never-Regul,0.78637769962100423,0.7863776996210043,rows Never and Regul of the table; 6 pairs for Bonferroni
+pairwise_chisq,survey,p:Occas-Regul,0.68597232857915891,0.6859723285791589,rows Occas and Regul of the table; 6 pairs for Bonferroni
+pairwise_chisq,survey,p_bonferroni:Heavy-Never,1,1.0,rows Heavy and Never of the table; 6 pairs for Bonferroni
+pairwise_chisq,survey,p_bonferroni:Heavy-Occas,1,1.0,rows Heavy and Occas of the table; 6 pairs for Bonferroni
+pairwise_chisq,survey,p_bonferroni:Heavy-Regul,1,1.0,rows Heavy and Regul of the table; 6 pairs for Bonferroni
+pairwise_chisq,survey,p_bonferroni:Never-Occas,1,1.0,rows Never and Occas of the table; 6 pairs for Bonferroni
+pairwise_chisq,survey,p_bonferroni:Never-Regul,1,1.0,rows Never and Regul of the table; 6 pairs for Bonferroni
+pairwise_chisq,survey,p_bonferroni:Occas-Regul,1,1.0,rows Occas and Regul of the table; 6 pairs for Bonferroni
+mcnemar,chi2_mcnemar,chi2,16.891891891891891,16.89189189189189,treatment_X by treatment_Y
+mcnemar,chi2_mcnemar,chi2_cc,15.567567567567568,15.567567567567568,treatment_X by treatment_Y
+mcnemar,chi2_mcnemar,p,3.9570249923452785e-05,3.957024992345279e-05,treatment_X by treatment_Y
+mcnemar,chi2_mcnemar,p_cc,7.9608477308120749e-05,7.960847730812072e-05,treatment_X by treatment_Y
+mcnemar,chi2_mcnemar,p_exact,4.1257590055465698e-05,4.12575900554657e-05,treatment_X by treatment_Y ; binomial test on the discordant pairs; Python: treatment_X by treatment_Y; binomial test on the discordant pairs
+mcnemar,mcnemar_performance,chi2,14.01923076923077,14.01923076923077,survey1 by survey2
+mcnemar,mcnemar_performance,chi2_cc,13.504807692307692,13.504807692307692,survey1 by survey2
+mcnemar,mcnemar_performance,p,0.00018095049043756334,0.00018095049043756343,survey1 by survey2
+mcnemar,mcnemar_performance,p_cc,0.00023795303007904204,0.00023795303007904196,survey1 by survey2
+mcnemar,mcnemar_performance,p_exact,0.00022097574550212603,0.00022097574550212563,survey1 by survey2 ; binomial test on the discordant pairs; Python: survey1 by survey2; binomial test on the discordant pairs
+cochran_q,cochran,Q,8,8.0,Energetic by Time
+cochran_q,cochran,df,2,2.0,Energetic by Time
+cochran_q,cochran,p,0.018315638888734179,0.018315638888734182,Energetic by Time
+cochran_q,taskachievment,Q,11.890909090909091,11.89090909090909,success by task
+cochran_q,taskachievment,df,2,2.0,success by task
+cochran_q,taskachievment,p,0.0026177122087117232,0.0026177122087117223,success by task
+pca,iris,bartlett_chi2,562.08608156278819,562.0860815627877,Bartlett's sphericity test by formula (psych not installed); Python: Bartlett's sphericity test by formula
+pca,iris,bartlett_df,6,6.0,
+pca,iris,bartlett_p,3.500777037606225e-118,3.5007770376069796e-118,
+pca,iris,eigenvalue:1,2.9134542941999428,2.9134542941999415,correlation matrix
+pca,iris,eigenvalue:2,0.89210298525003706,0.8921029852500364,correlation matrix
+pca,iris,eigenvalue:3,0.13013020292854466,0.13013020292854532,correlation matrix
+pca,iris,eigenvalue:4,0.06431251762147687,0.06431251762147701,correlation matrix
+pca,iris,kmo,0.71209431854525185,0.712094318545252,overall KMO by formula (psych not installed); Python: overall KMO by formula
+pca,iris,proportion:1,0.72836357354998571,0.7283635735499854,
+pca,iris,proportion:2,0.22302574631250927,0.2230257463125091,
+pca,iris,proportion:3,0.032532550732136165,0.03253255073213633,
+pca,iris,proportion:4,0.016078129405369217,0.016078129405369252,
+pca,swiss,bartlett_chi2,105.29003013997897,105.29003013997901,Bartlett's sphericity test by formula (psych not installed); Python: Bartlett's sphericity test by formula
+pca,swiss,bartlett_df,15,15.0,
+pca,swiss,bartlett_p,1.2859355222587168e-15,1.2859355222586908e-15,
+pca,swiss,eigenvalue:1,2.2751307798863594,2.27513077988636,correlation matrix
+pca,swiss,eigenvalue:2,1.7332417161683016,1.733241716168302,correlation matrix
+pca,swiss,eigenvalue:3,0.91775903087931343,0.9177590308793135,correlation matrix
+pca,swiss,eigenvalue:4,0.70346385215587981,0.7034638521558798,correlation matrix
+pca,swiss,eigenvalue:5,0.19108701717360688,0.19108701717360638,correlation matrix
+pca,swiss,eigenvalue:6,0.17931760373653771,0.17931760373653788,correlation matrix
+pca,swiss,kmo,0.50450504034057886,0.5045050403405783,overall KMO by formula (psych not installed); Python: overall KMO by formula
+pca,swiss,proportion:1,0.37918846331439321,0.3791884633143933,
+pca,swiss,proportion:2,0.28887361936138362,0.28887361936138367,
+pca,swiss,proportion:3,0.15295983847988556,0.1529598384798856,
+pca,swiss,proportion:4,0.1172439753593133,0.1172439753593133,
+pca,swiss,proportion:5,0.031847836195601144,0.03184783619560106,
+pca,swiss,proportion:6,0.029886267289422952,0.02988626728942298,
+pca,usarrests,bartlett_chi2,120.12141277441344,120.1214127744134,Bartlett's sphericity test by formula (psych not installed); Python: Bartlett's sphericity test by formula
+pca,usarrests,bartlett_df,6,6.0,
+pca,usarrests,bartlett_p,1.5366563550643775e-23,1.5366563550644028e-23,
+pca,usarrests,eigenvalue:1,2.6221651209847421,2.622165120984743,correlation matrix
+pca,usarrests,eigenvalue:2,1.0272289546835667,1.0272289546835671,correlation matrix
+pca,usarrests,eigenvalue:3,0.22189437350182561,0.22189437350182584,correlation matrix
+pca,usarrests,eigenvalue:4,0.12871155082986518,0.1287115508298651,correlation matrix
+pca,usarrests,kmo,0.62089098270659604,0.6208909827065959,overall KMO by formula (psych not installed); Python: overall KMO by formula
+pca,usarrests,proportion:1,0.65554128024618552,0.6555412802461857,
+pca,usarrests,proportion:2,0.25680723867089167,0.2568072386708918,
+pca,usarrests,proportion:3,0.055473593375456404,0.05547359337545646,
+pca,usarrests,proportion:4,0.032177887707466296,0.032177887707466275,
+shapiro,faithful,W,0.92185255984556624,0.9218525598455644,
+shapiro,faithful,p,9.586208388030356e-11,9.58620838802684e-11,
+shapiro,mtcars,W,0.94815557448092702,0.9481555744809272,
+shapiro,mtcars,p,0.12773201168684467,0.12773201168684617,
+shapiro,plantgrowth,W:ctrl,0.98134523019197939,0.9813452301919792,
+shapiro,plantgrowth,W:trt1,0.91126329819730389,0.9112632981973041,
+shapiro,plantgrowth,W:trt2,0.96264660778283195,0.9626466077828323,
+shapiro,plantgrowth,p:ctrl,0.9719582027664091,0.9719582027664082,
+shapiro,plantgrowth,p:trt1,0.28978178134114141,0.28978178134114185,
+shapiro,plantgrowth,p:trt2,0.81557855104617116,0.8155785510461739,
+shapiro,toothgrowth,W:OJ,0.96228072500584971,0.9622807250058497,
+shapiro,toothgrowth,W:VC,0.90321271734369957,0.9032127173436999,
+shapiro,toothgrowth,p:OJ,0.35379421567194913,0.35379421567194913,
+shapiro,toothgrowth,p:VC,0.010073593906781976,0.010073593906782162,
+box_m,iris,F,10.261471033796754,10.261471033796754,"Box (1949) by formula (heplots not installed) ; F approximation; Python: Box (1949); chi2/df/p from pingouin box_m, M and F by formula; F approximation"
+box_m,iris,F_df1,20,20.0,"Box (1949) by formula (heplots not installed); Python: Box (1949); chi2/df/p from pingouin box_m, M and F by formula"
+box_m,iris,F_df2,77566.751269035536,77566.75126903554,"Box (1949) by formula (heplots not installed); Python: Box (1949); chi2/df/p from pingouin box_m, M and F by formula"
+box_m,iris,F_p,1.1603201942814629e-32,1.1603201942814753e-32,"Box (1949) by formula (heplots not installed); Python: Box (1949); chi2/df/p from pingouin box_m, M and F by formula"
+box_m,iris,M,213.61600867611673,213.61600867611673,"Box (1949) by formula (heplots not installed); Python: Box (1949); chi2/df/p from pingouin box_m, M and F by formula"
+box_m,iris,chi2,205.28449994770583,205.2844999477061,"Box (1949) by formula (heplots not installed); Python: Box (1949); chi2/df/p from pingouin box_m, M and F by formula"
+box_m,iris,df,20,20.0,"Box (1949) by formula (heplots not installed); Python: Box (1949); chi2/df/p from pingouin box_m, M and F by formula"
+box_m,iris,p,1.0107145793253317e-32,1.0107145793252032e-32,"Box (1949) by formula (heplots not installed); Python: Box (1949); chi2/df/p from pingouin box_m, M and F by formula"
+box_m,multivariate,F,0.84380720717077462,0.8438072071707746,"Box (1949) by formula (heplots not installed) ; F approximation; Python: Box (1949); chi2/df/p from pingouin box_m, M and F by formula; F approximation"
+box_m,multivariate,F_df1,6,6.0,"Box (1949) by formula (heplots not installed); Python: Box (1949); chi2/df/p from pingouin box_m, M and F by formula"
+box_m,multivariate,F_df2,8375.5471698113197,8375.54716981132,"Box (1949) by formula (heplots not installed); Python: Box (1949); chi2/df/p from pingouin box_m, M and F by formula"
+box_m,multivariate,F_p,0.53581959705399429,0.5358195970539943,"Box (1949) by formula (heplots not installed); Python: Box (1949); chi2/df/p from pingouin box_m, M and F by formula"
+box_m,multivariate,M,5.6023780566854953,5.602378056685495,"Box (1949) by formula (heplots not installed); Python: Box (1949); chi2/df/p from pingouin box_m, M and F by formula"
+box_m,multivariate,chi2,5.0668566247964408,5.066856624796449,"Box (1949) by formula (heplots not installed); Python: Box (1949); chi2/df/p from pingouin box_m, M and F by formula"
+box_m,multivariate,df,6,6.0,"Box (1949) by formula (heplots not installed); Python: Box (1949); chi2/df/p from pingouin box_m, M and F by formula"
+box_m,multivariate,p,0.53526733728443809,0.535267337284437,"Box (1949) by formula (heplots not installed); Python: Box (1949); chi2/df/p from pingouin box_m, M and F by formula"

@@ -1,0 +1,20 @@
+R 4.6.2: CompareSeveralRelatedMeansExample
+repeated measures ANOVA (afex, uncorrected; partial eta squared)
+    row week: F = 25.868268488509784, df = 3, df error = 72, p = 1.8358546045936318e-11, partial eta squared = 0.51873203687571634
+    Mauchly week: W = 0.017379173199837155, p = 3.0189123150076255e-18
+    Greenhouse-Geisser week: epsilon = 0.37464028990330844, corrected p = 1.3530297787706704e-05; Huynh-Feldt epsilon = 0.38028110199170023
+pairwise paired t-tests, Bonferroni:              Week1        Week2       Week3 | Week2 6.160975e-03           NA          NA | Week3 8.404138e-05 0.0005383803          NA | Week4 9.781894e-05 0.0002630269 0.000651255
+Tukey with the within-subjects error and Greenhouse-Geisser df, mean square = error SS / error df (the uncorrected df), as the library computes it since 2026-11-30:
+    pair Week1 - Week2: difference = 0.88400000000000389, statistic = 0.95700442720646284, adjusted p = 0.77454380256736965
+    pair Week1 - Week3: difference = 3.3520000000000039, statistic = 3.628822217190105, adjusted p = 0.0060682885770391159
+    pair Week1 - Week4: difference = 7.4200000000000017, statistic = 8.0327747170496888, adjusted p = 7.3006798717578647e-08
+    pair Week2 - Week3: difference = 2.468, statistic = 2.6718177899836424, adjusted p = 0.057554426828281269
+    pair Week2 - Week4: difference = 6.5359999999999978, statistic = 7.0757702898432253, adjusted p = 7.6528111814244681e-07
+    pair Week3 - Week4: difference = 4.0679999999999978, statistic = 4.4039524998595834, adjusted p = 0.00082390081345684596
+before 2026-11-30, the library divided by the corrected df (mean square = error SS / (error df x epsilon)), 1/epsilon times too large:
+    pair Week1 - Week2: difference = 0.88400000000000389, statistic = 0.58576199044865573, adjusted p = 0.93551606235737395
+    pair Week1 - Week3: difference = 3.3520000000000039, statistic = 2.2211246515654839, adjusted p = 0.1430981144657596
+    pair Week1 - Week4: difference = 7.4200000000000017, statistic = 4.9166900103269313, adjusted p = 0.00021247501785426337
+    pair Week2 - Week3: difference = 2.468, statistic = 1.6353626611168279, adjusted p = 0.37659158954470562
+    pair Week2 - Week4: difference = 6.5359999999999978, statistic = 4.330928019878276, adjusted p = 0.00099791006519267533
+    pair Week3 - Week4: difference = 4.0679999999999978, statistic = 2.6955653587614479, adjusted p = 0.054680424422192231

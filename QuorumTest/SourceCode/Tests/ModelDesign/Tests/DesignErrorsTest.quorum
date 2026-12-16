@@ -1,0 +1,327 @@
+package ModelDesign.Tests
+
+use Libraries.Containers.Array
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.DataFrameSelection
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Variables.ModelVariable
+use Libraries.Compute.Statistics.Decisions.Variables.CategoricalVariable
+use Libraries.Compute.Statistics.Decisions.TestChoice
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use Libraries.Compute.Statistics.Decisions.Models.RepeatedMeasuresModel
+
+/*
+    Step 2 of Plans/DataScience/ModelDesignTestPlan.md, cases E1 to E20:
+    each way ModelDesign (and the repeated measures model under it) stops,
+    checked to stop with its message. The data are small imaginary files in
+    Data/ModelDesign/DesignErrors (its README says what each changes).
+        - E1, E2: a variable, or the subject identifier, with no column;
+        - E3: a value that isn't one of its variable's levels;
+        - E4: an interaction of one variable;
+        - E5: a random slope that isn't a numerical input or control;
+        - E6: a test made without a frame, then run;
+        - E7-E10: the repeated measures ANCOVA: a control, or a
+          between-subjects factor, that changes within a subject; two
+          rows for one subject and session; as many subjects as
+          between-subjects columns;
+        - E11: a within-subjects level missing from the level order, in
+          RepeatedMeasuresModel itself (through ModelDesign, E3 stops
+          first, as checked here too);
+        - E12: an error from the standard library (a group of one) passed
+          through, with the frame's selection put back.
+
+        - E13-E19: the same column twice, or in two roles; a column that is
+          all missing; one subject; a constant output; two collinear
+          controls; one group. Each was a probe (P1, P2, P4-P7, P9) and now
+          stops with a message about the design before running.
+
+        - E20: a missing value in a factor leaves its row out, as R does
+          (decided 2026-11-29; it was probe P8).
+
+    Probe P3 runs a design whose right behavior isn't decided yet and
+    records what happens today in the test's message without checking it:
+    an empty frame (it stops inside DataFrame:Load).
+*/
+class DesignErrorsTest is ReferenceTest
+    TestChoice tests
+    text probes = ""
+
+    on create
+        SetName("ModelDesign: errors (E1-E20) and probe P3")
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            Note("stopped with an error: " + problem:GetErrorMessage())
+            SetPassed(false)
+        end
+        Finish("every error stopped with its message. Probes, today: " + probes)
+    end
+
+    private action RunChecks
+        DataFrame study
+        study:Load("Data/Imaginary/ImaginaryStudy.csv")
+        DataFrame sessions
+        sessions:Load("Data/Imaginary/ImaginarySessions.csv")
+
+        // E1: a variable with no column
+        ModelDesign missing
+        missing:AddCategoricalInput("Group")
+        missing:AddNumericalOutput("Height")
+        ExpectStop(missing, study, "The design's variable Height has no column in the data frame.", "E1 a variable with no column")
+
+        // E2: the subject identifier with no column
+        ModelDesign noSubject
+        noSubject:SetSubjectIdentifier("Student")
+        noSubject:AddRepeatedInput("Session")
+        noSubject:AddNumericalOutput("Score")
+        ExpectStop(noSubject, sessions, "The subject identifier Student has no column in the data frame.", "E2 a subject identifier with no column")
+
+        // E3: a value outside the level order (Reading is the third row's group)
+        ModelDesign partial
+        ModelVariable group = partial:AddCategoricalInput("Group")
+        group:SetLevelOrder("Tutor,Video")
+        partial:AddNumericalOutput("Score")
+        ExpectStop(partial, study, "The value Reading in Group (row 3) isn't one of its levels.", "E3 a level order without Reading")
+
+        // E4: an interaction of one variable
+        ModelDesign single
+        ModelVariable only = single:AddCategoricalInput("Group")
+        Array<ModelVariable> one
+        one:Add(only)
+        boolean stopped = false
+        text message = ""
+        check
+            single:AddInputInteraction(one, true)
+        detect problem
+            stopped = true
+            message = problem:GetErrorMessage()
+        end
+        ExpectMessage(stopped, message, "An interaction needs two or more variables.", "E4 an interaction of one variable")
+
+        // E5: a random slope that isn't one of the numerical inputs or controls
+        ModelDesign slopes
+        slopes:AddNumericalInput("Hours")
+        slopes:AddCategoricalRandom("Group")
+        slopes:AddNumericalOutput("Score")
+        PreparedTest absent = slopes:GetPreparedTest(study)
+        CheckValue(absent:GetChoice():GetTest() = tests:MIXED_MODEL, "E5 the design is a mixed model: " + absent:GetChoice():ToText())
+        absent:SetRandomSlope("Sleep")
+        ExpectTestStop(absent, "The random slope Sleep needs to be one of the design's numerical inputs or control variables.", "E5 a random slope not in the design")
+        PreparedTest outputSlope = slopes:GetPreparedTest(study)
+        outputSlope:SetRandomSlope("Score")
+        ExpectTestStop(outputSlope, "The random slope Score needs to be one of the design's numerical inputs or control variables.", "E5 a random slope that is the output")
+
+        // E6: a test with no frame
+        ModelDesign noFrame
+        noFrame:AddCategoricalInput("Group")
+        noFrame:AddNumericalOutput("Score")
+        ExpectTestStop(noFrame:GetPreparedTest(undefined), "This test has no data frame to run on: make it with ModelDesign:GetPreparedTest(frame).", "E6 a test with no frame")
+
+        // E7-E10: the repeated measures ANCOVA; first, the unchanged file runs
+        DataFrame good
+        good:Load("Data/ModelDesign/DesignErrors/rm_good.csv")
+        TestResult ran = RepeatedAncova():Run(good)
+        CheckValue(ran:GetChoice():GetTest() = tests:REPEATED_ANCOVA, "E7-E10 the design is a repeated measures ANCOVA: " + ran:GetChoice():ToText())
+        CheckValue(not ran:GetTestName():IsEmpty(), "E7-E10 the unchanged file runs, so the changed ones stop for their change")
+
+        DataFrame ageChanges
+        ageChanges:Load("Data/ModelDesign/DesignErrors/rm_age_changes.csv")
+        ExpectStop(RepeatedAncova(), ageChanges, "Age changes within subject P01, but a control variable here is measured once per subject", "E7 a control that changes within a subject")
+
+        DataFrame groupChanges
+        groupChanges:Load("Data/ModelDesign/DesignErrors/rm_group_changes.csv")
+        ExpectStop(RepeatedAncova(), groupChanges, "Group changes within subject P02 (A and B), but a between-subjects variable is measured once per subject.", "E8 a between-subjects factor that changes within a subject")
+
+        DataFrame duplicate
+        duplicate:Load("Data/ModelDesign/DesignErrors/rm_duplicate.csv")
+        ExpectStop(RepeatedAncova(), duplicate, "Subject P03 has more than one measurement for the same combination of the within-subjects factors.", "E9 two rows for one subject and session")
+
+        DataFrame few
+        few:Load("Data/ModelDesign/DesignErrors/rm_few_subjects.csv")
+        ExpectStop(RepeatedAncova(), few, "A repeated measures model needs more subjects than between-subjects columns: 3 subjects for", "E10 as many subjects as between-subjects columns")
+
+        // E11: a within-subjects level outside the level order, in the model itself
+        RepeatedMeasuresModel model
+        model:SetDataFrame(good)
+        model:SetSubject("Person")
+        CategoricalVariable session
+        session:SetHeader("Session")
+        session:SetLevelOrder("First,Second")
+        model:AddWithinFactor(session)
+        model:SetOutput("Score")
+        stopped = false
+        message = ""
+        check
+            model:Analyze()
+        detect problem
+            stopped = true
+            message = problem:GetErrorMessage()
+        end
+        ExpectMessage(stopped, message, "Third isn't one of the levels of Session.", "E11 RepeatedMeasuresModel with a level outside the order")
+        // through ModelDesign, its own check stops first
+        ModelDesign ordered = RepeatedAncova()
+        Array<ModelVariable> variables = ordered:GetVariables()
+        integer i = 0
+        repeat while i < variables:GetSize()
+            if variables:Get(i):GetHeader() = "Session"
+                variables:Get(i):SetLevelOrder("First,Second")
+            end
+            i = i + 1
+        end
+        ExpectStop(ordered, good, "The value Third in Session (row 3) isn't one of its levels.", "E11 through ModelDesign, its level check stops first")
+
+        // E12: a standard library error passes through, with the frame's selection put back
+        DataFrame groupOfOne
+        groupOfOne:Load("Data/ModelDesign/DesignErrors/group_of_one.csv")
+        ModelDesign oneWay
+        oneWay:AddCategoricalInput("Group")
+        oneWay:AddNumericalOutput("Score")
+        DataFrameSelection before = groupOfOne:GetSelection()
+        ExpectStop(oneWay, groupOfOne, "2 or more observations", "E12 a group of one (the library's message)")
+        CheckValue(groupOfOne:GetSelection() = before, "E12 the frame's selection is put back after the library stops")
+
+        // E13-E19: what the probes found, now stopped before running (ModelDesign's checks and GeneralLinearModel's rank check)
+        ModelDesign twice
+        twice:AddCategoricalInput("Group")
+        twice:AddNumericalOutput("Score")
+        twice:AddNumericalOutput("Score")
+        ExpectStop(twice, study, "Score is in the design twice (as the output and the output), but each column can have one role.", "E13 the same output twice")
+
+        ModelDesign twoRoles
+        twoRoles:AddNumericalInput("Score")
+        twoRoles:AddNumericalOutput("Score")
+        ExpectStop(twoRoles, study, "Score is in the design twice (as the input and the output), but each column can have one role.", "E14 one column as input and output")
+
+        ExpectStop(oneWay, Errors("all_missing.csv"), "Score has no values: it's missing in every row.", "E15 an output with every value missing")
+
+        ModelDesign repeated
+        repeated:SetSubjectIdentifier("Person")
+        repeated:AddRepeatedInput("Session")
+        repeated:AddNumericalOutput("Score")
+        ExpectStop(repeated, Errors("one_subject.csv"), "Only one subject (P01) is in Person, but measurements repeated within subjects need two or more.", "E16 one subject")
+
+        ExpectStop(oneWay, Errors("constant_output.csv"), "in every row, so there's no variation to test.", "E17 a constant output")
+
+        ModelDesign collinear
+        collinear:AddCategoricalInput("Group")
+        collinear:AddNumericalControl("Age")
+        collinear:AddNumericalControl("DoubleAge")
+        collinear:AddNumericalOutput("Score")
+        ExpectStop(collinear, Errors("collinear.csv"), "The model's terms aren't independent: DoubleAge can be made from the terms before it", "E18 two collinear controls")
+
+        ExpectStop(oneWay, Errors("one_group.csv"), "Group has only one level (A), so there's nothing to compare across.", "E19 one group")
+
+        // E20 (was P8; decided 2026-11-29): a row with a missing factor value is left out, as R does.
+        // Two groups, so a t-test with equal variances, whose t squared is R's F:
+        // anova(lm(Score ~ Group)) with the row left out gives F 0.24452830188679237, p 0.65490001123933061
+        PreparedTest missingFactor = oneWay:GetPreparedTest(Errors("missing_factor.csv"))
+        missingFactor:AssumeEqualVariances(true)
+        TestResult dropped = undefined
+        boolean droppedRan = true
+        check
+            dropped = missingFactor:Run()
+        detect problem
+            droppedRan = false
+            CheckValue(false, "E20 a missing value in a factor should leave its row out: stopped (" + problem:GetErrorMessage() + ")")
+        end
+        if droppedRan
+            NearRelative(dropped:GetStatistic() * dropped:GetStatistic(), 0.24452830188679237, 0.000000001, "E20 t squared (R's F, the row left out)")
+            NearRelative(dropped:GetModelSignificance(), 0.65490001123933061, 0.000000001, "E20 p")
+        end
+
+        // the probe still undecided: recorded, not checked
+        Probe(oneWay, "empty.csv", "P3 an empty frame")
+    end
+
+    // A file in Data/ModelDesign/DesignErrors.
+    private action Errors(text file) returns DataFrame
+        DataFrame frame
+        frame:Load("Data/ModelDesign/DesignErrors/" + file)
+        return frame
+    end
+
+    // The repeated measures ANCOVA design for the files in Data/ModelDesign/DesignErrors.
+    private action RepeatedAncova returns ModelDesign
+        ModelDesign design
+        design:SetSubjectIdentifier("Person")
+        design:AddCategoricalInput("Group")
+        design:AddRepeatedInput("Session")
+        design:AddNumericalControl("Age")
+        design:AddNumericalOutput("Score")
+        return design
+    end
+
+    // Run must stop, with a message containing the text.
+    private action ExpectStop(ModelDesign design, DataFrame frame, text expected, text what)
+        boolean stopped = false
+        text message = ""
+        check
+            design:Run(frame)
+        detect problem
+            stopped = true
+            message = problem:GetErrorMessage()
+        end
+        ExpectMessage(stopped, message, expected, what)
+    end
+
+    // The test's Run must stop, with a message containing the text.
+    private action ExpectTestStop(PreparedTest test, text expected, text what)
+        boolean stopped = false
+        text message = ""
+        check
+            test:Run()
+        detect problem
+            stopped = true
+            message = problem:GetErrorMessage()
+        end
+        ExpectMessage(stopped, message, expected, what)
+    end
+
+    private action ExpectMessage(boolean stopped, text message, text expected, text what)
+        CheckValue(stopped, what + ": should stop")
+        if stopped
+            CheckValue(message:Contains(expected), what + ": the message should contain [" + expected + "], got [" + message + "]")
+        end
+    end
+
+    // A probe on a file in Data/ModelDesign/DesignErrors.
+    private action Probe(ModelDesign design, text file, text what)
+        DataFrame frame
+        boolean loaded = true
+        check
+            frame:Load("Data/ModelDesign/DesignErrors/" + file)
+        detect problem
+            loaded = false
+            AddProbe(what + ": the file didn't load (" + problem:GetErrorMessage() + ")")
+        end
+        if loaded
+            Probe(design, frame, what)
+        end
+    end
+
+    // Runs a design and records whether it stopped, and how, or what it chose.
+    private action Probe(ModelDesign design, DataFrame frame, text what)
+        check
+            TestResult result = design:Run(frame)
+            text summary = result:GetSummary()
+            if summary:GetSize() > 120
+                summary = summary:GetSubtext(0, 120) + "..."
+            end
+            AddProbe(what + ": ran, " + result:GetChoice():GetTestName() + " (" + summary + ")")
+        detect problem
+            AddProbe(what + ": stopped (" + problem:GetErrorMessage() + ")")
+        end
+    end
+
+    private action AddProbe(text line)
+        if probes = ""
+            probes = line
+        else
+            probes = probes + "; " + line
+        end
+    end
+end

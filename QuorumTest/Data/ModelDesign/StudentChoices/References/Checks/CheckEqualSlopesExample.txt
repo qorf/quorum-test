@@ -1,0 +1,5 @@
+R 4.6.2: CheckEqualSlopesExample
+slopes check for posttest (Type II; the program:pretest row is the check)
+    row program: Sum Sq = 853.40586553485196, Df = 2, F value = 18.304497515499978, Pr(>F) = 8.5311199691440069e-07, pes = 0.40403267929938919
+    row pretest: Sum Sq = 2671.7264250559783, Df = 1, F value = 114.61043727156243, Pr(>F) = 5.7906999906451967e-15, pes = 0.6797351286561929
+    row program:pretest: Sum Sq = 1.2545403096687551, Df = 2, F value = 0.026908333899292251, Pr(>F) = 0.97346351376562268, pes = 0.00099561272665218926

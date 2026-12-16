@@ -1,0 +1,3 @@
+R 4.6.2: CompareRankedMeansPairwiseExample
+Nemenyi, chi-squared approximation (p values):              East      North | North 0.003253666         NA | West  0.715624822 0.03711391
+Nemenyi, Tukey-Kramer approximation (p values):              East      North | North 0.003072477         NA | West  0.708778020 0.03500691

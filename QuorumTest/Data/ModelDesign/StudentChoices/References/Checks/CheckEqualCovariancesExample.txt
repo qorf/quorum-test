@@ -1,0 +1,2 @@
+R 4.6.2: CheckEqualCovariancesExample
+Box's M: M (chi-squared approximation) = 15.404169949613861, df = 12, p = 0.22007403703610562

@@ -1,0 +1,26 @@
+Test: Analysis of Variance
+KEY Levene's Test for Homogeneity of Variances with median as center: F = 1.1617486114712725, df = 5.0, df2 = 54.0, p = 0.3399389538038541
+KEY Analysis of Variance: F = 6.8363557590745545, df = 5.0, df2 = 54.0, p = 5.260860269140133E-5; R squared = 0.38762859246344006
+    row feedback: F = 3.5151527130361147, df = 1, df error = 54, p = 0.06622239463660208, partial eta squared = 0.06111698478094082
+    row timing: F = 11.526644535030083, df = 2, df error = 54, p = 6.780623214396721E-5, partial eta squared = 0.2991863079212508
+    row feedback:timing: F = 3.8066685061382706, df = 2, df error = 54, p = 0.028406241610163578, partial eta squared = 0.12356637996672008
+KEY Tukey HSD Multiple Comparisons Test
+    pair Written - Spoken: difference = -3.313333333333347, statistic = -1.87487405257957, p = NaN, adjusted p = 0.06622239463660562
+    pair Immediate - Delayed: difference = 9.325000000000017, statistic = 4.308342092001717, p = NaN, adjusted p = 2.0412967387428704E-4
+    pair Immediate - None: difference = 8.63500000000002, statistic = 3.989547878223575, p = NaN, adjusted p = 5.80563873552431E-4
+    pair Delayed - None: difference = -0.6899999999999977, statistic = -0.3187942137781415, p = NaN, adjusted p = 0.9455760621249405
+    pair Written.Immediate - Written.Delayed: difference = 3.9000000000000057, statistic = 1.2741218064140283, p = NaN, adjusted p = 0.7975822534885362
+    pair Written.Immediate - Written.None: difference = 3.760000000000005, statistic = 1.2283841005427554, p = NaN, adjusted p = 0.8210528922774101
+    pair Written.Immediate - Spoken.Immediate: difference = -10.179999999999993, statistic = -3.325784612639687, p = NaN, adjusted p = 0.01880554174193838
+    pair Written.Immediate - Spoken.Delayed: difference = 4.570000000000007, statistic = 1.493009398797977, p = NaN, adjusted p = 0.6700915344259237
+    pair Written.Immediate - Spoken.None: difference = 3.3300000000000125, statistic = 1.0879040039381342, p = NaN, adjusted p = 0.884087302759285
+    pair Written.Delayed - Written.None: difference = -0.14000000000000057, statistic = -0.045737705871272925, p = NaN, adjusted p = 0.9999999700455783
+    pair Written.Delayed - Spoken.Immediate: difference = -14.079999999999998, statistic = -4.599906419053715, p = NaN, adjusted p = 3.5881814512517263E-4
+    pair Written.Delayed - Spoken.Delayed: difference = 0.6700000000000017, statistic = 0.21888759238394867, p = NaN, adjusted p = 0.9999268615367779
+    pair Written.Delayed - Spoken.None: difference = -0.5699999999999932, statistic = -0.18621780247589392, p = NaN, adjusted p = 0.9999671435431229
+    pair Written.None - Spoken.Immediate: difference = -13.939999999999998, statistic = -4.554168713182443, p = NaN, adjusted p = 4.186484878804242E-4
+    pair Written.None - Spoken.Delayed: difference = 0.8100000000000023, statistic = 0.26462529825522163, p = NaN, adjusted p = 0.9998136192485437
+    pair Written.None - Spoken.None: difference = -0.4299999999999926, statistic = -0.14048009660462102, p = NaN, adjusted p = 0.9999918994002112
+    pair Spoken.Immediate - Spoken.Delayed: difference = 14.75, statistic = 4.818794011437664, p = NaN, adjusted p = 1.6996408329805757E-4
+    pair Spoken.Immediate - Spoken.None: difference = 13.510000000000005, statistic = 4.413688616577821, p = NaN, adjusted p = 6.692667552765652E-4
+    pair Spoken.Delayed - Spoken.None: difference = -1.2399999999999949, statistic = -0.4051053948598426, p = NaN, adjusted p = 0.9985189556092783

@@ -1,0 +1,2 @@
+R 4.6.2: CorrelateCurvedRankedExample
+Spearman day - size: coefficient = 0.99976546852327786, statistic = 2.5001055418580553, p = 7.2729737588551299e-65

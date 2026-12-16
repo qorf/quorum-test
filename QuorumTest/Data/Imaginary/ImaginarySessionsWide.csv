@@ -1,0 +1,13 @@
+Person,First,Second,Third,PassedFirst,PassedSecond,PassedThird
+P01,66.9,71.3,71.9,No,Yes,Yes
+P02,57.6,67.1,60.1,No,No,No
+P03,57.0,64.6,65.0,No,No,No
+P04,46.0,58.7,58.4,No,No,No
+P05,61.2,65.6,65.8,No,No,No
+P06,67.8,75.3,75.3,No,Yes,Yes
+P07,69.8,67.4,79.0,No,No,Yes
+P08,72.3,68.8,75.8,Yes,No,Yes
+P09,64.6,73.5,80.1,No,Yes,Yes
+P10,62.0,62.8,63.7,No,No,No
+P11,68.9,71.3,77.4,No,Yes,Yes
+P12,59.8,68.2,68.1,No,No,No

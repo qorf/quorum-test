@@ -1,0 +1,43 @@
+package ModelDesign.StudentChoices.Means
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Variables.CategoricalVariable
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Do tutored students score more than 5 points higher?
+
+    The test the system should choose: a one-sided Welch's t-test
+    against a difference of 5.
+
+    The data: Data/ModelDesign/StudentChoices/TutoringScores.csv (imaginary; see the
+    README there).
+
+    To notice: SetExpectedDifference(5) moves the null hypothesis from
+    no difference to a difference of 5.
+*/
+class CompareTwoMeansExpectedDifferenceExample is ChoiceExample
+    on create
+        SetName("CompareTwoMeansExpectedDifferenceExample")
+        SetFamily("Means")
+        SetDataSet("TutoringScores")
+        SetQuestion("Do tutored students score more than 5 points higher?")
+        SetExpected("a one-sided Welch's t-test against a difference of 5")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/TutoringScores.csv")
+        ModelDesign design
+        CategoricalVariable tutoring = design:AddCategoricalInput("tutoring")
+        tutoring:SetReferenceLevel("Untutored")
+        design:AddNumericalOutput("score")
+        PreparedTest test = design:GetPreparedTest(frame)
+        test:ExpectGreaterThan()
+        test:SetExpectedDifference(5)
+        return test:Run()
+    end
+end

@@ -1,0 +1,225 @@
+package ModelDesign.StudentChoices
+
+use Libraries.Testing.Test
+use Libraries.System.File
+use Libraries.Containers.Array
+use Libraries.Compute.Math
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+
+/*
+    StudentChoiceTest runs one StudentChoices example and compares what it
+    gives with its expected file, Data/ModelDesign/StudentChoices/Expected/
+    <family>/<example>.txt: the test the result names, then KeyNumbers'
+    KEY lines for every step of its sequence (the assumption checks, the
+    test, the pairwise comparisons). The words must match exactly; each
+    number must be within one part in a billion of the expected one (or
+    1e-12 of it, for numbers near 0).
+
+    The expected files were written from Compute's StudentChoices log of
+    2026-12-10, whose numbers were checked against R 4.6.2: the R output
+    for each example is in Data/ModelDesign/StudentChoices/References, and
+    Plans/DataScience/StudentChoices.md says which R lines are expected to
+    differ (alternative forms, such as with and without a continuity
+    correction).
+*/
+class StudentChoiceTest is Test
+    constant number NUMBER_FRACTION = 0.000000001
+    constant number SMALLEST_DIFFERENCE = 0.000000000001
+    text nameCharacters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_"
+    text digits = "0123456789"
+
+    ChoiceExample example = undefined
+    KeyNumbers keys
+    Math math
+
+    /*
+        Sets the example to run, and names the test after it.
+
+        Attribute: Parameter value The example.
+    */
+    action SetExample(ChoiceExample value)
+        example = value
+        SetName("StudentChoices: " + value:GetFamily() + " / " + value:GetName())
+    end
+
+    action Run
+        text lineFeed = ""
+        lineFeed = lineFeed:GetLineFeed()
+        text actual = ""
+        boolean ran = false
+        check
+            TestResult result = example:Run()
+            actual = "Test: " + result:GetTestName() + lineFeed + keys:Describe(result)
+            ran = true
+        detect problem
+            SetPassed(false)
+            SetMessage("stopped with an error: " + problem:GetErrorMessage())
+        end
+        if not ran
+            return now
+        end
+
+        File file
+        file:SetPath("Data/ModelDesign/StudentChoices/Expected/" + example:GetFamily() + "/" + example:GetName() + ".txt")
+        text expected = file:Read()
+        text difference = Compare(Lines(actual), Lines(expected))
+        if difference = ""
+            SetPassed(true)
+            SetMessage("the chosen test and every key number match")
+        else
+            SetPassed(false)
+            SetMessage(difference)
+        end
+    end
+
+    /*
+        Splits a text into lines, without carriage returns or trailing
+        blank lines.
+    */
+    private action Lines(text value) returns Array<text>
+        text carriageReturn = ""
+        carriageReturn = carriageReturn:GetCarriageReturn()
+        text lineFeed = ""
+        lineFeed = lineFeed:GetLineFeed()
+        text cleaned = value:Replace(carriageReturn, "")
+        Array<text> lines = cleaned:Split(lineFeed)
+        repeat while (not lines:IsEmpty()) and lines:Get(lines:GetSize() - 1):Trim() = ""
+            lines:RemoveAt(lines:GetSize() - 1)
+        end
+        return lines
+    end
+
+    /*
+        Returns "" when every line matches, or the first difference.
+    */
+    private action Compare(Array<text> actual, Array<text> expected) returns text
+        integer i = 0
+        repeat while i < actual:GetSize() and i < expected:GetSize()
+            if not SameLine(actual:Get(i), expected:Get(i))
+                return "line " + (i + 1) + ": got [" + actual:Get(i) + "], expected [" + expected:Get(i) + "]"
+            end
+            i = i + 1
+        end
+        if actual:GetSize() not= expected:GetSize()
+            return "got " + actual:GetSize() + " lines, expected " + expected:GetSize()
+        end
+        return ""
+    end
+
+    /*
+        Returns true if two lines have the same words and numbers within
+        NUMBER_FRACTION of each other.
+    */
+    private action SameLine(text actual, text expected) returns boolean
+        if actual = expected
+            return true
+        end
+        Array<text> actualParts
+        Array<boolean> actualNumbers
+        Split(actual, actualParts, actualNumbers)
+        Array<text> expectedParts
+        Array<boolean> expectedNumbers
+        Split(expected, expectedParts, expectedNumbers)
+        if actualParts:GetSize() not= expectedParts:GetSize()
+            return false
+        end
+        integer i = 0
+        repeat while i < actualParts:GetSize()
+            if actualNumbers:Get(i) and expectedNumbers:Get(i)
+                if not SameNumber(actualParts:Get(i):ParseNumber(), expectedParts:Get(i):ParseNumber())
+                    return false
+                end
+            elseif actualParts:Get(i) not= expectedParts:Get(i)
+                return false
+            end
+            i = i + 1
+        end
+        return true
+    end
+
+    private action SameNumber(number actual, number expected) returns boolean
+        number difference = math:AbsoluteValue(actual - expected)
+        if difference <= SMALLEST_DIFFERENCE
+            return true
+        end
+        number largest = math:MaximumOf(math:AbsoluteValue(actual), math:AbsoluteValue(expected))
+        return difference <= NUMBER_FRACTION * largest
+    end
+
+    /*
+        Splits a line into words and numbers. A number starts with a digit,
+        or a minus sign before a digit, that doesn't follow a letter or
+        digit (so "df2" is a word), and may have a fraction and an exponent,
+        such as 2.6869866318756123E-4.
+    */
+    private action Split(text line, Array<text> parts, Array<boolean> numbers)
+        text word = ""
+        integer i = 0
+        repeat while i < line:GetSize()
+            integer stop = NumberStop(line, i)
+            if stop > i
+                if word not= ""
+                    parts:Add(word)
+                    numbers:Add(false)
+                    word = ""
+                end
+                parts:Add(line:GetSubtext(i, stop))
+                numbers:Add(true)
+                i = stop
+            else
+                word = word + line:GetCharacter(i)
+                i = i + 1
+            end
+        end
+        if word not= ""
+            parts:Add(word)
+            numbers:Add(false)
+        end
+    end
+
+    /*
+        Returns where a number starting at a position ends, or the position
+        itself when no number starts there.
+    */
+    private action NumberStop(text line, integer start) returns integer
+        if start > 0 and nameCharacters:Contains(line:GetCharacter(start - 1))
+            return start
+        end
+        integer j = start
+        if line:GetCharacter(j) = "-"
+            j = j + 1
+        end
+        if not IsDigit(line, j)
+            return start
+        end
+        j = Digits(line, j)
+        if j < line:GetSize() and line:GetCharacter(j) = "." and IsDigit(line, j + 1)
+            j = Digits(line, j + 1)
+        end
+        if j < line:GetSize() and (line:GetCharacter(j) = "E" or line:GetCharacter(j) = "e")
+            integer k = j + 1
+            if k < line:GetSize() and (line:GetCharacter(k) = "-" or line:GetCharacter(k) = "+")
+                k = k + 1
+            end
+            if IsDigit(line, k)
+                j = Digits(line, k)
+            end
+        end
+        return j
+    end
+
+    private action Digits(text line, integer start) returns integer
+        integer j = start
+        repeat while IsDigit(line, j)
+            j = j + 1
+        end
+        return j
+    end
+
+    private action IsDigit(text line, integer position) returns boolean
+        if position >= line:GetSize()
+            return false
+        end
+        return digits:Contains(line:GetCharacter(position))
+    end
+end

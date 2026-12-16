@@ -1,0 +1,5 @@
+Test: linear mixed model
+KEY linear mixed model: chi-squared = 9.950891826910265, df = 1.0, df2 = NaN, p = 0.001607714939930961
+    intercept variance = 14.367210571479621, slope variance = 0.0, residual variance = 28.175889388224526, log likelihood = -288.55938627106076
+    fixed Intercept: estimate = 58.31333333333346, standard error = 1.2585487330224925, z = 46.333790502724455, p = 0.0
+    fixed groupCoached: estimate = 5.906666666666567, standard error = 1.779856687147884, z = 3.318619251380095, p = 9.046368616340405E-4

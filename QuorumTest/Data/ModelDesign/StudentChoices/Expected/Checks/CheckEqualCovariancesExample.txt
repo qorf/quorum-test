@@ -1,0 +1,3 @@
+Test: Box's M-test for Homogeneity of Covariance Matrices
+KEY Box's M-test for Homogeneity of Covariance Matrices: chi-squared = 15.40416994961386, df = 12.0, df2 = NaN, p = 0.2200740370361056
+    M = 16.671601654328924, F = 1.2826219889467565, df = 12.0, df2 = 15745.15384615383, F p = 0.22085792273371127

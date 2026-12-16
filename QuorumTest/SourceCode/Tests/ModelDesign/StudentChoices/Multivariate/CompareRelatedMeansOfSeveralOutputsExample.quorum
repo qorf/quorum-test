@@ -1,0 +1,36 @@
+package ModelDesign.StudentChoices.Multivariate
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Do accuracy and speed change together over three times?
+
+    The test the system should choose: a one-way multivariate repeated
+    measures analysis.
+
+    The data: Data/ModelDesign/StudentChoices/OutcomesOverTime.csv (imaginary; see
+    the README there).
+*/
+class CompareRelatedMeansOfSeveralOutputsExample is ChoiceExample
+    on create
+        SetName("CompareRelatedMeansOfSeveralOutputsExample")
+        SetFamily("Multivariate")
+        SetDataSet("OutcomesOverTime")
+        SetQuestion("Do accuracy and speed change together over three times?")
+        SetExpected("a one-way multivariate repeated measures analysis")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/OutcomesOverTime.csv")
+        ModelDesign design
+        design:SetSubjectIdentifier("person")
+        design:AddRepeatedInput("time")
+        design:AddNumericalOutput("accuracy")
+        design:AddNumericalOutput("speed")
+        return design:Run(frame)
+    end
+end

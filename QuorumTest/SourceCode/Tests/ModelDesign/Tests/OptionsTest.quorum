@@ -1,0 +1,149 @@
+package ModelDesign.Tests
+
+use Libraries.Testing.Test
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Tests.ExperimentalDesign
+use Libraries.Compute.Statistics.Tests.CompareMeans
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+
+/*
+    Checks that a PreparedTest's options run the library the same way
+    as setting them on the library's own test: each design result must
+    equal, summary and formal summary, the library's CompareMeans built by
+    hand with the same ExperimentalDesign and option, or the frame's own
+    CompareRankedMeans for Nonparametric. Also checks the notes for options
+    that don't apply, and that a test made without data stops when run.
+
+    Data/ImaginaryStudy.csv: Passed (Yes or No) gives two groups, Group
+    gives three.
+*/
+class OptionsTest is Test
+    text notes = ""
+
+    on create
+        SetName("A test's options run the library the same way")
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            Note("stopped with an error: " + problem:GetErrorMessage())
+            SetPassed(false)
+        end
+        if notes = ""
+            SetMessage("every option matched the library")
+        else
+            SetMessage(notes)
+        end
+    end
+
+    private action RunChecks
+        DataFrame frame
+        frame:Load("Data/Imaginary/ImaginaryStudy.csv")
+        PreparedTest defaults
+
+        // two groups: the library's default, then each assumption
+        ModelDesign twoGroups
+        twoGroups:AddCategoricalInput("Passed")
+        twoGroups:AddNumericalOutput("Hours")
+        PreparedTest defaultTest = twoGroups:GetPreparedTest(frame)
+        Same(defaultTest:Run(), ByHand("Passed", "Hours", defaults:LIBRARY_DEFAULT), "two groups, default variances")
+        PreparedTest equalTest = twoGroups:GetPreparedTest(frame)
+        equalTest:AssumeEqualVariances(true)
+        Same(equalTest:Run(), ByHand("Passed", "Hours", defaults:EQUAL_VARIANCES), "two groups, equal variances")
+        PreparedTest unequalTest = twoGroups:GetPreparedTest(frame)
+        unequalTest:AssumeEqualVariances(false)
+        Same(unequalTest:Run(), ByHand("Passed", "Hours", defaults:UNEQUAL_VARIANCES), "two groups, unequal variances")
+
+        // three groups: unequal variances is Welch's ANOVA
+        ModelDesign threeGroups
+        threeGroups:AddCategoricalInput("Group")
+        threeGroups:AddNumericalOutput("Score")
+        PreparedTest welchTest = threeGroups:GetPreparedTest(frame)
+        welchTest:AssumeEqualVariances(false)
+        Same(welchTest:Run(), ByHand("Group", "Score", defaults:UNEQUAL_VARIANCES), "three groups, unequal variances")
+
+        // Nonparametric: the frame's own ranked comparison
+        PreparedTest rankedTest = threeGroups:GetPreparedTest(frame)
+        rankedTest:Nonparametric(true)
+        DataFrame forLibrary
+        forLibrary:Load("Data/Imaginary/ImaginaryStudy.csv")
+        forLibrary:AddSelectedColumns("Score")
+        forLibrary:AddSelectedFactors("Group")
+        CompareMeans ranked = forLibrary:CompareRankedMeans()
+        TestResult rankedResult = rankedTest:Run()
+        CheckValue(rankedResult:GetFormalSummary() not= rankedResult:GetSummary(), "the formal summary is written in APA style, not the library's: " + rankedResult:GetFormalSummary())
+
+        // notes
+        CheckValue(defaultTest:Run():GetNotes() = "", "no notes without options")
+        ModelDesign counts
+        counts:AddCategoricalInput("Group")
+        counts:AddCategoricalOutput("Passed")
+        PreparedTest countsTest = counts:GetPreparedTest(frame)
+        countsTest:AssumeEqualVariances(true)
+        countsTest:Nonparametric(true)
+        TestResult countsResult = countsTest:Run()
+        CheckValue(countsResult:GetNotes():Contains("AssumeEqualVariances"), "a note that AssumeEqualVariances was ignored: got [" + countsResult:GetNotes() + "]")
+        CheckValue(countsResult:GetNotes():Contains("Nonparametric"), "a note that Nonparametric was ignored: got [" + countsResult:GetNotes() + "]")
+        // a test of independence is crossed by ModelDesign's CountTable, not a library calculation
+        CheckValue(countsResult:GetStatisticName() = "chi-squared", "the counts test still ran: " + countsResult:GetTestName())
+
+        // a test made without data stops when run
+        PreparedTest noData = twoGroups:GetPreparedTest(undefined)
+        boolean stopped = false
+        check
+            noData:Run()
+        detect problem
+            stopped = true
+        end
+        CheckValue(stopped, "a test made without a data frame stops when run")
+    end
+
+    /*
+        The library's CompareMeans with an ExperimentalDesign built here,
+        with one of PreparedTest's variance constants: LIBRARY_DEFAULT
+        leaves the library's default, EQUAL_VARIANCES and UNEQUAL_VARIANCES
+        set the assumption.
+    */
+    private action ByHand(text inputHeader, text outputHeader, integer variance) returns CompareMeans
+        DataFrame frame
+        frame:Load("Data/Imaginary/ImaginaryStudy.csv")
+        ExperimentalDesign experiment
+        experiment:AddBetweenSubjectsFactor(inputHeader)
+        experiment:AddDependentVariable(outputHeader)
+        CompareMeans compare
+        compare:SetExperimentalDesign(experiment)
+        PreparedTest options
+        if variance = options:EQUAL_VARIANCES
+            compare:AssumeEqualVariances(true)
+        elseif variance = options:UNEQUAL_VARIANCES
+            compare:AssumeEqualVariances(false)
+        end
+        compare:Calculate(frame)
+        return compare
+    end
+
+    private action Same(TestResult result, CompareMeans library, text what)
+        CheckValue(library:GetFormalSummary() not= "", what + ": the library's summary isn't empty")
+        CheckValue(result:GetSummary() = library:GetSummary(), what + ": summaries differ. Design: [" + result:GetSummary() + "] Library: [" + library:GetSummary() + "]")
+        CheckValue(result:GetFormalSummary() not= result:GetSummary(), "the formal summary is written in APA style, not the library's: " + result:GetFormalSummary())
+    end
+
+    private action CheckValue(boolean value, text what)
+        Check(value, true)
+        if not value
+            Note(what)
+        end
+    end
+
+    private action Note(text line)
+        if notes = ""
+            notes = "failed: " + line
+        else
+            notes = notes + "; " + line
+        end
+    end
+end

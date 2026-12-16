@@ -1,0 +1,35 @@
+package ModelDesign.StudentChoices.Choices
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    A categorical output with two categorical inputs.
+
+    The test the system should choose: no test yet (such as log-linear
+    models or logistic regression).
+
+    The data: Data/ModelDesign/StudentChoices/SkillsCheck.csv (imaginary; see the
+    README there).
+*/
+class NoTestCategoricalTwoInputsExample is ChoiceExample
+    on create
+        SetName("NoTestCategoricalTwoInputsExample")
+        SetFamily("Choices")
+        SetDataSet("SkillsCheck")
+        SetQuestion("A categorical output with two categorical inputs.")
+        SetExpected("no test yet (such as log-linear models or logistic regression)")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/SkillsCheck.csv")
+        ModelDesign design
+        design:AddCategoricalInput("time")
+        design:AddCategoricalInput("confidence")
+        design:AddCategoricalOutput("result")
+        return design:Run(frame)
+    end
+end

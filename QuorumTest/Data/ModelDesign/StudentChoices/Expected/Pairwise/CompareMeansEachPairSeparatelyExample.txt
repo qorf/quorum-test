@@ -1,0 +1,8 @@
+Test: Pairwise Two Sample t-test with Bonferroni Correction and pooled standard deviation
+KEY Pairwise Two Sample t-test with Bonferroni Correction and pooled standard deviation
+    pair Lecture - Discussion: difference = -7.449999999999989, statistic = -2.8375554799750793, p = NaN, adjusted p = 0.034955713403159325
+    pair Lecture - Project: difference = -9.414999999999992, statistic = -3.5859845428141464, p = NaN, adjusted p = 0.003547186869019287
+    pair Lecture - Online: difference = 1.769999999999996, statistic = 0.6741574764504547, p = NaN, adjusted p = 1.0
+    pair Discussion - Project: difference = -1.9650000000000034, statistic = -0.748429062839067, p = NaN, adjusted p = 1.0
+    pair Discussion - Online: difference = 9.219999999999985, statistic = 3.511712956425534, p = NaN, adjusted p = 0.004516731999293458
+    pair Project - Online: difference = 11.184999999999988, statistic = 4.260142019264601, p = NaN, adjusted p = 3.4740864773681205E-4

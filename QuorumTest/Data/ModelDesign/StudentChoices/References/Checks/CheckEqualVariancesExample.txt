@@ -1,0 +1,3 @@
+R 4.6.2: CheckEqualVariancesExample
+Brown-Forsythe (center median): F = 7.7744100682942534, df = 2, df2 = 74, p = 0.00086170479550811828
+Levene (center mean): F = 7.9489611406926795, df = 2, df2 = 74, p = 0.00074616764866920358

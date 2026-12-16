@@ -1,0 +1,6 @@
+Test: Paired t-test
+KEY Shapiro-Wilk normality test
+    group After: W = 0.9640977718339437, p = 0.3924227860114517
+    group Before: W = 0.9610262273423573, p = 0.328974126154736
+KEY Paired t-test: t = -3.3839443957119344, df = 29.0, df2 = NaN, p = 0.0010325280528023873; Cohen's d = -0.6178208929582049
+    t = -3.3839443957119344, p = 0.0010325280528023873, mean difference = -2.5633333333333255, d = -0.6178208929582049

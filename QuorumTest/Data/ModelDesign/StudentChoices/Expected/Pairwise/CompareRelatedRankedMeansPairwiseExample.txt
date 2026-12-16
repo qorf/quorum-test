@@ -1,0 +1,8 @@
+Test: Nemenyi-Tukey Multiple Comparisons Test
+KEY Nemenyi-Tukey Multiple Comparisons Test
+    pair Week1 - Week2: difference = 0.49999999999999956, statistic = 1.3693063937629142, p = NaN, adjusted p = 0.5186937676787973
+    pair Week1 - Week3: difference = 1.3400000000000003, statistic = 3.669741135284614, p = NaN, adjusted p = 0.0013866781393288008
+    pair Week1 - Week4: difference = 2.0000000000000004, statistic = 5.477225575051663, p = NaN, adjusted p = 2.586311367291927E-7
+    pair Week2 - Week3: difference = 0.8400000000000007, statistic = 2.3004347415216997, p = NaN, adjusted p = 0.09789339805433883
+    pair Week2 - Week4: difference = 1.5000000000000009, statistic = 4.107919181288748, p = NaN, adjusted p = 2.3347015167130003E-4
+    pair Week3 - Week4: difference = 0.6600000000000001, statistic = 1.8074844397670486, p = NaN, adjusted p = 0.2697039065248048

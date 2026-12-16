@@ -1,0 +1,171 @@
+package ModelDesign.Tests
+
+use Libraries.Testing.Test
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.TestChoice
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+
+/*
+    Checks the choices for the kinds added in step 3: normality checks,
+    variance checks and pairwise tests, for the designs that fit and the
+    ones the standard library can't do. Then runs a few on
+    Data/ImaginaryStudy.csv to check the notes for options that don't
+    apply to a kind, and the pairwise approach options themselves.
+*/
+class CheckChoiceTest is Test
+    text notes = ""
+    integer checked = 0
+    TestChoice tests
+
+    on create
+        SetName("Choosing checks and pairwise tests")
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            Note("stopped with an error: " + problem:GetErrorMessage())
+            SetPassed(false)
+        end
+        if notes = ""
+            SetMessage("all " + checked + " choices and every note matched")
+        else
+            SetMessage(notes)
+        end
+    end
+
+    private action RunChecks
+        ModelDesign alone
+        alone:AddNumericalOutput("Score")
+        ModelDesign groups
+        groups:AddCategoricalInput("Group")
+        groups:AddNumericalOutput("Score")
+        ModelDesign factorial
+        factorial:AddCategoricalInput("Group")
+        factorial:AddCategoricalInput("Class")
+        factorial:AddNumericalOutput("Score")
+        ModelDesign sessions
+        sessions:SetSubjectIdentifier("Person")
+        sessions:AddRepeatedInput("Session")
+        sessions:AddNumericalOutput("Score")
+        ModelDesign twoOutputs
+        twoOutputs:AddCategoricalInput("Group")
+        twoOutputs:AddNumericalOutput("Score")
+        twoOutputs:AddNumericalOutput("Hours")
+        ModelDesign twoAlone
+        twoAlone:AddNumericalOutput("Score")
+        twoAlone:AddNumericalOutput("Hours")
+        ModelDesign ranks
+        ranks:AddCategoricalInput("Group")
+        ranks:AddRankedOutput("Rating")
+        ModelDesign counts
+        counts:AddCategoricalInput("Group")
+        counts:AddCategoricalOutput("Passed")
+        ModelDesign correlation
+        correlation:AddNumericalInput("Hours")
+        correlation:AddNumericalOutput("Score")
+
+        // normality
+        Expect(alone:GetNormalityCheck(undefined), tests:CHECK_NORMALITY, "normality of one output")
+        Expect(twoAlone:GetNormalityCheck(undefined), tests:CHECK_NORMALITY, "normality of two outputs")
+        Expect(groups:GetNormalityCheck(undefined), tests:CHECK_NORMALITY, "normality by group")
+        Expect(sessions:GetNormalityCheck(undefined), tests:CHECK_NORMALITY, "normality by session")
+        Expect(factorial:GetNormalityCheck(undefined), tests:NO_TEST, "normality by two inputs")
+        Expect(twoOutputs:GetNormalityCheck(undefined), tests:NO_TEST, "normality of two outputs by group")
+        Expect(ranks:GetNormalityCheck(undefined), tests:NO_TEST, "normality of a ranked output")
+        Expect(correlation:GetNormalityCheck(undefined), tests:NO_TEST, "normality with a numerical input")
+
+        // variances
+        Expect(groups:GetVarianceCheck(undefined), tests:CHECK_VARIANCES, "variances by group")
+        Expect(sessions:GetVarianceCheck(undefined), tests:CHECK_VARIANCES, "sphericity by session")
+        Expect(twoOutputs:GetVarianceCheck(undefined), tests:CHECK_VARIANCES, "covariances of two outputs by group")
+        Expect(alone:GetVarianceCheck(undefined), tests:NO_TEST, "variances with no groups")
+        Expect(counts:GetVarianceCheck(undefined), tests:NO_TEST, "variances of a categorical output")
+
+        // pairwise
+        Expect(groups:GetPairwiseTest(undefined), tests:COMPARE_MEANS_PAIRWISE, "pairwise means")
+        Expect(factorial:GetPairwiseTest(undefined), tests:COMPARE_MEANS_PAIRWISE, "pairwise means, two inputs")
+        Expect(sessions:GetPairwiseTest(undefined), tests:COMPARE_MEANS_PAIRWISE, "pairwise means, repeated")
+        Expect(ranks:GetPairwiseTest(undefined), tests:COMPARE_RANKED_MEANS_PAIRWISE, "pairwise ranks")
+        Expect(counts:GetPairwiseTest(undefined), tests:COMPARE_COUNTS_PAIRWISE, "pairwise counts")
+        Expect(twoOutputs:GetPairwiseTest(undefined), tests:NO_TEST, "pairwise with two outputs")
+        Expect(alone:GetPairwiseTest(undefined), tests:NO_TEST, "pairwise with no groups")
+        Expect(correlation:GetPairwiseTest(undefined), tests:NO_TEST, "pairwise with a numerical input")
+        PreparedTest rankedPairs = groups:GetPairwiseTest(undefined)
+        rankedPairs:Nonparametric(true)
+        Expect(rankedPairs, tests:COMPARE_RANKED_MEANS_PAIRWISE, "pairwise, Nonparametric")
+        PreparedTest welchFactorial = factorial:GetPairwiseTest(undefined)
+        welchFactorial:AssumeEqualVariances(false)
+        Expect(welchFactorial, tests:NO_TEST, "pairwise, unequal variances, two inputs")
+
+        // the design's comparison is unchanged by the new kinds
+        Expect(groups:GetPreparedTest(undefined), tests:COMPARE_MEANS, "the comparison is still compare means")
+
+        // the approach options
+        PreparedTest approach = groups:GetPairwiseTest(undefined)
+        CheckValue(approach:GetPairwiseApproach() = approach:LIBRARY_DEFAULT, "no approach until one is set")
+        approach:CorrectForChosenPairs(true)
+        CheckValue(approach:GetPairwiseApproach() = approach:CHOSEN_PAIRS, "correcting for chosen pairs is set")
+        approach:CorrectForEveryPair(false)
+        CheckValue(approach:GetPairwiseApproach() = approach:CHOSEN_PAIRS, "turning off another approach leaves correcting for chosen pairs")
+        approach:CorrectForChosenPairs(false)
+        CheckValue(approach:GetPairwiseApproach() = approach:LIBRARY_DEFAULT, "turning it off goes back to the default")
+
+        // notes for options that don't apply
+        DataFrame frame
+        frame:Load("Data/Imaginary/ImaginaryStudy.csv")
+        PreparedTest compareWithApproach = groups:GetPreparedTest(frame)
+        compareWithApproach:CorrectForEveryPair(true)
+        compareWithApproach:UseMeanAsCenter(true)
+        TestResult compared = compareWithApproach:Run()
+        // the approach reaches the pairwise comparisons that run after the ANOVA (three groups), so no note
+        CheckValue(not compared:GetNotes():Contains("pairwise approach"), "no note about the approach, which the pairwise step after the comparison used: got [" + compared:GetNotes() + "]")
+        // UseMeanAsCenter reaches the check of equal variances before the ANOVA (Levene's test), so no note
+        CheckValue(not compared:GetNotes():Contains("UseMeanAsCenter"), "no note about UseMeanAsCenter, which the variance check before the comparison used: got [" + compared:GetNotes() + "]")
+
+        PreparedTest normalityWithOptions = groups:GetNormalityCheck(frame)
+        normalityWithOptions:Nonparametric(true)
+        normalityWithOptions:AssumeEqualVariances(true)
+        normalityWithOptions:CorrectForChosenPairs(true)
+        normalityWithOptions:BuildOnSignificantTest(true)
+        TestResult normality = normalityWithOptions:Run()
+        CheckValue(normality:GetNotes():Contains("Nonparametric"), "a note that Nonparametric doesn't apply to a normality check: got [" + normality:GetNotes() + "]")
+        CheckValue(normality:GetNotes():Contains("AssumeEqualVariances"), "a note that AssumeEqualVariances doesn't apply to a normality check: got [" + normality:GetNotes() + "]")
+        CheckValue(normality:GetNotes():Contains("pairwise approach"), "a note that the pairwise approach doesn't apply to a normality check: got [" + normality:GetNotes() + "]")
+        CheckValue(normality:GetNotes():Contains("BuildOnSignificantTest"), "a note that BuildOnSignificantTest doesn't apply to a normality check: got [" + normality:GetNotes() + "]")
+
+        PreparedTest pairsWithVariances = groups:GetPairwiseTest(frame)
+        pairsWithVariances:AssumeEqualVariances(false)
+        pairsWithVariances:CorrectForChosenPairs(true)
+        TestResult pairs = pairsWithVariances:Run()
+        CheckValue(pairs:GetNotes() = "", "no notes when the options apply to pairwise means: got [" + pairs:GetNotes() + "]")
+    end
+
+    private action Expect(PreparedTest test, integer expected, text what)
+        TestChoice choice = test:GetChoice()
+        checked = checked + 1
+        boolean right = choice:GetTest() = expected
+        Check(right, true)
+        if not right
+            Note(what + ": expected test " + expected + ", got " + choice:GetTest() + " (" + choice:ToText() + ")")
+        end
+    end
+
+    private action CheckValue(boolean value, text what)
+        Check(value, true)
+        if not value
+            Note(what)
+        end
+    end
+
+    private action Note(text line)
+        if notes = ""
+            notes = "failed: " + line
+        else
+            notes = notes + "; " + line
+        end
+    end
+end

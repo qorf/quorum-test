@@ -1,0 +1,193 @@
+package ModelDesign.Tests
+
+use Libraries.Testing.Test
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Tests.CorrelateGroups
+use Libraries.Compute.Math
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.TestChoice
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+
+/*
+    Checks the correlation kind added in step 4 (ModelDesign:GetCorrelation).
+
+    Choices: Pearson for numerical variables (inputs and outputs alike),
+    Spearman when any is ranked or with Nonparametric, Cramer's V for two
+    categorical variables, and no test for repeated inputs, a categorical
+    variable with a numerical one, three categorical variables, or a
+    single variable.
+
+    Runs, on Data/ImaginaryStudy.csv: Pearson's and Spearman's must give
+    exactly the summary and formal summary of the library's documented
+    call on the same columns (CorrelateSelectedColumns,
+    CorrelateSelectedRankedColumns) and, for a single pair, the coefficient
+    the library's result gives (GetCorrelation). Cramer's V, which
+    ModelDesign's CountTable computes, must equal R's.
+*/
+class CorrelationTest is Test
+    text notes = ""
+    integer checked = 0
+    TestChoice tests
+    Math math
+
+    on create
+        SetName("Correlations: choosing, and the same as the library")
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            Note("stopped with an error: " + problem:GetErrorMessage())
+            SetPassed(false)
+        end
+        if notes = ""
+            SetMessage("all " + checked + " choices matched, Pearson and Spearman equal the library's, and Cramer's V equals R's")
+        else
+            SetMessage(notes)
+        end
+    end
+
+    private action RunChecks
+        // choices
+        ModelDesign pearson
+        pearson:AddNumericalInput("Hours")
+        pearson:AddNumericalOutput("Score")
+        Expect(pearson:GetCorrelation(undefined), tests:CORRELATE, "two numerical variables")
+
+        ModelDesign outputsOnly
+        outputsOnly:AddNumericalOutput("Score")
+        outputsOnly:AddNumericalOutput("Hours")
+        outputsOnly:AddNumericalOutput("Rating")
+        Expect(outputsOnly:GetCorrelation(undefined), tests:CORRELATE, "three numerical outputs")
+
+        ModelDesign inputsOnly
+        inputsOnly:AddNumericalInput("Score")
+        inputsOnly:AddNumericalInput("Hours")
+        Expect(inputsOnly:GetCorrelation(undefined), tests:CORRELATE, "two numerical inputs")
+
+        ModelDesign spearman
+        spearman:AddRankedInput("Rating")
+        spearman:AddNumericalOutput("Score")
+        Expect(spearman:GetCorrelation(undefined), tests:CORRELATE_RANKED, "a ranked and a numerical variable")
+
+        PreparedTest nonparametric = pearson:GetCorrelation(undefined)
+        nonparametric:Nonparametric(true)
+        Expect(nonparametric, tests:CORRELATE_RANKED, "two numerical variables, Nonparametric")
+
+        ModelDesign cramer
+        cramer:AddCategoricalInput("Group")
+        cramer:AddCategoricalOutput("Passed")
+        Expect(cramer:GetCorrelation(undefined), tests:CORRELATE_COUNTS, "two categorical variables")
+
+        ModelDesign threeCategories
+        threeCategories:AddCategoricalInput("Group")
+        threeCategories:AddCategoricalInput("Class")
+        threeCategories:AddCategoricalOutput("Passed")
+        Expect(threeCategories:GetCorrelation(undefined), tests:NO_TEST, "three categorical variables")
+
+        ModelDesign mixed
+        mixed:AddCategoricalInput("Group")
+        mixed:AddNumericalOutput("Score")
+        Expect(mixed:GetCorrelation(undefined), tests:NO_TEST, "a categorical and a numerical variable")
+
+        ModelDesign repeated
+        repeated:SetSubjectIdentifier("Person")
+        repeated:AddRepeatedInput("Session")
+        repeated:AddNumericalOutput("Score")
+        Expect(repeated:GetCorrelation(undefined), tests:NO_TEST, "a repeated input")
+
+        ModelDesign single
+        single:AddNumericalOutput("Score")
+        Expect(single:GetCorrelation(undefined), tests:NO_TEST, "one variable")
+
+        // the comparison is unchanged
+        Expect(mixed:GetPreparedTest(undefined), tests:COMPARE_MEANS, "the comparison of a categorical and a numerical variable is still compare means")
+
+        // runs, against the library on the same columns
+        DataFrame frame
+        frame:Load("Data/Imaginary/ImaginaryStudy.csv")
+
+        CorrelateGroups pearsonLibrary = Library(false, "Score,Hours")
+        TestResult pearsonResult = pearson:GetCorrelation(frame):Run()
+        Same(pearsonResult, pearsonLibrary:GetSummary(), pearsonLibrary:GetFormalSummary(), "Pearson")
+        CheckCoefficient(pearsonResult, "Pearson's r", pearsonLibrary:GetResult():GetCorrelation(), "Pearson")
+
+        CorrelateGroups threeLibrary = Library(false, "Score,Hours,Rating")
+        TestResult threeResult = outputsOnly:GetCorrelation(frame):Run()
+        Same(threeResult, threeLibrary:GetSummary(), threeLibrary:GetFormalSummary(), "Pearson, three variables")
+        CheckValue(threeResult:GetEffectSizeName() = "", "no single coefficient for three variables: got [" + threeResult:GetEffectSizeName() + "]")
+
+        CorrelateGroups spearmanLibrary = Library(true, "Score,Rating")
+        TestResult spearmanResult = spearman:GetCorrelation(frame):Run()
+        Same(spearmanResult, spearmanLibrary:GetSummary(), spearmanLibrary:GetFormalSummary(), "Spearman")
+        CheckCoefficient(spearmanResult, "Spearman's rho", spearmanLibrary:GetResult():GetCorrelation(), "Spearman")
+
+        CorrelateGroups rankedLibrary = Library(true, "Score,Hours")
+        PreparedTest rankedTest = pearson:GetCorrelation(frame)
+        rankedTest:Nonparametric(true)
+        TestResult rankedResult = rankedTest:Run()
+        Same(rankedResult, rankedLibrary:GetSummary(), rankedLibrary:GetFormalSummary(), "Spearman by Nonparametric")
+        CheckValue(rankedResult:GetNotes() = "", "Nonparametric applies to a correlation: no note, got [" + rankedResult:GetNotes() + "]")
+
+        // Cramer's V: ModelDesign crosses the table itself (the library's CompareCounts on two selected
+        // columns compares their distributions instead), so it's checked against R: chisq.test(table(Group,
+        // Passed), correct = FALSE) on the same file gives chi-squared 16.5610859728507, df 2,
+        // p 0.000253399570145755 and V = sqrt(chi-squared / (30 * 1)) = 0.742991385612931
+        TestResult cramerResult = cramer:GetCorrelation(frame):Run()
+        CheckValue(cramerResult:GetTestName() = "Cramér's V", "Cramer's V is a test of independence's table: got [" + cramerResult:GetTestName() + "]")
+        CheckValue(cramerResult:GetStatisticName() = "chi-squared", "Cramer's V's significance is chi-squared: got [" + cramerResult:GetStatisticName() + "]")
+        CheckValue(math:AbsoluteValue(cramerResult:GetStatistic() - 16.5610859728507) < 0.000000001, "Cramer's V: chi-squared " + cramerResult:GetStatistic() + ", R 16.5610859728507")
+        CheckValue(math:AbsoluteValue(cramerResult:GetModelSignificance() - 0.000253399570145755) < 0.000000000001, "Cramer's V: p " + cramerResult:GetModelSignificance() + ", R 0.000253399570145755")
+        CheckValue(math:AbsoluteValue(cramerResult:GetEffectSize() - 0.742991385612931) < 0.000000001, "Cramer's V " + cramerResult:GetEffectSize() + ", R 0.742991385612931")
+        CheckValue(cramerResult:GetEffectSizeName() = "Cramer's V", "the coefficient is named Cramer's V: got [" + cramerResult:GetEffectSizeName() + "]")
+    end
+
+    // The library's correlation on its own frame, through the frame's selection.
+    private action Library(boolean ranked, text headers) returns CorrelateGroups
+        DataFrame frame
+        frame:Load("Data/Imaginary/ImaginaryStudy.csv")
+        frame:AddSelectedColumns(headers)
+        if ranked
+            return frame:CorrelateSelectedRankedColumns()
+        end
+        return frame:CorrelateSelectedColumns()
+    end
+
+    private action Same(TestResult result, text summary, text formal, text what)
+        CheckValue(summary not= "" and formal not= "", what + ": the library's summaries aren't empty")
+        CheckValue(result:GetSummary() = summary, what + ": summaries differ. Design: [" + result:GetSummary() + "] Library: [" + summary + "]")
+        CheckValue(result:GetFormalSummary() not= result:GetSummary(), "the formal summary is written in APA style, not the library's: " + result:GetFormalSummary())
+    end
+
+    private action CheckCoefficient(TestResult result, text name, number value, text what)
+        CheckValue(result:GetEffectSizeName() = name, what + ": coefficient named [" + result:GetEffectSizeName() + "], expected [" + name + "]")
+        CheckValue(result:GetEffectSize() = value, what + ": coefficient " + result:GetEffectSize() + ", library " + value)
+    end
+
+    private action Expect(PreparedTest test, integer expected, text what)
+        TestChoice choice = test:GetChoice()
+        checked = checked + 1
+        boolean right = choice:GetTest() = expected
+        Check(right, true)
+        if not right
+            Note(what + ": expected test " + expected + ", got " + choice:GetTest() + " (" + choice:ToText() + ")")
+        end
+    end
+
+    private action CheckValue(boolean value, text what)
+        Check(value, true)
+        if not value
+            Note(what)
+        end
+    end
+
+    private action Note(text line)
+        if notes = ""
+            notes = "failed: " + line
+        else
+            notes = notes + "; " + line
+        end
+    end
+end

@@ -1,0 +1,2 @@
+R 4.6.2: CompareRankedMeansEachPairSeparatelyExample
+pairwise Mann-Whitney, normal approximation with continuity correction, Bonferroni (p values):              East      North | North 0.001609822         NA | West  1.000000000 0.04118839

@@ -1,0 +1,184 @@
+package ModelDesign.Tests
+
+use Libraries.Containers.Array
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Variables.CategoricalVariable
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use Libraries.Compute.Statistics.Decisions.Results.Means.CompareMeansTableResult
+use Libraries.Compute.Statistics.Decisions.Results.Parts.EffectTest
+
+/*
+    Edge cases of RedesignAdoption.md's items 1 to 4 (2026-12-10), on the
+    imaginary StudentChoices data, against R 4.6.2 where there is a number:
+        - the copy keeps the comparison value and subject identifier, and a
+          no-test result keeps its design too;
+        - a reference level's defaults (the level order's first, or none),
+          ToText naming a chosen one, and an ANCOVA's F for program
+          (18.963542707219283, car's Anova Type II) unchanged by it;
+        - a one-sided test whose difference went the other way: SleepHours
+          against 8, greater, t = -3.7804320319649274, p =
+          0.99973760822621904, with a sentence saying so;
+        - a one-sample Wilcoxon with SetExpectedDifference(5) (the value
+          compared with): V = 551, p = 0.40637030044703826;
+        - SetExpectedDifference on a paired Wilcoxon: ignored with a note;
+        - expected proportions of the wrong length, proportions that don't
+          add to 1, and counts that don't add to the rows: each stops the
+          test with a message;
+        - no validator warning for groups of exactly 5 or subjects with equal
+          rows, and the warnings reach a result's notes through Run.
+*/
+class DesignFeatureEdgesTest is ReferenceTest
+    on create
+        SetName("ModelDesign: edge cases of the copy, reference levels, hypotheses and validator")
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            Note("stopped with an error: " + problem:GetErrorMessage())
+            SetPassed(false)
+        end
+        Finish("every edge case behaved as documented")
+    end
+
+    private action RunChecks
+        text lf = ""
+        lf = lf:GetLineFeed()
+
+        // the copy
+        ModelDesign oneSample
+        oneSample:AddNumericalOutput("hours")
+        oneSample:SetComparisonValue(8)
+        oneSample:SetSubjectIdentifier("student")
+        ModelDesign copy = oneSample:Copy()
+        CheckValue(copy:GetComparisonValue() = 8, "the copy keeps the comparison value: " + copy:GetComparisonValue())
+        CheckValue(copy:GetSubjectIdentifier() = "student", "the copy keeps the subject identifier: " + copy:GetSubjectIdentifier())
+        DataFrame skills
+        skills:Load("Data/ModelDesign/StudentChoices/SkillsCheck.csv")
+        ModelDesign noTest
+        noTest:AddCategoricalInput("time")
+        noTest:AddCategoricalInput("confidence")
+        noTest:AddCategoricalOutput("result")
+        TestResult none = noTest:Run(skills)
+        CheckValue(none:GetDesign() not= undefined, "a no-test result keeps its design")
+
+        // reference level defaults
+        ModelDesign levels
+        CategoricalVariable ordered = levels:AddCategoricalInput("program")
+        CheckValue(not ordered:HasReferenceLevel() and ordered:GetReferenceLevel() = "", "no reference level and no level order: empty")
+        ordered:SetLevelOrder("Standard,Workshop,Mentoring")
+        CheckValue(ordered:GetReferenceLevel() = "Standard" and not ordered:HasReferenceLevel(), "the default is the level order's first: " + ordered:GetReferenceLevel())
+        ordered:SetReferenceLevel("Mentoring")
+        CheckValue(ordered:GetReferenceLevel() = "Mentoring" and ordered:HasReferenceLevel(), "a chosen reference level: " + ordered:GetReferenceLevel())
+        CheckValue(ordered:ToText():Contains("reference level: Mentoring"), "ToText names it: " + ordered:ToText())
+
+        // the reference level doesn't change an ANCOVA's F
+        DataFrame programs
+        programs:Load("Data/ModelDesign/StudentChoices/PretestPosttest.csv")
+        Near(ProgramF(programs, ""), 18.963542707219283, 0.000001, "ANCOVA F for program, default reference")
+        Near(ProgramF(programs, "Mentoring"), 18.963542707219283, 0.000001, "ANCOVA F for program, Mentoring the reference")
+
+        // a one-sided test whose difference went the other way
+        DataFrame sleep
+        sleep:Load("Data/ModelDesign/StudentChoices/SleepHours.csv")
+        ModelDesign hours
+        hours:AddNumericalOutput("hours")
+        hours:SetComparisonValue(8)
+        PreparedTest wrongWay = hours:GetPreparedTest(sleep)
+        wrongWay:ExpectGreaterThan()
+        TestResult wrongResult = wrongWay:Run()
+        Near(wrongResult:GetStatistic(), -3.7804320319649274, 0.0000001, "t, the other way")
+        NearRelative(wrongResult:GetModelSignificance(), 0.99973760822621904, 0.000001, "p, the other way")
+        CheckValue(wrongResult:GetFormalSummary():Contains("The difference was in the opposite direction from the one tested."), "the summary says so: " + wrongResult:GetFormalSummary())
+
+        // a one-sample Wilcoxon against an expected difference
+        DataFrame waits
+        waits:Load("Data/ModelDesign/StudentChoices/WaitTimes.csv")
+        ModelDesign minutes
+        minutes:AddNumericalOutput("minutes")
+        PreparedTest shifted = minutes:GetPreparedTest(waits)
+        shifted:Nonparametric(true)
+        shifted:SetExpectedDifference(5)
+        NearRelative(shifted:Run():GetModelSignificance(), 0.40637030044703826, 0.000001, "one-sample Wilcoxon against 5")
+
+        // SetExpectedDifference on a paired Wilcoxon is ignored with a note
+        DataFrame stress
+        stress:Load("Data/ModelDesign/StudentChoices/PrePostStress.csv")
+        ModelDesign paired
+        paired:SetSubjectIdentifier("person")
+        paired:AddRepeatedInput("time")
+        paired:AddNumericalOutput("stress")
+        PreparedTest pairedShift = paired:GetPreparedTest(stress)
+        pairedShift:Nonparametric(true)
+        pairedShift:SetExpectedDifference(2)
+        TestResult pairedResult = pairedShift:Run()
+        CheckValue(pairedResult:GetNotes():Contains("SetExpectedDifference applies only to"), "a note that the expected difference was ignored: " + pairedResult:GetNotes())
+
+        // expected values that don't fit stop the test
+        DataFrame courses
+        courses:Load("Data/ModelDesign/StudentChoices/CourseChoices.csv")
+        ExpectStop(courses, "0.5,0.5", true, "need one value for each of the 4 categories", "proportions of the wrong length")
+        ExpectStop(courses, "0.4,0.3,0.2,0.2", true, "add up to", "proportions that add to 1.1")
+        ExpectStop(courses, "40,30,20,20", false, "not 100", "counts that add to 110")
+
+        // the validator: nothing at exactly 5 rows or equal measurements; warnings reach the notes
+        DataFrame five
+        five:LoadFromCommaSeparatedValue("group,score" + lf + "A,1" + lf + "A,2" + lf + "A,3" + lf + "A,4" + lf + "A,5" + lf + "B,6" + lf + "B,7" + lf + "B,8" + lf + "B,9" + lf + "B,10")
+        ModelDesign fiveDesign
+        fiveDesign:AddCategoricalInput("group")
+        fiveDesign:AddNumericalOutput("score")
+        TestResult fiveResult = fiveDesign:Run(five)
+        CheckValue(not fiveResult:GetNotes():Contains("has only"), "no warning for groups of 5: " + fiveResult:GetNotes())
+        TestResult equalResult = paired:Run(stress)
+        CheckValue(not equalResult:GetNotes():Contains("same number of rows"), "no warning when every subject has two rows: " + equalResult:GetNotes())
+        DataFrame small
+        small:LoadFromCommaSeparatedValue("group,score" + lf + "A,1" + lf + "A,2" + lf + "A,3" + lf + "B,6" + lf + "B,7" + lf + "B,8" + lf + "B,9" + lf + "B,10" + lf + "B,11")
+        TestResult smallResult = fiveDesign:Run(small)
+        CheckValue(smallResult:GetNotes():Contains("group's group A has only 3 rows"), "the warning reaches the notes: " + smallResult:GetNotes())
+    end
+
+    // The ANCOVA's F for program, with a reference level or "" for the default.
+    private action ProgramF(DataFrame frame, text reference) returns number
+        ModelDesign design
+        CategoricalVariable program = design:AddCategoricalInput("program")
+        if reference not= ""
+            program:SetReferenceLevel(reference)
+        end
+        design:AddNumericalControl("pretest")
+        design:AddNumericalOutput("posttest")
+        TestResult result = design:Run(frame)
+        CompareMeansTableResult table = cast(CompareMeansTableResult, result)
+        Array<EffectTest> rows = table:GetRows()
+        integer i = 0
+        repeat while i < rows:GetSize()
+            if rows:Get(i):GetName() = "program"
+                return rows:Get(i):GetF()
+            end
+            i = i + 1
+        end
+        number notANumber = 0
+        return notANumber:GetNotANumberValue()
+    end
+
+    // A goodness-of-fit test with expected values that must stop with a message containing some words.
+    private action ExpectStop(DataFrame frame, text values, boolean proportions, text words, text what)
+        ModelDesign design
+        design:AddCategoricalOutput("major")
+        PreparedTest test = design:GetPreparedTest(frame)
+        if proportions
+            test:SetExpectedProportions(values)
+        else
+            test:SetExpectedCounts(values)
+        end
+        text message = ""
+        check
+            TestResult never = test:Run()
+        detect problem
+            message = problem:GetErrorMessage()
+        end
+        CheckValue(message:Contains(words), what + " stops the test: [" + message + "]")
+    end
+end

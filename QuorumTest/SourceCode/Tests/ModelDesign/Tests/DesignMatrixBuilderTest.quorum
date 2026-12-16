@@ -1,0 +1,190 @@
+package ModelDesign.Tests
+
+use Libraries.Containers.Array
+use Libraries.Containers.HashTable
+use Libraries.Compute.Matrix
+use Libraries.Compute.Vector
+use Libraries.Compute.Statistics.Decisions.Models.DesignMatrixBuilder
+use Libraries.Compute.Statistics.Decisions.Models.ModelTerm
+
+/*
+    RedesignAdoption.md, item 5: the DesignMatrixBuilder that every model in
+    the Models package now builds its matrices with. On four made-up rows
+    (group A, B, C, A; age 20, 30, 40, 50; classroom R1, R1, R2, R2), with
+    the terms group, age and age:group, worked out by hand. R's
+    model.matrix(~ group + age + age:group) gives the same columns (it
+    names the last two groupB:age and groupC:age):
+        columns Intercept, groupB, groupC, age, age:groupB, age:groupC;
+        row 2 (group B, age 30) is 1, 1, 0, 30, 30, 0;
+        the map: group in columns 1 and 2, age in 3, age:group in 4 and 5;
+    with C as the reference level, the group columns are groupA and groupB;
+    the grid of group's levels; a made-up row's values; the rows of each
+    classroom (R1: rows 0 and 1; R2: rows 2 and 3) and a block of Z with
+    a random slope for age.
+*/
+class DesignMatrixBuilderTest is ReferenceTest
+    on create
+        SetName("Models: DesignMatrixBuilder's matrices and term map")
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            Note("stopped with an error: " + problem:GetErrorMessage())
+            SetPassed(false)
+        end
+        Finish("the design matrix, its map and Z match the hand-worked values")
+    end
+
+    private action RunChecks
+        Array<text> groupValues
+        Array<text> classroomValues
+        Matrix numbers
+        numbers:Fill(4, 1, 0)
+        AddRow(groupValues, classroomValues, numbers, 0, "A", 20, "R1")
+        AddRow(groupValues, classroomValues, numbers, 1, "B", 30, "R1")
+        AddRow(groupValues, classroomValues, numbers, 2, "C", 40, "R2")
+        AddRow(groupValues, classroomValues, numbers, 3, "A", 50, "R2")
+        Array<text> textHeaders
+        textHeaders:Add("group")
+        textHeaders:Add("classroom")
+        Array<Array<text>> texts
+        texts:Add(groupValues)
+        texts:Add(classroomValues)
+        Array<text> numberHeaders
+        numberHeaders:Add("age")
+        Array<text> groupLevels
+        groupLevels:Add("A")
+        groupLevels:Add("B")
+        groupLevels:Add("C")
+
+        DesignMatrixBuilder builder
+        builder:SetRows(textHeaders, texts, numberHeaders, numbers)
+        CheckValue(builder:GetRowCount() = 4, "4 rows set")
+        builder:SetLevels("group", groupLevels, 0)
+
+        ModelTerm group
+        group:AddFactor("group")
+        ModelTerm age
+        age:AddCovariate("age")
+        ModelTerm ageByGroup
+        ageByGroup:AddCovariate("age")
+        ageByGroup:AddFactor("group")
+        Array<ModelTerm> terms
+        terms:Add(group)
+        terms:Add(age)
+        terms:Add(ageByGroup)
+
+        Matrix x = builder:Build(terms)
+        CheckValue(x:GetRows() = 4 and x:GetColumns() = 6, "4 rows and 6 columns: " + x:GetRows() + " and " + x:GetColumns())
+        CheckValue(Joined(builder:GetColumnNames()) = "Intercept, groupB, groupC, age, age:groupB, age:groupC", "the column names: " + Joined(builder:GetColumnNames()))
+        CheckValue(Joined(builder:ColumnNames(terms)) = Joined(builder:GetColumnNames()), "ColumnNames gives the same names without building")
+        CheckRow(x, 1, "1.0, 1.0, 0.0, 30.0, 30.0, 0.0", "row 2 (B, 30)")
+        CheckRow(x, 3, "1.0, 0.0, 0.0, 50.0, 0.0, 0.0", "row 4 (A, 50)")
+        CheckValue(Integers(builder:GetColumnsForTerm("group")) = "1, 2", "group's columns: " + Integers(builder:GetColumnsForTerm("group")))
+        CheckValue(Integers(builder:GetColumnsForTerm("age")) = "3", "age's column: " + Integers(builder:GetColumnsForTerm("age")))
+        CheckValue(Integers(builder:GetColumnsForTerm("age:group")) = "4, 5", "age:group's columns: " + Integers(builder:GetColumnsForTerm("age:group")))
+        CheckValue(Integers(builder:GetColumnsForTerm("Intercept")) = "0", "the intercept's column")
+        CheckValue(builder:GetColumnsForTerm("sex"):IsEmpty(), "a term not in the matrix has no columns")
+        CheckValue(builder:GetTermForColumn(4) = "age:group" and builder:GetTermForColumn(0) = "Intercept", "the term of a column")
+        CheckValue(builder:GetColumnCount(group) = 2 and builder:GetColumnCount(ageByGroup) = 2, "each term's degrees of freedom")
+
+        // a smaller matrix keeps each term's coding
+        Array<ModelTerm> base
+        base:Add(age)
+        base:Add(group)
+        Matrix smaller = builder:Build(base)
+        CheckValue(Joined(builder:GetColumnNames()) = "Intercept, age, groupB, groupC", "the base model's names: " + Joined(builder:GetColumnNames()))
+        CheckValue(Integers(builder:GetColumnsForTerm("group")) = "2, 3", "the map follows the matrix just built")
+        CheckRow(smaller, 2, "1.0, 40.0, 0.0, 1.0", "row 3 of the base model (C, 40)")
+
+        // C as the reference level
+        builder:SetLevels("group", groupLevels, 2)
+        Array<ModelTerm> groupOnly
+        groupOnly:Add(group)
+        Matrix recoded = builder:Build(groupOnly)
+        CheckValue(Joined(builder:GetColumnNames()) = "Intercept, groupA, groupB", "with C the reference: " + Joined(builder:GetColumnNames()))
+        CheckRow(recoded, 2, "1.0, 0.0, 0.0", "row 3 (C) is all zeros past the intercept")
+
+        // every cell, and a made-up row
+        Array<text> headers
+        headers:Add("group")
+        CheckValue(builder:Grid(headers):GetSize() = 3, "the grid of group's levels has 3 cells")
+        HashTable<text, text> madeUp
+        madeUp:Add("group", "B")
+        HashTable<text, number> madeUpNumbers
+        madeUpNumbers:Add("age", 35)
+        CheckValue(Numbers(builder:RowValues(terms, madeUp, madeUpNumbers)) = "1.0, 0.0, 1.0, 35.0, 0.0, 35.0", "a made-up row (B, 35), C the reference: " + Numbers(builder:RowValues(terms, madeUp, madeUpNumbers)))
+
+        // the groups of a random effect, and a block of Z
+        Array<Array<integer>> groups = builder:GroupRows("classroom")
+        CheckValue(groups:GetSize() = 2, "two classrooms")
+        if groups:GetSize() = 2
+            CheckValue(Integers(groups:Get(0)) = "0, 1" and Integers(groups:Get(1)) = "2, 3", "each classroom's rows")
+            Matrix intercepts = builder:BuildRandomBlock(groups:Get(1), "")
+            CheckValue(intercepts:GetColumns() = 1 and intercepts:Get(1, 0) = 1, "Z for random intercepts is a column of 1s")
+            Matrix slopes = builder:BuildRandomBlock(groups:Get(1), "age")
+            CheckRow(slopes, 0, "1.0, 40.0", "Z's first row in R2, with a random slope for age")
+            CheckRow(slopes, 1, "1.0, 50.0", "Z's second row in R2")
+        end
+    end
+
+    private action AddRow(Array<text> groupValues, Array<text> classroomValues, Matrix numbers, integer row, text group, number age, text classroom)
+        groupValues:Add(group)
+        classroomValues:Add(classroom)
+        numbers:Set(row, 0, age)
+    end
+
+    private action CheckRow(Matrix x, integer row, text expected, text what)
+        text got = ""
+        integer c = 0
+        repeat while c < x:GetColumns()
+            if c > 0
+                got = got + ", "
+            end
+            got = got + x:Get(row, c)
+            c = c + 1
+        end
+        CheckValue(got = expected, what + ": [" + got + "], expected [" + expected + "]")
+    end
+
+    private action Joined(Array<text> values) returns text
+        text result = ""
+        integer i = 0
+        repeat while i < values:GetSize()
+            if i > 0
+                result = result + ", "
+            end
+            result = result + values:Get(i)
+            i = i + 1
+        end
+        return result
+    end
+
+    private action Integers(Array<integer> values) returns text
+        text result = ""
+        integer i = 0
+        repeat while i < values:GetSize()
+            if i > 0
+                result = result + ", "
+            end
+            result = result + values:Get(i)
+            i = i + 1
+        end
+        return result
+    end
+
+    private action Numbers(Vector values) returns text
+        text result = ""
+        integer i = 0
+        repeat while i < values:GetSize()
+            if i > 0
+                result = result + ", "
+            end
+            result = result + values:Get(i)
+            i = i + 1
+        end
+        return result
+    end
+end

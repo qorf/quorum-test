@@ -1,0 +1,5 @@
+Test: One-Way Multivariate Repeated Measures Analysis of Variance
+KEY One-Way Multivariate Repeated Measures Analysis of Variance: Pillai's trace F = 10.295374976552331, df = 4.0, df2 = 76.0, p = 1.0262654624921383E-6; Pillai's trace = 0.7028669190814336
+    row time, Pillai's trace = 0.7028669190814336: F = 10.295374976552331, df = 4.0, df2 = 76.0, p = 1.0262654624921383E-6
+    row time, Wilks' lambda = 0.3258715659982748: F = 13.907721242813981, df = 4.0, df2 = 74.0, p = 1.6546008719255556E-8
+    row time, Hotelling-Lawley trace = 1.9805040275451142: F = 17.82453624790603, df = 4.0, df2 = 72.0, p = 3.2812789777562545E-10

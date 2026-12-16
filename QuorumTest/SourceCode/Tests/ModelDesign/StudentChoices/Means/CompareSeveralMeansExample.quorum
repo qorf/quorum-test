@@ -1,0 +1,37 @@
+package ModelDesign.StudentChoices.Means
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Do the four teaching methods lead to different scores?
+
+    The test the system should choose: a one-way analysis of variance
+    (ANOVA), then Tukey's test.
+
+    The data: Data/ModelDesign/StudentChoices/TeachingMethods.csv (imaginary; see
+    the README there).
+
+    To notice: With four groups the system runs the ANOVA, and, because
+    it is significant, compares each pair of methods afterwards.
+*/
+class CompareSeveralMeansExample is ChoiceExample
+    on create
+        SetName("CompareSeveralMeansExample")
+        SetFamily("Means")
+        SetDataSet("TeachingMethods")
+        SetQuestion("Do the four teaching methods lead to different scores?")
+        SetExpected("a one-way analysis of variance (ANOVA), then Tukey's test")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/TeachingMethods.csv")
+        ModelDesign design
+        design:AddCategoricalInput("method")
+        design:AddNumericalOutput("score")
+        return design:Run(frame)
+    end
+end

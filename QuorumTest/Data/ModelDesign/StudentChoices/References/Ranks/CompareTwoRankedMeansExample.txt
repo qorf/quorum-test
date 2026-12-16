@@ -1,0 +1,4 @@
+R 4.6.2: CompareTwoRankedMeansExample
+Mann-Whitney (Tutored first), exact: W = U = 679.5, p = 0.00051832535607263582
+Mann-Whitney (Tutored first), normal approximation with continuity correction: W = U = 679.5, p = 0.0007096550725038675
+Mann-Whitney (Tutored first), normal approximation without continuity correction: W = U = 679.5, p = 0.0006907759869299035

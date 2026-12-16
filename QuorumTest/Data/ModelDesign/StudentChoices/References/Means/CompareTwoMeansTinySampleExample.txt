@@ -1,0 +1,6 @@
+R 4.6.2: CompareTwoMeansTinySampleExample
+Shapiro-Wilk Control: W = 0.91096847973982764, p = 0.44279843593249524
+Shapiro-Wilk Treatment: W = 0.81089478300245554, p = 0.073486293095164579
+Brown-Forsythe (center median): F = 0.081727122943745775, df = 1, df2 = 10, p = 0.78080480339183478
+Levene (center mean): F = 0.26567375177603775, df = 1, df2 = 10, p = 0.61745060935142271
+Welch's t-test (Control minus Treatment): t = -1.9940727681225008, df = 8.1650655720521517, p = 0.080535911088098738, mean difference = -7.7999999999999972, d (pooled standard deviation) = -1.1512784494592281

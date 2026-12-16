@@ -1,0 +1,41 @@
+package ModelDesign.StudentChoices.Means
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Do the three sections score differently, when their spreads differ?
+
+    The test the system should choose: Welch's ANOVA, then the Games-
+    Howell test.
+
+    The data: Data/ModelDesign/StudentChoices/UnevenSpread.csv (imaginary; see the
+    README there).
+
+    To notice: Boundary: the sections differ in size (12, 25, 40) and in
+    spread (standard deviations about 4, 10 and 20).
+    AssumeEqualVariances(false) asks for Welch's ANOVA.
+*/
+class CompareSeveralMeansUnequalVariancesExample is ChoiceExample
+    on create
+        SetName("CompareSeveralMeansUnequalVariancesExample")
+        SetFamily("Means")
+        SetDataSet("UnevenSpread")
+        SetQuestion("Do the three sections score differently, when their spreads differ?")
+        SetExpected("Welch's ANOVA, then the Games-Howell test")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/UnevenSpread.csv")
+        ModelDesign design
+        design:AddCategoricalInput("section")
+        design:AddNumericalOutput("score")
+        PreparedTest test = design:GetPreparedTest(frame)
+        test:AssumeEqualVariances(false)
+        return test:Run()
+    end
+end

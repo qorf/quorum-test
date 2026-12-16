@@ -1,0 +1,4 @@
+R 4.6.2: CompareTwoRelatedRankedMeansExample
+paired Wilcoxon signed-rank (After minus Before), normal approximation with continuity correction: V = 80, p = 0.0017681893775650312, |z| = 3.1266356062397764
+paired Wilcoxon signed-rank (After minus Before), normal approximation without continuity correction: V = 80, p = 0.0017073236144460255, |z| = 3.1369205917866183
+zeros (equal to the value, left out): 0; n used = 30

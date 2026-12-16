@@ -1,0 +1,39 @@
+package ModelDesign.StudentChoices.Correlation
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    The same question, by ranks.
+
+    The test the system should choose: Spearman's rank correlation.
+
+    The data: Data/ModelDesign/StudentChoices/OneOutlier.csv (imaginary; see the
+    README there).
+
+    To notice: Boundary: as a rank, the extreme point is only the
+    largest, so Spearman's rho is not significant.
+*/
+class CorrelateWithOutlierRankedExample is ChoiceExample
+    on create
+        SetName("CorrelateWithOutlierRankedExample")
+        SetFamily("Correlation")
+        SetDataSet("OneOutlier")
+        SetQuestion("The same question, by ranks.")
+        SetExpected("Spearman's rank correlation")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/OneOutlier.csv")
+        ModelDesign design
+        design:AddNumericalInput("x")
+        design:AddNumericalOutput("y")
+        PreparedTest test = design:GetPreparedTest(frame)
+        test:Nonparametric(true)
+        return test:Run()
+    end
+end

@@ -1,0 +1,3 @@
+Test: One-Way Analysis of Variance
+KEY One-Way Analysis of Variance: F = 8.7344297535043, df = 3.0, df2 = 76.0, p = 4.7603068928943775E-5; eta squared = 0.2563840112202412
+    row method: F = 8.7344297535043, df = 3, df error = 76, p = 4.7603068928943775E-5, partial eta squared = 0.2563840112202412

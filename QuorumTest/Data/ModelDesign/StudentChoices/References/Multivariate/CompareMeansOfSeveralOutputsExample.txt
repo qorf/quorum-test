@@ -1,0 +1,7 @@
+R 4.6.2: CompareMeansOfSeveralOutputsExample
+Box's M: M (chi-squared approximation) = 15.404169949613861, df = 12, p = 0.22007403703610562
+one-way MANOVA
+    row program, Pillai = 0.49818910557470469: F = 6.1922110202073837, df = 6, df2 = 112, p = 1.2291234824941233e-05
+    row program, Wilks = 0.5566781854906907: F = 6.238600279117569, df = 6, df2 = 110, p = 1.1532132335629577e-05
+    row program, Hotelling-Lawley = 0.69780805781262289: F = 6.2802725203136056, df = 6, df2 = 108, p = 1.0943172945090217e-05
+    row program, Roy = 0.50112776212261034: F = 9.3543848929553928, df = 3, df2 = 56, p = 4.1505305441888223e-05

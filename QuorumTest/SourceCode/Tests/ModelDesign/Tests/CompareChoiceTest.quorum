@@ -1,0 +1,166 @@
+package ModelDesign.Tests
+
+use Libraries.Testing.Test
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.TestChoice
+
+/*
+    Checks the comparisons added in step 2, and how a PreparedTest's
+    options change the choice: ranked outputs alone and with a repeated
+    input, categorical outputs with a repeated input, several outputs with
+    a repeated input, Nonparametric (ranking a numerical output), and
+    AssumeEqualVariances (unequal variances only with one input). Also
+    checks that options on a test leave the design's own Choose alone. No
+    data is read: the tests are made without a data frame.
+*/
+class CompareChoiceTest is Test
+    text notes = ""
+    integer checked = 0
+    TestChoice tests
+
+    on create
+        SetName("Choosing comparisons, with the test's options")
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            Note("stopped with an error: " + problem:GetErrorMessage())
+            SetPassed(false)
+        end
+        if notes = ""
+            SetMessage("all " + checked + " choices matched")
+        else
+            SetMessage(notes)
+        end
+    end
+
+    private action RunChecks
+        // ranked outputs
+        ModelDesign rankedAlone
+        rankedAlone:AddRankedOutput("Rating")
+        Expect(rankedAlone:Choose(), tests:COMPARE_RANKED_TO_VALUE, "ranked output alone")
+
+        ModelDesign rankedRepeated
+        rankedRepeated:SetSubjectIdentifier("Person")
+        rankedRepeated:AddRepeatedInput("Session")
+        rankedRepeated:AddRankedOutput("Rating")
+        Expect(rankedRepeated:Choose(), tests:COMPARE_RANKED_MEANS, "ranked output and a repeated input")
+
+        ModelDesign rankedFactorial
+        rankedFactorial:AddCategoricalInput("Group")
+        rankedFactorial:AddCategoricalInput("Class")
+        rankedFactorial:AddRankedOutput("Rating")
+        Expect(rankedFactorial:Choose(), tests:NO_TEST, "ranked output and two categorical inputs")
+
+        ModelDesign rankedMixed
+        rankedMixed:SetSubjectIdentifier("Person")
+        rankedMixed:AddCategoricalInput("Group")
+        rankedMixed:AddRepeatedInput("Session")
+        rankedMixed:AddRankedOutput("Rating")
+        Expect(rankedMixed:Choose(), tests:NO_TEST, "ranked output, a categorical and a repeated input")
+
+        // categorical outputs with a repeated input
+        ModelDesign countsRepeated
+        countsRepeated:SetSubjectIdentifier("Person")
+        countsRepeated:AddRepeatedInput("Session")
+        countsRepeated:AddCategoricalOutput("Passed")
+        Expect(countsRepeated:Choose(), tests:COMPARE_COUNTS, "categorical output and a repeated input")
+
+        ModelDesign countsMixed
+        countsMixed:SetSubjectIdentifier("Person")
+        countsMixed:AddCategoricalInput("Group")
+        countsMixed:AddRepeatedInput("Session")
+        countsMixed:AddCategoricalOutput("Passed")
+        Expect(countsMixed:Choose(), tests:NO_TEST, "categorical output, a categorical and a repeated input")
+
+        // several outputs with a repeated input (repeated measures MANOVA)
+        ModelDesign repeatedManova
+        repeatedManova:SetSubjectIdentifier("Person")
+        repeatedManova:AddRepeatedInput("Session")
+        repeatedManova:AddNumericalOutput("A")
+        repeatedManova:AddNumericalOutput("B")
+        Expect(repeatedManova:Choose(), tests:COMPARE_MEANS, "two numerical outputs and a repeated input")
+
+        // Nonparametric ranks a numerical output
+        ModelDesign groups
+        groups:AddCategoricalInput("Group")
+        groups:AddNumericalOutput("Score")
+        PreparedTest ranked = groups:GetPreparedTest(undefined)
+        ranked:Nonparametric(true)
+        Expect(ranked:GetChoice(), tests:COMPARE_RANKED_MEANS, "Nonparametric: numerical output and a categorical input")
+        Expect(groups:Choose(), tests:COMPARE_MEANS, "the design's own Choose ignores the test's options")
+
+        ModelDesign alone
+        alone:AddNumericalOutput("Score")
+        PreparedTest rankedAloneTest = alone:GetPreparedTest(undefined)
+        rankedAloneTest:Nonparametric(true)
+        Expect(rankedAloneTest:GetChoice(), tests:COMPARE_RANKED_TO_VALUE, "Nonparametric: numerical output alone")
+
+        ModelDesign sessions
+        sessions:SetSubjectIdentifier("Person")
+        sessions:AddRepeatedInput("Session")
+        sessions:AddNumericalOutput("Score")
+        PreparedTest rankedSessions = sessions:GetPreparedTest(undefined)
+        rankedSessions:Nonparametric(true)
+        Expect(rankedSessions:GetChoice(), tests:COMPARE_RANKED_MEANS, "Nonparametric: numerical output and a repeated input")
+
+        ModelDesign twoOutputs
+        twoOutputs:AddCategoricalInput("Group")
+        twoOutputs:AddNumericalOutput("A")
+        twoOutputs:AddNumericalOutput("B")
+        PreparedTest rankedTwo = twoOutputs:GetPreparedTest(undefined)
+        rankedTwo:Nonparametric(true)
+        Expect(rankedTwo:GetChoice(), tests:NO_TEST, "Nonparametric: two numerical outputs")
+
+        // variances
+        PreparedTest welch = groups:GetPreparedTest(undefined)
+        welch:AssumeEqualVariances(false)
+        Expect(welch:GetChoice(), tests:COMPARE_MEANS, "unequal variances with one input")
+
+        ModelDesign factorial
+        factorial:AddCategoricalInput("Group")
+        factorial:AddCategoricalInput("Class")
+        factorial:AddNumericalOutput("Score")
+        PreparedTest welchFactorial = factorial:GetPreparedTest(undefined)
+        welchFactorial:AssumeEqualVariances(false)
+        Expect(welchFactorial:GetChoice(), tests:NO_TEST, "unequal variances with two inputs")
+        PreparedTest equalFactorial = factorial:GetPreparedTest(undefined)
+        equalFactorial:AssumeEqualVariances(true)
+        Expect(equalFactorial:GetChoice(), tests:COMPARE_MEANS, "equal variances with two inputs")
+
+        PreparedTest welchManova = twoOutputs:GetPreparedTest(undefined)
+        welchManova:AssumeEqualVariances(false)
+        Expect(welchManova:GetChoice(), tests:NO_TEST, "unequal variances with two outputs")
+
+        PreparedTest defaults = groups:GetPreparedTest(undefined)
+        CheckValue(defaults:GetVarianceAssumption() = defaults:LIBRARY_DEFAULT, "a new test uses the library's default variances")
+        CheckValue(not defaults:IsNonparametric(), "a new test isn't nonparametric")
+    end
+
+    private action Expect(TestChoice choice, integer test, text what)
+        checked = checked + 1
+        boolean right = choice:GetTest() = test
+        Check(right, true)
+        if not right
+            Note(what + ": expected test " + test + ", got " + choice:GetTest() + " (" + choice:ToText() + ")")
+        end
+    end
+
+    private action CheckValue(boolean value, text what)
+        Check(value, true)
+        if not value
+            Note(what)
+        end
+    end
+
+    private action Note(text line)
+        if notes = ""
+            notes = "failed: " + line
+        else
+            notes = notes + "; " + line
+        end
+    end
+end

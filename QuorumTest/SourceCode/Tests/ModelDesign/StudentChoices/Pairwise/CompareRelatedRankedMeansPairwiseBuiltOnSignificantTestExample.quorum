@@ -1,0 +1,40 @@
+package ModelDesign.StudentChoices.Pairwise
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Which weeks differ, by ranks, with Conover's test?
+
+    The test the system should choose: the Conover-Iman test for related
+    samples with Bonferroni's correction.
+
+    The data: Data/ModelDesign/StudentChoices/RecallOverWeeks.csv (imaginary; see
+    the README there).
+*/
+class CompareRelatedRankedMeansPairwiseBuiltOnSignificantTestExample is ChoiceExample
+    on create
+        SetName("CompareRelatedRankedMeansPairwiseBuiltOnSignificantTestExample")
+        SetFamily("Pairwise")
+        SetDataSet("RecallOverWeeks")
+        SetQuestion("Which weeks differ, by ranks, with Conover's test?")
+        SetExpected("the Conover-Iman test for related samples with Bonferroni's correction")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/RecallOverWeeks.csv")
+        ModelDesign design
+        design:SetSubjectIdentifier("person")
+        design:AddRepeatedInput("week")
+        design:AddNumericalOutput("recall")
+        PreparedTest test = design:GetPairwiseTest(frame)
+        test:Nonparametric(true)
+        test:CorrectForChosenPairs(true)
+        test:BuildOnSignificantTest(true)
+        return test:Run()
+    end
+end

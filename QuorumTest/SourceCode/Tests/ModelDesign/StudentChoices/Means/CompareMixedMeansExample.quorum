@@ -1,0 +1,41 @@
+package ModelDesign.StudentChoices.Means
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Do coached people improve faster across sessions than self-taught
+    ones?
+
+    The test the system should choose: a mixed ANOVA (one between-
+    subjects and one within-subjects factor).
+
+    The data: Data/ModelDesign/StudentChoices/PracticeByGroup.csv (imaginary; see
+    the README there).
+
+    To notice: The group is a categorical input (between people); the
+    session is repeated (within people). The interaction answers the
+    question.
+*/
+class CompareMixedMeansExample is ChoiceExample
+    on create
+        SetName("CompareMixedMeansExample")
+        SetFamily("Means")
+        SetDataSet("PracticeByGroup")
+        SetQuestion("Do coached people improve faster across sessions than self-taught ones?")
+        SetExpected("a mixed ANOVA (one between-subjects and one within-subjects factor)")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/PracticeByGroup.csv")
+        ModelDesign design
+        design:SetSubjectIdentifier("person")
+        design:AddCategoricalInput("group")
+        design:AddRepeatedInput("session")
+        design:AddNumericalOutput("score")
+        return design:Run(frame)
+    end
+end

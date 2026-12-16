@@ -1,0 +1,5 @@
+Test: Conover-Iman Multiple Comparisons Test with tie correction and Bonferroni Correction
+KEY Conover-Iman Multiple Comparisons Test with tie correction and Bonferroni Correction
+    pair North - East: difference = 22.06666666666664, statistic = 3.60889097999569, p = NaN, adjusted p = 0.0015388245502454127
+    pair North - West: difference = 16.733333333333306, statistic = 2.736651468214253, p = NaN, adjusted p = 0.022572028304539603
+    pair East - West: difference = -5.333333333333336, statistic = -0.8722395117814371, p = NaN, adjusted p = 1.0

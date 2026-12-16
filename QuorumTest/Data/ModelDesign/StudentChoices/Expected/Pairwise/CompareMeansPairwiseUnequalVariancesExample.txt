@@ -1,0 +1,5 @@
+Test: Games-Howell Multiple Comparisons Test with Welch Correction
+KEY Games-Howell Multiple Comparisons Test with Welch Correction
+    pair Small - Medium: difference = 1.6490000000000293, statistic = 0.6407629884864898, p = NaN, adjusted p = 0.798792186425751
+    pair Small - Large: difference = 10.532500000000027, statistic = 3.1095026428127084, p = NaN, adjusted p = 0.008540338084701449
+    pair Medium - Large: difference = 8.883499999999998, statistic = 2.4904652024482576, p = NaN, adjusted p = 0.04043036865306304

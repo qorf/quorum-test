@@ -1,0 +1,4 @@
+R 4.6.2: CompareRanksToValueExample
+one-sample Wilcoxon signed-rank against 3, normal approximation with continuity correction: V = 895, p = 0.57690645414780328, |z| = 0.55790910450740505
+one-sample Wilcoxon signed-rank against 3, normal approximation without continuity correction: V = 895, p = 0.57410826745256882, |z| = 0.56201137733466544
+zeros (equal to the value, left out): 33; n used = 57

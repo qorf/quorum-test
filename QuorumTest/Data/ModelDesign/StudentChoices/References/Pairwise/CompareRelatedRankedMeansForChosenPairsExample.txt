@@ -1,0 +1,8 @@
+R 4.6.2: CompareRelatedRankedMeansForChosenPairsExample
+Dunn for related samples, by formula (z = difference of mean ranks / sqrt(k(k + 1) / 6n)):
+    pair Week1 - Week2: statistic = 1.3693063937629153, p = 0.17090352023079744, Bonferroni p = 1
+    pair Week1 - Week3: statistic = 3.669741135284613, p = 0.00024279621360694058, Bonferroni p = 0.0014567772816416434
+    pair Week1 - Week4: statistic = 5.4772255750516612, p = 4.3204630578274962e-08, Bonferroni p = 2.5922778346964978e-07
+    pair Week2 - Week3: statistic = 2.3004347415216975, p = 0.021423602474813494, Bonferroni p = 0.12854161484888096
+    pair Week2 - Week4: statistic = 4.1079191812887466, p = 3.9923974769013245e-05, Bonferroni p = 0.00023954384861407947
+    pair Week3 - Week4: statistic = 1.8074844397670486, p = 0.070686778680216097, Bonferroni p = 0.42412067208129656

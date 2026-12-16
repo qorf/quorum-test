@@ -1,0 +1,679 @@
+package ModelDesign.Tests
+
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Variables.ModelVariable
+use Libraries.Compute.Statistics.Decisions.Variables.NumericalVariable
+use Libraries.Compute.Statistics.Decisions.TestChoice
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+
+/*
+    Step 2 of Plans/DataScience/ModelDesignTestPlan.md: ModelDesign's
+    choices, as a table, with no data read.
+
+    Each row is a design, the options (kind, Nonparametric, the variance
+    assumption, UseMixedModel) and the choice expected. Each row is asked
+    through every way of choosing that can take its options: Choose(),
+    Choose(nonparametric, variance), Choose(kind, nonparametric, variance),
+    Choose(kind, nonparametric, variance, mixedModel), and a
+    PreparedTest's GetChoice with the same options set. A supported
+    choice's name must contain the words given; a choice of no test, its
+    reason.
+
+    Part 1 reaches every TestChoice constant. Part 2 is the NO_TEST
+    register (N1 to N47 in the plan): every place ModelDesign chooses no
+    test, with its reason's text. When one of those tests is built, its row
+    moves from part 2 to part 1.
+
+    Part 3 checks that each of ModelDesign's Get... actions makes a test of
+    the right kind.
+*/
+class DesignChoiceTableTest is ReferenceTest
+    TestChoice tests
+    PreparedTest options
+    integer rows = 0
+
+    on create
+        SetName("ModelDesign: the table of choices and the NO_TEST register")
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            Note("stopped with an error: " + problem:GetErrorMessage())
+            SetPassed(false)
+        end
+        Finish(rows + " rows of the table chose as expected, through every Choose overload and GetChoice")
+    end
+
+    private action RunChecks
+        SupportedChoices()
+        NoTestRegister()
+        GetActions()
+    end
+
+    // ----------------------------------------------------------------
+    // Part 1: every supported choice
+    // ----------------------------------------------------------------
+    private action SupportedChoices
+        integer compare = options:COMPARE
+        integer normality = options:CHECK_NORMALITY
+        integer variances = options:CHECK_VARIANCES
+        integer pairwise = options:COMPARE_PAIRWISE
+        integer correlate = options:CORRELATE
+        integer slopes = options:CHECK_SLOPES
+        integer byDefault = options:LIBRARY_DEFAULT
+        integer equal = options:EQUAL_VARIANCES
+        integer unequal = options:UNEQUAL_VARIANCES
+
+        // COMPARE_TO_VALUE
+        ModelDesign oneSample
+        oneSample:AddNumericalOutput("Score")
+        Expect(oneSample, compare, false, byDefault, false, tests:COMPARE_TO_VALUE, "one-sample t-test", "one numerical output")
+        Expect(oneSample, compare, false, equal, false, tests:COMPARE_TO_VALUE, "one-sample t-test", "one numerical output, equal variances")
+
+        // COMPARE_MEANS: two-sample or one-way, with each variance assumption
+        ModelDesign oneWay
+        oneWay:AddCategoricalInput("Group")
+        oneWay:AddNumericalOutput("Score")
+        Expect(oneWay, compare, false, byDefault, false, tests:COMPARE_MEANS, "compare means", "one-way, library default")
+        Expect(oneWay, compare, false, equal, false, tests:COMPARE_MEANS, "compare means", "one-way, equal variances (Student, ANOVA)")
+        Expect(oneWay, compare, false, unequal, false, tests:COMPARE_MEANS, "compare means", "one-way, unequal variances (Welch)")
+        // a variance assumption is noted only for repeated measures, where sphericity replaces it
+        CheckValue(not oneWay:Choose(false, equal):GetReason():Contains("sphericity"), "no variance note without repeated measures: " + oneWay:Choose(false, equal):GetReason())
+
+        ModelDesign factorial
+        factorial:AddCategoricalInput("Group")
+        factorial:AddCategoricalInput("Level")
+        factorial:AddNumericalOutput("Score")
+        Expect(factorial, compare, false, byDefault, false, tests:COMPARE_MEANS, "compare means", "factorial ANOVA")
+        Expect(factorial, compare, false, equal, false, tests:COMPARE_MEANS, "compare means", "factorial ANOVA, equal variances")
+
+        ModelDesign repeated
+        repeated:SetSubjectIdentifier("Person")
+        repeated:AddRepeatedInput("Session")
+        repeated:AddNumericalOutput("Score")
+        Expect(repeated, compare, false, byDefault, false, tests:COMPARE_MEANS, "compare means", "repeated measures (or paired t-test)")
+        // the repeated measures ANOVA isn't a model: UseMixedModel doesn't change it
+        Expect(repeated, compare, false, byDefault, true, tests:COMPARE_MEANS, "compare means", "repeated measures with UseMixedModel")
+        CheckValue(repeated:Choose(false, equal):GetReason():Contains("the variances are checked by sphericity instead"), "repeated measures with a variance assumption: the note says sphericity: " + repeated:Choose(false, equal):GetReason())
+        CheckValue(not repeated:Choose(false, byDefault):GetReason():Contains("sphericity instead"), "repeated measures, library default: no note")
+
+        ModelDesign mixed
+        mixed:SetSubjectIdentifier("Person")
+        mixed:AddCategoricalInput("Group")
+        mixed:AddRepeatedInput("Session")
+        mixed:AddNumericalOutput("Score")
+        Expect(mixed, compare, false, byDefault, false, tests:COMPARE_MEANS, "compare means", "mixed ANOVA")
+
+        ModelDesign manova
+        manova:AddCategoricalInput("Group")
+        manova:AddNumericalOutput("A")
+        manova:AddNumericalOutput("B")
+        Expect(manova, compare, false, byDefault, false, tests:COMPARE_MEANS, "MANOVA", "MANOVA")
+        Expect(manova, compare, false, equal, false, tests:COMPARE_MEANS, "MANOVA", "MANOVA, equal variances")
+
+        // COMPARE_RANKED_MEANS
+        ModelDesign rankedGroups
+        rankedGroups:AddCategoricalInput("Group")
+        rankedGroups:AddRankedOutput("Rating")
+        Expect(rankedGroups, compare, false, byDefault, false, tests:COMPARE_RANKED_MEANS, "Mann-Whitney or Kruskal-Wallis", "ranked output by group")
+        Expect(oneWay, compare, true, byDefault, false, tests:COMPARE_RANKED_MEANS, "Mann-Whitney or Kruskal-Wallis", "numerical output by group, Nonparametric")
+        ModelDesign rankedRepeated
+        rankedRepeated:SetSubjectIdentifier("Person")
+        rankedRepeated:AddRepeatedInput("Session")
+        rankedRepeated:AddRankedOutput("Rating")
+        Expect(rankedRepeated, compare, false, byDefault, false, tests:COMPARE_RANKED_MEANS, "Wilcoxon signed-rank or Friedman", "ranked output across sessions")
+        Expect(repeated, compare, true, byDefault, false, tests:COMPARE_RANKED_MEANS, "Wilcoxon signed-rank or Friedman", "numerical output across sessions, Nonparametric")
+
+        // CORRELATE and CORRELATE_RANKED
+        ModelDesign pearson
+        pearson:AddNumericalInput("Hours")
+        pearson:AddNumericalOutput("Score")
+        Expect(pearson, compare, false, byDefault, false, tests:CORRELATE, "Pearson", "numerical input and output")
+        Expect(pearson, compare, true, byDefault, false, tests:CORRELATE_RANKED, "Spearman", "numerical input and output, Nonparametric")
+        ModelDesign outputsOnly
+        outputsOnly:AddNumericalOutput("A")
+        outputsOnly:AddNumericalOutput("B")
+        Expect(outputsOnly, compare, false, byDefault, false, tests:CORRELATE, "each pair", "two numerical outputs alone")
+        ModelDesign rankedInput
+        rankedInput:AddRankedInput("Rating")
+        rankedInput:AddNumericalOutput("Score")
+        Expect(rankedInput, compare, false, byDefault, false, tests:CORRELATE_RANKED, "Spearman", "ranked input, numerical output")
+        ModelDesign rankedOutput
+        rankedOutput:AddNumericalInput("Hours")
+        rankedOutput:AddRankedOutput("Rating")
+        Expect(rankedOutput, compare, false, byDefault, false, tests:CORRELATE_RANKED, "Spearman", "numerical input, ranked output")
+
+        // REGRESSION
+        ModelDesign regression
+        regression:AddNumericalInput("Hours")
+        regression:AddNumericalInput("Sleep")
+        regression:AddNumericalOutput("Score")
+        Expect(regression, compare, false, byDefault, false, tests:REGRESSION, "regression", "two numerical inputs")
+
+        // COMPARE_COUNTS
+        ModelDesign goodness
+        goodness:AddCategoricalOutput("Passed")
+        Expect(goodness, compare, false, byDefault, false, tests:COMPARE_COUNTS, "goodness of fit", "categorical output alone")
+        ModelDesign independence
+        independence:AddCategoricalInput("Group")
+        independence:AddCategoricalOutput("Passed")
+        Expect(independence, compare, false, byDefault, false, tests:COMPARE_COUNTS, "independence", "categorical input and output")
+        ModelDesign mcnemar
+        mcnemar:SetSubjectIdentifier("Person")
+        mcnemar:AddRepeatedInput("Session")
+        mcnemar:AddCategoricalOutput("Passed")
+        Expect(mcnemar, compare, false, byDefault, false, tests:COMPARE_COUNTS, "McNemar, McNemar-Bowker or Cochran's Q", "categorical output across sessions")
+
+        // PRINCIPAL_COMPONENTS
+        ModelDesign components
+        components:AddNumericalInput("A")
+        components:AddNumericalInput("B")
+        components:AddNumericalInput("C")
+        Expect(components, compare, false, byDefault, false, tests:PRINCIPAL_COMPONENTS, "principal components", "three numerical inputs, no output")
+
+        // COMPARE_RANKED_TO_VALUE
+        ModelDesign rankedValue
+        rankedValue:AddRankedOutput("Rating")
+        Expect(rankedValue, compare, false, byDefault, false, tests:COMPARE_RANKED_TO_VALUE, "Wilcoxon signed-rank", "ranked output alone")
+        Expect(oneSample, compare, true, byDefault, false, tests:COMPARE_RANKED_TO_VALUE, "Wilcoxon signed-rank", "numerical output alone, Nonparametric")
+
+        // CHECK_NORMALITY
+        Expect(oneSample, normality, false, byDefault, false, tests:CHECK_NORMALITY, "Shapiro-Wilk", "normality of one output")
+        Expect(outputsOnly, normality, false, byDefault, false, tests:CHECK_NORMALITY, "Shapiro-Wilk", "normality of each of two outputs")
+        Expect(oneWay, normality, false, byDefault, false, tests:CHECK_NORMALITY, "in each group", "normality in each group")
+        Expect(repeated, normality, false, byDefault, false, tests:CHECK_NORMALITY, "in each group", "normality in each session")
+
+        // CHECK_VARIANCES
+        Expect(oneWay, variances, false, byDefault, false, tests:CHECK_VARIANCES, "Levene or Brown-Forsythe", "variances across groups")
+        Expect(factorial, variances, false, byDefault, false, tests:CHECK_VARIANCES, "Levene or Brown-Forsythe", "variances across two inputs' cells")
+        Expect(repeated, variances, false, byDefault, false, tests:CHECK_VARIANCES, "Mauchly", "sphericity across sessions")
+        Expect(manova, variances, false, byDefault, false, tests:CHECK_VARIANCES, "Box's M", "covariances of two outputs across groups")
+
+        // COMPARE_MEANS_PAIRWISE, COMPARE_RANKED_MEANS_PAIRWISE, COMPARE_COUNTS_PAIRWISE
+        Expect(oneWay, pairwise, false, byDefault, false, tests:COMPARE_MEANS_PAIRWISE, "Tukey, Games-Howell or Bonferroni", "pairwise means by group")
+        Expect(oneWay, pairwise, false, unequal, false, tests:COMPARE_MEANS_PAIRWISE, "Tukey, Games-Howell or Bonferroni", "pairwise means, unequal variances (Games-Howell)")
+        Expect(factorial, pairwise, false, byDefault, false, tests:COMPARE_MEANS_PAIRWISE, "Tukey, Games-Howell or Bonferroni", "pairwise means across two inputs")
+        Expect(repeated, pairwise, false, byDefault, false, tests:COMPARE_MEANS_PAIRWISE, "Tukey, Games-Howell or Bonferroni", "pairwise means across sessions")
+        Expect(rankedGroups, pairwise, false, byDefault, false, tests:COMPARE_RANKED_MEANS_PAIRWISE, "Nemenyi, Dunn or Conover", "pairwise ranks by group")
+        Expect(oneWay, pairwise, true, byDefault, false, tests:COMPARE_RANKED_MEANS_PAIRWISE, "Nemenyi, Dunn or Conover", "pairwise numerical output by group, Nonparametric")
+        Expect(independence, pairwise, false, byDefault, false, tests:COMPARE_COUNTS_PAIRWISE, "pairwise comparisons of counts", "pairwise counts by group")
+
+        // CORRELATE as a kind: Pearson, Spearman, Cramer's V
+        Expect(regression, correlate, false, byDefault, false, tests:CORRELATE, "Pearson", "correlate three numerical variables")
+        Expect(regression, correlate, true, byDefault, false, tests:CORRELATE_RANKED, "Spearman", "correlate three numerical variables, Nonparametric")
+        Expect(rankedInput, correlate, false, byDefault, false, tests:CORRELATE_RANKED, "Spearman", "correlate a ranked and a numerical variable")
+        Expect(independence, correlate, false, byDefault, false, tests:CORRELATE_COUNTS, "Cramér's V", "correlate two categorical variables")
+
+        // ANCOVA, MANCOVA, CHECK_SLOPES
+        ModelDesign ancova
+        ancova:AddCategoricalInput("Group")
+        ancova:AddNumericalControl("Age")
+        ancova:AddNumericalOutput("Score")
+        Expect(ancova, compare, false, byDefault, false, tests:ANCOVA, "analysis of covariance (ANCOVA)", "ANCOVA")
+        Expect(ancova, compare, false, equal, false, tests:ANCOVA, "analysis of covariance (ANCOVA)", "ANCOVA, equal variances")
+        Expect(ancova, compare, false, byDefault, true, tests:ANCOVA, "analysis of covariance (ANCOVA)", "ANCOVA with UseMixedModel (nothing repeated, so no change)")
+        Expect(ancova, slopes, false, byDefault, false, tests:CHECK_SLOPES, "homogeneity of slopes", "slopes check of an ANCOVA")
+        ModelDesign blocked
+        blocked:AddCategoricalInput("Group")
+        blocked:AddCategoricalControl("Block")
+        blocked:AddNumericalOutput("Score")
+        Expect(blocked, compare, false, byDefault, false, tests:ANCOVA, "ANCOVA", "a categorical control (blocking)")
+        ModelDesign mancova
+        mancova:AddCategoricalInput("Group")
+        mancova:AddNumericalControl("Age")
+        mancova:AddNumericalOutput("A")
+        mancova:AddNumericalOutput("B")
+        Expect(mancova, compare, false, byDefault, false, tests:MANCOVA, "MANCOVA", "MANCOVA")
+        Expect(mancova, slopes, false, byDefault, false, tests:CHECK_SLOPES, "homogeneity of slopes", "slopes check of a MANCOVA")
+
+        // MIXED_MODEL
+        ModelDesign randomGroups
+        randomGroups:AddCategoricalInput("Group")
+        randomGroups:AddCategoricalRandom("School")
+        randomGroups:AddNumericalOutput("Score")
+        Expect(randomGroups, compare, false, byDefault, false, tests:MIXED_MODEL, "random intercepts for School", "a categorical random effect")
+        ModelDesign repeatedControl
+        repeatedControl:SetSubjectIdentifier("Person")
+        repeatedControl:AddRepeatedInput("Session")
+        repeatedControl:AddNumericalRepeatedControl("Temperature")
+        repeatedControl:AddNumericalOutput("Score")
+        Expect(repeatedControl, compare, false, byDefault, false, tests:MIXED_MODEL, "random intercepts for Person", "a repeated control")
+        ModelDesign categoricalRepeatedControl
+        categoricalRepeatedControl:SetSubjectIdentifier("Person")
+        categoricalRepeatedControl:AddCategoricalInput("Group")
+        categoricalRepeatedControl:AddCategoricalRepeatedControl("Room")
+        categoricalRepeatedControl:AddNumericalOutput("Score")
+        Expect(categoricalRepeatedControl, compare, false, byDefault, false, tests:MIXED_MODEL, "random intercepts for Person", "a categorical repeated control")
+
+        // REPEATED_ANCOVA, and the same design as a mixed model
+        ModelDesign repeatedAncova
+        repeatedAncova:SetSubjectIdentifier("Person")
+        repeatedAncova:AddCategoricalInput("Group")
+        repeatedAncova:AddRepeatedInput("Session")
+        repeatedAncova:AddNumericalControl("Age")
+        repeatedAncova:AddNumericalOutput("Score")
+        Expect(repeatedAncova, compare, false, byDefault, false, tests:REPEATED_ANCOVA, "repeated measures analysis of covariance", "repeated measures ANCOVA")
+        Expect(repeatedAncova, compare, false, equal, false, tests:REPEATED_ANCOVA, "repeated measures analysis of covariance", "repeated measures ANCOVA, equal variances")
+        Expect(repeatedAncova, compare, false, byDefault, true, tests:MIXED_MODEL, "random intercepts for Person", "repeated measures ANCOVA design with UseMixedModel")
+        ModelDesign withinOnly
+        withinOnly:SetSubjectIdentifier("Person")
+        withinOnly:AddRepeatedInput("Session")
+        withinOnly:AddNumericalControl("Age")
+        withinOnly:AddNumericalOutput("Score")
+        Expect(withinOnly, compare, false, byDefault, false, tests:REPEATED_ANCOVA, "repeated measures analysis of covariance", "repeated measures ANCOVA with no between-subjects input")
+    end
+
+    // ----------------------------------------------------------------
+    // Part 2: the NO_TEST register
+    // ----------------------------------------------------------------
+    private action NoTestRegister
+        integer compare = options:COMPARE
+        integer normality = options:CHECK_NORMALITY
+        integer variances = options:CHECK_VARIANCES
+        integer pairwise = options:COMPARE_PAIRWISE
+        integer correlate = options:CORRELATE
+        integer slopes = options:CHECK_SLOPES
+        integer byDefault = options:LIBRARY_DEFAULT
+        integer unequal = options:UNEQUAL_VARIANCES
+        text modelKinds = "With control variables or random effects, the comparison (an ANCOVA, MANCOVA or mixed model) and the check of equal slopes (GetSlopesCheck) are here; other checks aren't yet."
+
+        ModelDesign ancova
+        ancova:AddCategoricalInput("Group")
+        ancova:AddNumericalControl("Age")
+        ancova:AddNumericalOutput("Score")
+        ModelDesign mancova
+        mancova:AddCategoricalInput("Group")
+        mancova:AddNumericalControl("Age")
+        mancova:AddNumericalOutput("A")
+        mancova:AddNumericalOutput("B")
+        ModelDesign repeatedAncova
+        repeatedAncova:SetSubjectIdentifier("Person")
+        repeatedAncova:AddCategoricalInput("Group")
+        repeatedAncova:AddRepeatedInput("Session")
+        repeatedAncova:AddNumericalControl("Age")
+        repeatedAncova:AddNumericalOutput("Score")
+        ModelDesign randomGroups
+        randomGroups:AddCategoricalInput("Group")
+        randomGroups:AddCategoricalRandom("School")
+        randomGroups:AddNumericalOutput("Score")
+
+        // N1: with controls or random effects, only the comparison and the slopes check
+        integer kind = normality
+        repeat while kind <= correlate
+            NoTest(ancova, kind, false, byDefault, false, modelKinds, "N1 an ANCOVA design, kind " + kind)
+            NoTest(mancova, kind, false, byDefault, false, modelKinds, "N1 a MANCOVA design, kind " + kind)
+            NoTest(repeatedAncova, kind, false, byDefault, false, modelKinds, "N1 a repeated measures ANCOVA design, kind " + kind)
+            NoTest(randomGroups, kind, false, byDefault, false, modelKinds, "N1 a mixed model design, kind " + kind)
+            kind = kind + 1
+        end
+
+        // N2: ranked variables with controls
+        ModelDesign rankedOutput
+        rankedOutput:AddCategoricalInput("Group")
+        rankedOutput:AddNumericalControl("Age")
+        rankedOutput:AddRankedOutput("Rating")
+        NoTest(rankedOutput, compare, false, byDefault, false, "Ranked variables can't be used in an ANCOVA, MANCOVA or mixed model yet", "N2 a ranked output with a control")
+        ModelDesign rankedControl
+        rankedControl:AddCategoricalInput("Group")
+        rankedControl:AddRankedControl("Rating")
+        rankedControl:AddNumericalOutput("Score")
+        NoTest(rankedControl, compare, false, byDefault, false, "Ranked variables can't be used in an ANCOVA, MANCOVA or mixed model yet", "N2 a ranked control")
+
+        // N3: controls need numerical outputs
+        ModelDesign categoricalOutput
+        categoricalOutput:AddCategoricalInput("Group")
+        categoricalOutput:AddNumericalControl("Age")
+        categoricalOutput:AddCategoricalOutput("Passed")
+        NoTest(categoricalOutput, compare, false, byDefault, false, "Control variables and random effects need numerical outputs for now", "N3 a categorical output with a control")
+        ModelDesign noOutput
+        noOutput:AddCategoricalInput("Group")
+        noOutput:AddNumericalControl("Age")
+        NoTest(noOutput, compare, false, byDefault, false, "Control variables and random effects need numerical outputs for now", "N3 a control with no output")
+
+        // N4: no rank-based analysis with controls
+        NoTest(ancova, compare, true, byDefault, false, "A rank-based analysis with control variables or random effects (such as Quade's test) isn't here yet.", "N4 an ANCOVA with Nonparametric")
+        NoTest(randomGroups, compare, true, byDefault, false, "A rank-based analysis with control variables or random effects (such as Quade's test) isn't here yet.", "N4 a mixed model with Nonparametric")
+
+        // N5: a numerical random effect
+        ModelDesign numericalRandom
+        numericalRandom:AddCategoricalInput("Group")
+        numericalRandom:AddNumericalRandom("Age")
+        numericalRandom:AddNumericalOutput("Score")
+        NoTest(numericalRandom, compare, false, byDefault, false, "A numerical variable can't be a random effect by itself", "N5 a numerical random effect")
+
+        // N6: two categorical random effects
+        ModelDesign twoRandoms
+        twoRandoms:AddCategoricalInput("Group")
+        twoRandoms:AddCategoricalRandom("School")
+        twoRandoms:AddCategoricalRandom("Teacher")
+        twoRandoms:AddNumericalOutput("Score")
+        NoTest(twoRandoms, compare, false, byDefault, false, "A mixed model can have one categorical random effect", "N6 two categorical random effects")
+
+        // N7: a mixed model with two outputs
+        ModelDesign randomOutputs
+        randomOutputs:AddCategoricalInput("Group")
+        randomOutputs:AddCategoricalRandom("School")
+        randomOutputs:AddNumericalOutput("A")
+        randomOutputs:AddNumericalOutput("B")
+        NoTest(randomOutputs, compare, false, byDefault, false, "A mixed model can have one output for now.", "N7 a random effect and two outputs")
+
+        // N8: repeated measurements with no subject identifier
+        ModelDesign noSubjectControl
+        noSubjectControl:AddRepeatedInput("Session")
+        noSubjectControl:AddNumericalRepeatedControl("Temperature")
+        noSubjectControl:AddNumericalOutput("Score")
+        NoTest(noSubjectControl, compare, false, byDefault, false, "Measurements repeated within subjects need the column that names each subject", "N8 a repeated control, no subject identifier")
+        ModelDesign noSubjectAncova
+        noSubjectAncova:AddRepeatedInput("Session")
+        noSubjectAncova:AddNumericalControl("Age")
+        noSubjectAncova:AddNumericalOutput("Score")
+        NoTest(noSubjectAncova, compare, false, byDefault, false, "Measurements repeated within subjects need the column that names each subject", "N8 a repeated input and a control, no subject identifier")
+
+        // N9: a numerical input in a repeated measures ANCOVA
+        ModelDesign numericalInput
+        numericalInput:SetSubjectIdentifier("Person")
+        numericalInput:AddRepeatedInput("Session")
+        numericalInput:AddNumericalControl("Age")
+        numericalInput:AddNumericalInput("Hours")
+        numericalInput:AddNumericalOutput("Score")
+        NoTest(numericalInput, compare, false, byDefault, false, "A repeated measures ANCOVA compares groups and repeated measurements, so its inputs are categorical", "N9 a numerical input")
+
+        // N10: a numerical repeated input in a repeated measures ANCOVA
+        ModelDesign numericalRepeated
+        numericalRepeated:SetSubjectIdentifier("Person")
+        NumericalVariable time
+        time:SetHeader("Time")
+        time:SetToRepeated()
+        numericalRepeated:Add(time)
+        numericalRepeated:AddNumericalControl("Age")
+        numericalRepeated:AddNumericalOutput("Score")
+        NoTest(numericalRepeated, compare, false, byDefault, false, "A repeated measures ANCOVA needs categorical repeated inputs", "N10 a numerical repeated input")
+
+        // N11: unequal variances in a repeated measures ANCOVA
+        NoTest(repeatedAncova, compare, false, unequal, false, "Unequal variances aren't supported in a repeated measures ANCOVA yet.", "N11 a repeated measures ANCOVA, unequal variances")
+
+        // N12: an interaction with the random effect
+        ModelDesign randomInteraction
+        ModelVariable group = randomInteraction:AddCategoricalInput("Group")
+        ModelVariable school = randomInteraction:AddCategoricalRandom("School")
+        randomInteraction:AddNumericalOutput("Score")
+        randomInteraction:AddInputInteraction(group, school)
+        NoTest(randomInteraction, compare, false, byDefault, false, "Interactions in a mixed model can use its inputs, repeated inputs and control variables, not its random effect or output.", "N12 an interaction with the random effect")
+
+        // N13: unequal variances in a mixed model
+        NoTest(randomGroups, compare, false, unequal, false, "Unequal variances aren't supported in a mixed model yet.", "N13 a mixed model, unequal variances")
+        NoTest(repeatedAncova, compare, false, unequal, true, "Unequal variances aren't supported in a mixed model yet.", "N13 a repeated measures ANCOVA design as a mixed model, unequal variances")
+
+        // N14: an ANCOVA with no categorical input
+        ModelDesign controlOnly
+        controlOnly:AddNumericalControl("Age")
+        controlOnly:AddNumericalOutput("Score")
+        NoTest(controlOnly, compare, false, byDefault, false, "An analysis of covariance compares groups: it needs a categorical input as well as the control variables.", "N14 a control and an output only")
+
+        // N15: numerical and categorical inputs with a control
+        ModelDesign encoding
+        encoding:AddNumericalInput("Hours")
+        encoding:AddCategoricalInput("Group")
+        encoding:AddNumericalControl("Age")
+        encoding:AddNumericalOutput("Score")
+        NoTest(encoding, compare, false, byDefault, false, "Numerical inputs with categorical inputs and control variables need a regression with encoded categories", "N15 numerical and categorical inputs with a control")
+
+        // N16: unequal variances in an ANCOVA
+        NoTest(ancova, compare, false, unequal, false, "Unequal variances aren't supported in an analysis of covariance yet.", "N16 an ANCOVA, unequal variances")
+        NoTest(mancova, compare, false, unequal, false, "Unequal variances aren't supported in an analysis of covariance yet.", "N16 a MANCOVA, unequal variances")
+
+        // N17: the slopes check with no numerical control
+        ModelDesign blocked
+        blocked:AddCategoricalInput("Group")
+        blocked:AddCategoricalControl("Block")
+        blocked:AddNumericalOutput("Score")
+        NoTest(blocked, slopes, false, byDefault, false, "Equal slopes are checked for numerical control variables, and this design has none.", "N17 the slopes check with a categorical control only")
+
+        // N18: the slopes check of a design that isn't an analysis of covariance
+        text notCovariance = "Equal slopes are checked for an analysis of covariance: numerical outputs, categorical inputs and numerical control variables."
+        NoTest(repeatedAncova, slopes, false, byDefault, false, notCovariance, "N18 the slopes check of a repeated measures ANCOVA")
+        ModelDesign pearson
+        pearson:AddNumericalInput("Hours")
+        pearson:AddNumericalOutput("Score")
+        NoTest(pearson, slopes, false, byDefault, false, notCovariance, "N18 the slopes check of a correlation")
+        // a plain one-way ANOVA (no control) is taken as an ANCOVA with no numerical control, so it gets N17's reason
+        ModelDesign oneWay
+        oneWay:AddCategoricalInput("Group")
+        oneWay:AddNumericalOutput("Score")
+        NoTest(oneWay, slopes, false, byDefault, false, "Equal slopes are checked", "N18 the slopes check of a one-way ANOVA")
+        // a design whose model has no test passes the model's reason through
+        NoTest(rankedControl, slopes, false, byDefault, false, "Ranked variables can't be used", "N18 the slopes check of a design with a ranked control")
+
+        // N19: no output
+        ModelDesign inputsOnly
+        inputsOnly:AddCategoricalInput("Group")
+        inputsOnly:AddCategoricalInput("Level")
+        NoTest(inputsOnly, compare, false, byDefault, false, "A design needs an output, or, for principal components, two or more numerical inputs and nothing else.", "N19 two categorical inputs only")
+        ModelDesign oneInput
+        oneInput:AddNumericalInput("Hours")
+        NoTest(oneInput, compare, false, byDefault, false, "A design needs an output", "N19 one numerical input only")
+        ModelDesign empty
+        NoTest(empty, compare, false, byDefault, false, "A design needs an output", "N19 no variables")
+
+        // N20: ranks across two inputs
+        ModelDesign rankedFactorial
+        rankedFactorial:AddCategoricalInput("Group")
+        rankedFactorial:AddCategoricalInput("Level")
+        rankedFactorial:AddRankedOutput("Rating")
+        NoTest(rankedFactorial, compare, false, byDefault, false, "Scheirer-Ray-Hare", "N20 a ranked output, two categorical inputs")
+        ModelDesign factorial
+        factorial:AddCategoricalInput("Group")
+        factorial:AddCategoricalInput("Level")
+        factorial:AddNumericalOutput("Score")
+        NoTest(factorial, compare, true, byDefault, false, "Scheirer-Ray-Hare", "N20 a factorial ANOVA with Nonparametric")
+
+        // N21: a ranked output with two inputs
+        ModelDesign rankedTwoInputs
+        rankedTwoInputs:AddNumericalInput("Hours")
+        rankedTwoInputs:AddNumericalInput("Sleep")
+        rankedTwoInputs:AddRankedOutput("Rating")
+        NoTest(rankedTwoInputs, compare, false, byDefault, false, "A ranked output can have one input for now.", "N21 a ranked output, two numerical inputs")
+
+        // N22: Welch with two inputs
+        NoTest(factorial, compare, false, unequal, false, "Unequal variances (Welch's test) need a single input", "N22 a factorial ANOVA, unequal variances")
+
+        // N23: a repeated and a numerical input
+        ModelDesign repeatedNumerical
+        repeatedNumerical:SetSubjectIdentifier("Person")
+        repeatedNumerical:AddRepeatedInput("Session")
+        repeatedNumerical:AddNumericalInput("Hours")
+        repeatedNumerical:AddNumericalOutput("Score")
+        NoTest(repeatedNumerical, compare, false, byDefault, false, "Repeated inputs can only be combined with categorical inputs for now.", "N23 a repeated and a numerical input")
+
+        // N24: categorical and numerical inputs
+        ModelDesign mixing
+        mixing:AddCategoricalInput("Group")
+        mixing:AddNumericalInput("Hours")
+        mixing:AddNumericalOutput("Score")
+        NoTest(mixing, compare, false, byDefault, false, "Mixing categorical inputs with numerical or ranked ones needs the categories turned into numbers (encoding)", "N24 categorical and numerical inputs")
+        ModelDesign mixingRanked
+        mixingRanked:AddCategoricalInput("Group")
+        mixingRanked:AddRankedInput("Rating")
+        mixingRanked:AddNumericalOutput("Score")
+        NoTest(mixingRanked, compare, false, byDefault, false, "Mixing categorical inputs with numerical or ranked ones", "N24 categorical and ranked inputs")
+
+        // N25: a categorical output with a repeated and a categorical input
+        ModelDesign countsMixed
+        countsMixed:SetSubjectIdentifier("Person")
+        countsMixed:AddRepeatedInput("Session")
+        countsMixed:AddCategoricalInput("Group")
+        countsMixed:AddCategoricalOutput("Passed")
+        NoTest(countsMixed, compare, false, byDefault, false, "A categorical output can have one repeated input and nothing else for now.", "N25 a categorical output, a repeated and a categorical input")
+
+        // N26: a categorical output with two categorical inputs
+        ModelDesign countsFactorial
+        countsFactorial:AddCategoricalInput("Group")
+        countsFactorial:AddCategoricalInput("Level")
+        countsFactorial:AddCategoricalOutput("Passed")
+        NoTest(countsFactorial, compare, false, byDefault, false, "A categorical output can have one categorical input for now.", "N26 a categorical output, two categorical inputs")
+
+        // N27: a numerical and a categorical output
+        ModelDesign mixedOutputs
+        mixedOutputs:AddCategoricalInput("Group")
+        mixedOutputs:AddNumericalOutput("Score")
+        mixedOutputs:AddCategoricalOutput("Passed")
+        NoTest(mixedOutputs, compare, false, byDefault, false, "Several outputs need to all be numerical.", "N27 a numerical and a categorical output")
+
+        // N28-N30: several outputs
+        ModelDesign manova
+        manova:AddCategoricalInput("Group")
+        manova:AddNumericalOutput("A")
+        manova:AddNumericalOutput("B")
+        NoTest(manova, compare, true, byDefault, false, "Several outputs ranked together (a multivariate nonparametric test)", "N28 two outputs, Nonparametric")
+        NoTest(manova, compare, false, unequal, false, "Unequal variances aren't supported for several outputs together", "N29 a MANOVA, unequal variances")
+        ModelDesign outputsNumerical
+        outputsNumerical:AddNumericalInput("Hours")
+        outputsNumerical:AddNumericalOutput("A")
+        outputsNumerical:AddNumericalOutput("B")
+        NoTest(outputsNumerical, compare, false, byDefault, false, "Several outputs can only have categorical inputs for now.", "N30 two outputs, a numerical input")
+
+        // N31: an interaction with a numerical input
+        ModelDesign numericalInteraction
+        ModelVariable g = numericalInteraction:AddCategoricalInput("Group")
+        ModelVariable hours = numericalInteraction:AddNumericalInput("Hours")
+        numericalInteraction:AddNumericalOutput("Score")
+        numericalInteraction:AddInputInteraction(g, hours)
+        NoTest(numericalInteraction, compare, false, byDefault, false, "An interaction with a numerical or ranked input needs a regression with interaction terms", "N31 an interaction with a numerical input")
+        NoTest(numericalInteraction, pairwise, false, byDefault, false, "An interaction with a numerical or ranked input", "N31 the same, asked for pairwise tests")
+
+        // N32: a repeated input with no subject identifier
+        ModelDesign noSubject
+        noSubject:AddRepeatedInput("Session")
+        noSubject:AddNumericalOutput("Score")
+        NoTest(noSubject, compare, false, byDefault, false, "Repeated inputs need the column that names each subject: use SetSubjectIdentifier.", "N32 a repeated input, no subject identifier")
+        NoTest(noSubject, variances, false, byDefault, false, "Repeated inputs need the column that names each subject", "N32 the same, asked for a variance check")
+
+        // N33-N36: correlations
+        ModelDesign repeated
+        repeated:SetSubjectIdentifier("Person")
+        repeated:AddRepeatedInput("Session")
+        repeated:AddNumericalOutput("Score")
+        NoTest(repeated, correlate, false, byDefault, false, "repeated measures correlation", "N33 a correlation with a repeated input")
+        ModelDesign oneSample
+        oneSample:AddNumericalOutput("Score")
+        NoTest(oneSample, correlate, false, byDefault, false, "A correlation needs two or more variables.", "N34 a correlation of one variable")
+        ModelDesign threeCategorical
+        threeCategorical:AddCategoricalInput("Group")
+        threeCategorical:AddCategoricalInput("Level")
+        threeCategorical:AddCategoricalOutput("Passed")
+        NoTest(threeCategorical, correlate, false, byDefault, false, "Cramér's V is for two categorical variables at a time for now.", "N35 a correlation of three categorical variables")
+        NoTest(oneWay, correlate, false, byDefault, false, "point-biserial correlation or eta", "N36 a correlation of a categorical and a numerical variable")
+
+        // N37-N39: normality
+        ModelDesign counts
+        counts:AddCategoricalInput("Group")
+        counts:AddCategoricalOutput("Passed")
+        NoTest(counts, normality, false, byDefault, false, "Normality is checked for numerical outputs, with at most one categorical or repeated input.", "N37 normality of a categorical output")
+        NoTest(pearson, normality, false, byDefault, false, "Normality is checked for numerical outputs", "N37 normality with a numerical input")
+        NoTest(factorial, normality, false, byDefault, false, "Normality by group can use one categorical or repeated input for now.", "N38 normality with two categorical inputs")
+        NoTest(manova, normality, false, byDefault, false, "multivariate normality", "N39 normality of two outputs by group")
+
+        // N40-N42: variances
+        NoTest(counts, variances, false, byDefault, false, "Equal variances are checked for numerical outputs across categorical or repeated inputs.", "N40 variances of a categorical output")
+        NoTest(oneSample, variances, false, byDefault, false, "Checking equal variances needs a categorical or repeated input", "N41 variances with no input")
+        ModelDesign mixedAnova
+        mixedAnova:SetSubjectIdentifier("Person")
+        mixedAnova:AddCategoricalInput("Group")
+        mixedAnova:AddRepeatedInput("Session")
+        mixedAnova:AddNumericalOutput("Score")
+        NoTest(mixedAnova, variances, false, byDefault, false, "Variances are checked across a repeated input alone for now.", "N42 variances across a repeated and a categorical input")
+
+        // N43-N47: pairwise tests
+        NoTest(manova, pairwise, false, byDefault, false, "Pairwise comparisons of several outputs together", "N43 pairwise tests of two outputs")
+        NoTest(pearson, pairwise, false, byDefault, false, "Pairwise comparisons need one output and categorical or repeated inputs to compare across.", "N44 pairwise tests with a numerical input")
+        NoTest(oneSample, pairwise, false, byDefault, false, "Pairwise comparisons need one output and categorical or repeated inputs", "N44 pairwise tests with no input")
+        NoTest(rankedFactorial, pairwise, false, byDefault, false, "Pairwise comparisons of ranks across more than one input", "N45 pairwise ranks across two inputs")
+        NoTest(factorial, pairwise, false, unequal, false, "Unequal variances need a single input", "N46 pairwise tests across two inputs, unequal variances")
+        NoTest(countsFactorial, pairwise, false, byDefault, false, "Pairwise comparisons of counts across more than one input", "N47 pairwise counts across two inputs")
+    end
+
+    // ----------------------------------------------------------------
+    // Part 3: each Get... action makes a test of its kind
+    // ----------------------------------------------------------------
+    private action GetActions
+        ModelDesign design
+        design:AddCategoricalInput("Group")
+        design:AddNumericalOutput("Score")
+        ExpectKind(design:GetPreparedTest(undefined), options:COMPARE, "GetPreparedTest")
+        ExpectKind(design:GetNormalityCheck(undefined), options:CHECK_NORMALITY, "GetNormalityCheck")
+        ExpectKind(design:GetVarianceCheck(undefined), options:CHECK_VARIANCES, "GetVarianceCheck")
+        ExpectKind(design:GetPairwiseTest(undefined), options:COMPARE_PAIRWISE, "GetPairwiseTest")
+        ExpectKind(design:GetCorrelation(undefined), options:CORRELATE, "GetCorrelation")
+        ExpectKind(design:GetSlopesCheck(undefined), options:CHECK_SLOPES, "GetSlopesCheck")
+
+        PreparedTest fresh = design:GetPreparedTest(undefined)
+        CheckValue(fresh:GetVarianceAssumption() = options:LIBRARY_DEFAULT, "a new test has the library's default variances")
+        CheckValue(not fresh:IsNonparametric(), "a new test isn't nonparametric")
+        CheckValue(not fresh:IsMixedModel(), "a new test doesn't use a mixed model")
+        CheckValue(fresh:GetDesign() not= design, "the test holds a copy of its design, not the design itself")
+        CheckValue(fresh:GetDesign():Describe() = design:Describe(), "the copy describes the same design: " + fresh:GetDesign():Describe())
+        CheckValue(fresh:GetDataFrame() = undefined, "a test made with no frame has none")
+        fresh:AssumeEqualVariances(true)
+        CheckValue(fresh:GetVarianceAssumption() = options:EQUAL_VARIANCES, "AssumeEqualVariances(true) is EQUAL_VARIANCES")
+        fresh:AssumeEqualVariances(false)
+        CheckValue(fresh:GetVarianceAssumption() = options:UNEQUAL_VARIANCES, "AssumeEqualVariances(false) is UNEQUAL_VARIANCES")
+    end
+
+    private action ExpectKind(PreparedTest test, integer kind, text what)
+        CheckValue(test:GetKind() = kind, what + " makes a test of kind " + kind + ": got " + test:GetKind())
+    end
+
+    // ----------------------------------------------------------------
+    // The table's helpers
+    // ----------------------------------------------------------------
+
+    /*
+        Asks for the design's choice through every Choose overload that can
+        take these options, and through a PreparedTest's GetChoice, and
+        checks each is the test expected, with the words in its name (or,
+        for no test, its reason).
+    */
+    private action Expect(ModelDesign design, integer kind, boolean nonparametric, integer variance, boolean mixedModel, integer expected, text words, text what)
+        rows = rows + 1
+        if kind = options:COMPARE and not nonparametric and variance = options:LIBRARY_DEFAULT and not mixedModel
+            Same(design:Choose(), expected, words, what + " [Choose()]")
+        end
+        if kind = options:COMPARE and not mixedModel
+            Same(design:Choose(nonparametric, variance), expected, words, what + " [Choose(nonparametric, variance)]")
+        end
+        if not mixedModel
+            Same(design:Choose(kind, nonparametric, variance), expected, words, what + " [Choose(kind, nonparametric, variance)]")
+        end
+        Same(design:Choose(kind, nonparametric, variance, mixedModel), expected, words, what + " [Choose(kind, nonparametric, variance, mixedModel)]")
+
+        PreparedTest test = design:GetPreparedTest(undefined)
+        test:SetKind(kind)
+        test:Nonparametric(nonparametric)
+        if variance = options:EQUAL_VARIANCES
+            test:AssumeEqualVariances(true)
+        elseif variance = options:UNEQUAL_VARIANCES
+            test:AssumeEqualVariances(false)
+        end
+        test:UseMixedModel(mixedModel)
+        Same(test:GetChoice(), expected, words, what + " [GetChoice]")
+    end
+
+    // A row whose choice is no test, with its reason.
+    private action NoTest(ModelDesign design, integer kind, boolean nonparametric, integer variance, boolean mixedModel, text reason, text what)
+        Expect(design, kind, nonparametric, variance, mixedModel, tests:NO_TEST, reason, what)
+    end
+
+    private action Same(TestChoice choice, integer expected, text words, text what)
+        CheckValue(choice:GetTest() = expected, what + ": expected test " + expected + ", got " + choice:GetTest() + " (" + choice:ToText() + ")")
+        if expected = tests:NO_TEST
+            CheckValue(not choice:IsSupported(), what + ": no test isn't supported")
+            CheckValue(choice:GetReason():Contains(words), what + ": the reason should contain [" + words + "], got [" + choice:GetReason() + "]")
+        else
+            CheckValue(choice:IsSupported(), what + ": supported")
+            CheckValue(choice:GetTestName():Contains(words), what + ": the name should contain [" + words + "], got [" + choice:GetTestName() + "]")
+            CheckValue(choice:GetReason() not= "", what + ": the choice gives a reason")
+        end
+    end
+end

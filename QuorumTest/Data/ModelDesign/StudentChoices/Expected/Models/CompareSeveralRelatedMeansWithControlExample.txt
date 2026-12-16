@@ -1,0 +1,7 @@
+Test: repeated measures analysis of covariance
+KEY repeated measures analysis of covariance
+    row experience: F = 1.3518313584844543, df = 1, df error = 27, p = 0.25513208036175405, partial eta squared = 0.047680565724016646
+    row group: F = 10.135998055682663, df = 1, df error = 27, p = 0.0036452199890086843, partial eta squared = 0.2729426590470112
+    row session: F = 70.60657792890102, df = 2, df error = 54, p = 8.528767790485979E-16, partial eta squared = 0.7233792990912206, Greenhouse-Geisser epsilon = 0.9155593713622461, corrected p = 1.1817851684051871E-14
+    row experience:session: F = 0.5613661276559764, df = 2, df error = 54, p = 0.5737221841686859, partial eta squared = 0.020367862937413803, Greenhouse-Geisser epsilon = 0.9155593713622461, corrected p = 0.5590314361636055
+    row group:session: F = 12.30218208461338, df = 2, df error = 54, p = 3.958874378366201E-5, partial eta squared = 0.3130152432281776, Greenhouse-Geisser epsilon = 0.9155593713622461, corrected p = 7.360061696610154E-5

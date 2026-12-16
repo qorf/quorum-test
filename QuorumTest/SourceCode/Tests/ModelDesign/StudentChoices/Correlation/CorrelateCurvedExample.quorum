@@ -1,0 +1,37 @@
+package ModelDesign.StudentChoices.Correlation
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Does size grow with the day?
+
+    The test the system should choose: Pearson's correlation.
+
+    The data: Data/ModelDesign/StudentChoices/CurvedRelation.csv (imaginary; see the
+    README there).
+
+    To notice: Boundary: the growth always rises but speeds up, far from
+    a straight line. Pearson's r (about 0.80) understates how closely
+    the two go together; compare CorrelateCurvedRankedExample.
+*/
+class CorrelateCurvedExample is ChoiceExample
+    on create
+        SetName("CorrelateCurvedExample")
+        SetFamily("Correlation")
+        SetDataSet("CurvedRelation")
+        SetQuestion("Does size grow with the day?")
+        SetExpected("Pearson's correlation")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/CurvedRelation.csv")
+        ModelDesign design
+        design:AddNumericalInput("day")
+        design:AddNumericalOutput("size")
+        return design:Run(frame)
+    end
+end

@@ -1,0 +1,8 @@
+Test: Pairwise Paired Wilcoxon Signed-Rank Test with Bonferroni Correction
+KEY Pairwise Paired Wilcoxon Signed-Rank Test with Bonferroni Correction
+    pair Week1 - Week2: difference = NaN, statistic = 3.0582352791384673, p = NaN, adjusted p = 0.01335868166218527
+    pair Week1 - Week3: difference = NaN, statistic = 3.902738562548484, p = NaN, adjusted p = 5.706625100690073E-4
+    pair Week1 - Week4: difference = NaN, statistic = 4.197668178571051, p = NaN, adjusted p = 1.6180642613004324E-4
+    pair Week2 - Week3: difference = NaN, statistic = 3.5578690269691715, p = NaN, adjusted p = 0.002243253847732939
+    pair Week2 - Week4: difference = NaN, statistic = 4.090220759973108, p = NaN, adjusted p = 2.5857767551701474E-4
+    pair Week3 - Week4: difference = NaN, statistic = 3.9861210535150815, p = NaN, adjusted p = 4.0297353395595204E-4

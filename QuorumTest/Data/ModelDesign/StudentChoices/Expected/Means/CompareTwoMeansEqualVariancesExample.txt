@@ -1,0 +1,7 @@
+Test: Two Sample t-test
+KEY Shapiro-Wilk normality test
+    group Tutored: W = 0.9551842337759189, p = 0.23222239831915797
+    group Untutored: W = 0.9920997198954575, p = 0.9978637213666604
+KEY Levene's Test for Homogeneity of Variances with median as center: F = 0.05460866535950784, df = 1.0, df2 = 58.0, p = 0.8160524080475434
+KEY Two Sample t-test: t = 3.8842244575130387, df = 58.0, df2 = NaN, p = 2.657862438492412E-4; Cohen's d = 1.002902442458636
+    t = 3.8842244575130387, p = 2.657862438492412E-4, mean difference = 7.4066666666666805, d = 1.002902442458636

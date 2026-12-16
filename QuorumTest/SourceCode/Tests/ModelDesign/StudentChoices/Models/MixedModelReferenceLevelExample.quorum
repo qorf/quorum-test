@@ -1,0 +1,42 @@
+package ModelDesign.StudentChoices.Models
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Variables.CategoricalVariable
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    How much do the groups differ, with each person measured three
+    times?
+
+    The test the system should choose: a linear mixed model with random
+    intercepts for person.
+
+    The data: Data/ModelDesign/StudentChoices/PracticeByGroup.csv (imaginary; see
+    the README there).
+
+    To notice: SetReferenceLevel("SelfTaught") makes the group effect
+    Coached minus SelfTaught; the default reference, Coached, would give
+    the same size with the opposite sign.
+*/
+class MixedModelReferenceLevelExample is ChoiceExample
+    on create
+        SetName("MixedModelReferenceLevelExample")
+        SetFamily("Models")
+        SetDataSet("PracticeByGroup")
+        SetQuestion("How much do the groups differ, with each person measured three times?")
+        SetExpected("a linear mixed model with random intercepts for person")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/PracticeByGroup.csv")
+        ModelDesign design
+        CategoricalVariable group = design:AddCategoricalInput("group")
+        group:SetReferenceLevel("SelfTaught")
+        design:AddCategoricalRandom("person")
+        design:AddNumericalOutput("score")
+        return design:Run(frame)
+    end
+end

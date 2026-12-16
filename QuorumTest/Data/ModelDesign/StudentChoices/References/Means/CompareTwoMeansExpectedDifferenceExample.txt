@@ -1,0 +1,3 @@
+R 4.6.2: CompareTwoMeansExpectedDifferenceExample
+Welch's t-test, Tutored minus Untutored, alternative greater, mu = 5: t = 1.2621107373197231, df = 57.237055436342516, p = 0.10601380916404356
+d against 5 = (difference - 5) / pooled SD = 0.32587559111392345

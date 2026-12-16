@@ -1,0 +1,3 @@
+Test: 
+KEY 
+    reason: A categorical output can have one categorical input for now.

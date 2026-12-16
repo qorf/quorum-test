@@ -1,0 +1,117 @@
+package ModelDesign.Tests
+
+use Libraries.Testing.Test
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Tests.CompareMeans
+use Libraries.Compute.Statistics.Tests.CompareCounts
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+
+/*
+    Checks the repeated-measures comparisons added in step 2 against the
+    standard library's documented calls for related samples, which take
+    wide data (one column per measurement). The design runs on long data
+    (one row per measurement, with Person and Session); the library runs
+    on the same numbers laid out wide. The test statistic and p-value must
+    agree to within 1e-9:
+
+    - a ranked output with a repeated input (Friedman, three sessions)
+      against CompareRelatedRankedMeans;
+    - the same with Nonparametric on a numerical output;
+    - a categorical output with a repeated input (Cochran's Q, three
+      sessions) against CompareRelatedCounts.
+
+    The summaries aren't compared as text: long and wide data name their
+    groups differently. Data: Data/ImaginarySessions.csv (long) and
+    Data/ImaginarySessionsWide.csv (the same made-up numbers, wide).
+*/
+class RelatedSamplesTest is Test
+    // How far apart the design's and the library's numbers may be.
+    constant number TOLERANCE = 0.000000001
+
+    text notes = ""
+
+    on create
+        SetName("Repeated measures on long data agree with the library's wide forms")
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            Note("stopped with an error: " + problem:GetErrorMessage())
+            SetPassed(false)
+        end
+        if notes = ""
+            SetMessage("Friedman (ranked and nonparametric) and Cochran's Q agree with the library's wide forms")
+        else
+            SetMessage(notes)
+        end
+    end
+
+    private action RunChecks
+        DataFrame long
+        long:Load("Data/Imaginary/ImaginarySessions.csv")
+
+        // the library on wide data
+        DataFrame wideRanks
+        wideRanks:Load("Data/Imaginary/ImaginarySessionsWide.csv")
+        wideRanks:AddSelectedColumns("First,Second,Third")
+        CompareMeans friedman = wideRanks:CompareRelatedRankedMeans()
+
+        DataFrame wideCounts
+        wideCounts:Load("Data/Imaginary/ImaginarySessionsWide.csv")
+        wideCounts:AddSelectedColumns("PassedFirst,PassedSecond,PassedThird")
+        CompareCounts cochran = wideCounts:CompareRelatedCounts()
+
+        // a ranked output
+        ModelDesign ranked
+        ranked:SetSubjectIdentifier("Person")
+        ranked:AddRepeatedInput("Session")
+        ranked:AddRankedOutput("Score")
+        TestResult rankedResult = ranked:Run(long)
+        Agree(rankedResult:GetStatistic(), friedman:GetResult():GetTestStatistic(), "ranked output: test statistic")
+        Agree(rankedResult:GetModelSignificance(), friedman:GetResult():GetProbabilityValue(), "ranked output: p-value")
+
+        // a numerical output, nonparametric
+        ModelDesign numerical
+        numerical:SetSubjectIdentifier("Person")
+        numerical:AddRepeatedInput("Session")
+        numerical:AddNumericalOutput("Score")
+        PreparedTest nonparametric = numerical:GetPreparedTest(long)
+        nonparametric:Nonparametric(true)
+        TestResult nonparametricResult = nonparametric:Run()
+        Agree(nonparametricResult:GetStatistic(), friedman:GetResult():GetTestStatistic(), "Nonparametric: test statistic")
+        Agree(nonparametricResult:GetModelSignificance(), friedman:GetResult():GetProbabilityValue(), "Nonparametric: p-value")
+
+        // a categorical output
+        ModelDesign counts
+        counts:SetSubjectIdentifier("Person")
+        counts:AddRepeatedInput("Session")
+        counts:AddCategoricalOutput("Passed")
+        TestResult countsResult = counts:Run(long)
+        Agree(countsResult:GetStatistic(), cochran:GetResult():GetTestStatistic(), "categorical output: test statistic")
+        Agree(countsResult:GetModelSignificance(), cochran:GetResult():GetProbabilityValue(), "categorical output: p-value")
+    end
+
+    private action Agree(number got, number expected, text what)
+        number difference = got - expected
+        if difference < 0
+            difference = -difference
+        end
+        boolean close = difference <= TOLERANCE
+        Check(close, true)
+        if not close
+            Note(what + ": design " + got + ", library " + expected)
+        end
+    end
+
+    private action Note(text line)
+        if notes = ""
+            notes = "failed: " + line
+        else
+            notes = notes + "; " + line
+        end
+    end
+end

@@ -1,0 +1,203 @@
+package ModelDesign.Tests
+
+use Libraries.Containers.Array
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.TestChoice
+use Libraries.Compute.Statistics.Decisions.Variables.ModelVariable
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use Libraries.Compute.Statistics.Decisions.Results.Means.CompareMeansTableResult
+use Libraries.Compute.Statistics.Decisions.Results.Models.CompareMeansWithControlResult
+use Libraries.Compute.Statistics.Decisions.Results.Parts.EffectTest
+use Libraries.Compute.Statistics.Decisions.Results.Parts.AdjustedMean
+
+/*
+    Checks designs that declare their own terms: an interaction asked for
+    without its lower terms (AddInputInteraction(..., false)), whose
+    inputs it added itself have no main effects, and an interaction of
+    some of the inputs only. Each fit is compared with R 4 (lm, car's
+    Anova with type = 2, and anova() of nested models where car's Anova
+    stops on an aliased column; emmeans for the adjusted means), to one
+    part in a million:
+        - CELLS: score ~ treatment:exercise, the interaction
+          alone (anova(lm(...)): one row, 5 degrees of freedom, one aliased
+          column left out);
+        - ONE_MAIN_EFFECT: score ~ treatment + treatment:exercise,
+          treatment added on its own (car::Anova, type 2);
+        - SOME_INTERACTIONS: Cholesterol ~ Sex + Risk +
+          Drug + Sex:Risk, three inputs with Sex * Risk declared
+          (car::Anova, type 2; one row has no Cholesterol);
+        - INTERACTION_AND_INPUT: Cholesterol ~ Drug + Sex:Risk (each term
+          against the model without it, by anova() of the nested models);
+        - COVARIANCE: score ~ age + treatment:exercise, an ANCOVA (the same
+          way), and the adjusted means of treatment (emmeans);
+        - COPY: a copied design keeps which variables have no main effect,
+          and the decision names the terms tested.
+    The data are made up (Data/ModelDesign/Ancova/stress.csv and
+    Data/ModelDesign/Datasets/anova3_unbalanced.csv, see their READMEs). The R
+    script is Plans/DataScience/RedesignAdoption.md's "Interaction-only
+    terms" section, reading those files.
+*/
+class DeclaredTermsTest is ReferenceTest
+    private constant number SIX_FIGURES = 0.000001
+
+    on create
+        SetName("Declared terms: interactions without their lower terms")
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            Note("stopped with an error: " + problem:GetErrorMessage())
+            SetPassed(false)
+        end
+        Finish("matches R")
+    end
+
+    private action RunChecks
+        TestChoice choices
+        DataFrame stress
+        stress:Load("Data/ModelDesign/Ancova/stress.csv")
+        DataFrame cholesterol
+        cholesterol:Load("Data/ModelDesign/Datasets/anova3_unbalanced.csv")
+
+        // CELLS: the interaction alone, its inputs added by it
+        ModelDesign maker
+        ModelVariable treatment = maker:AddCategoricalInput("treatment")
+        ModelVariable exercise = maker:AddCategoricalInput("exercise")
+        ModelDesign cells
+        cells:AddNumericalOutput("score")
+        cells:AddInputInteraction(treatment, exercise, false)
+        CompareMeansTableResult cellsTable = Table(cells:Run(stress), "cells")
+        if cellsTable not= undefined
+            CheckValue(cellsTable:GetRows():GetSize() = 1, "cells: one row: got " + cellsTable:GetRows():GetSize())
+            Row(cellsTable, "treatment:exercise", 2960.3233333333305, 5, 54, 16.983401982667875, 4.6467221877653502e-10)
+            NearRelative(cellsTable:GetResidualSumOfSquares(), 1882.5139999999963, SIX_FIGURES, "cells residual sum of squares")
+            CheckValue(cellsTable:GetDecision():Contains("treatment × exercise"), "cells: the decision names the term: " + cellsTable:GetDecision())
+        end
+
+        // ONE_MAIN_EFFECT: treatment added on its own keeps its main effect
+        ModelDesign oneMain
+        ModelVariable mainTreatment = oneMain:AddCategoricalInput("treatment")
+        ModelDesign oneMaker
+        ModelVariable onlyExercise = oneMaker:AddCategoricalInput("exercise")
+        oneMain:AddNumericalOutput("score")
+        oneMain:AddInputInteraction(mainTreatment, onlyExercise, false)
+        CompareMeansTableResult oneMainTable = Table(oneMain:Run(stress), "one main effect")
+        if oneMainTable not= undefined
+            CheckValue(oneMainTable:GetRows():GetSize() = 2, "one main effect: two rows: got " + oneMainTable:GetRows():GetSize())
+            Row(oneMainTable, "treatment", 343.68266666666682, 1, 54, 9.8585529775608762, 0.0027402992105224895)
+            Row(oneMainTable, "treatment:exercise", 2616.6406666666644, 4, 54, 18.76461423394462, 1.0143456998743349e-09)
+        end
+
+        // SOME_INTERACTIONS: three inputs, Sex * Risk declared
+        ModelDesign some
+        ModelVariable sex = some:AddCategoricalInput("Sex")
+        ModelVariable risk = some:AddCategoricalInput("Risk")
+        some:AddCategoricalInput("Drug")
+        some:AddNumericalOutput("Cholesterol")
+        some:AddInputInteraction(sex, risk)
+        CompareMeansTableResult someTable = Table(some:Run(cholesterol), "some interactions")
+        if someTable not= undefined
+            CheckValue(someTable:GetRows():GetSize() = 4, "some interactions: four rows: got " + someTable:GetRows():GetSize())
+            Row(someTable, "Sex", 0.63629623647103983, 1, 64, 0.71469262072067696, 0.40103992066090199)
+            Row(someTable, "Risk", 10.718687772329879, 1, 64, 12.039309075878492, 0.00093760191796458394)
+            Row(someTable, "Drug", 0.22228463951663002, 2, 64, 0.12483587239425846, 0.88285614847737603)
+            Row(someTable, "Sex:Risk", 1.0847969084169975, 1, 64, 1.218451879781814, 0.27379775252721755)
+            NearRelative(someTable:GetResidualSumOfSquares(), 56.97968322813044, SIX_FIGURES, "some interactions residual sum of squares")
+        end
+
+        // INTERACTION_AND_INPUT: Drug on its own, Sex and Risk only in their interaction
+        ModelDesign mixedTerms
+        ModelDesign sexMaker
+        ModelVariable onlySex = sexMaker:AddCategoricalInput("Sex")
+        ModelVariable onlyRisk = sexMaker:AddCategoricalInput("Risk")
+        mixedTerms:AddCategoricalInput("Drug")
+        mixedTerms:AddNumericalOutput("Cholesterol")
+        mixedTerms:AddInputInteraction(onlySex, onlyRisk, false)
+        CompareMeansTableResult mixedTable = Table(mixedTerms:Run(cholesterol), "interaction and input")
+        if mixedTable not= undefined
+            CheckValue(mixedTable:GetRows():GetSize() = 2, "interaction and input: two rows: got " + mixedTable:GetRows():GetSize())
+            Row(mixedTable, "Drug", 0.22228463951663002, 2, 64, 0.12483587239425852, 0.88285614847737603)
+            Row(mixedTable, "Sex:Risk", 12.310328503094929, 3, 64, 4.6090172236988662, 0.0055493231885591814)
+        end
+
+        // COVARIANCE: an ANCOVA with the interaction alone
+        ModelDesign covariance
+        ModelDesign ancovaMaker
+        ModelVariable ancovaTreatment = ancovaMaker:AddCategoricalInput("treatment")
+        ModelVariable ancovaExercise = ancovaMaker:AddCategoricalInput("exercise")
+        covariance:AddNumericalControl("age")
+        covariance:AddNumericalOutput("score")
+        covariance:AddInputInteraction(ancovaTreatment, ancovaExercise, false)
+        TestResult covarianceResult = covariance:Run(stress)
+        CheckValue(covarianceResult:GetChoice():GetTest() = choices:ANCOVA, "covariance: the choice is ANCOVA: " + covarianceResult:GetChoice():ToText())
+        if covarianceResult is CompareMeansWithControlResult
+            CompareMeansWithControlResult ancova = cast(CompareMeansWithControlResult, covarianceResult)
+            Effect(ancova:GetTest("age"), "age", 1165.8432673200887, 1, 53, 86.217687356799516, 1.0531275381394754e-12)
+            Effect(ancova:GetTest("treatment:exercise"), "treatment:exercise", 2958.995588563615, 5, 53, 43.765360867308203, 1.2308795420522893e-17)
+            CheckValue(ancova:GetTest("treatment") = undefined, "covariance: no main effect of treatment")
+            Adjusted(ancova, "treatment", "no", 92.173365571855101, 0.67625378239704148)
+            Adjusted(ancova, "treatment", "yes", 85.879967761478198, 0.67625378239704081)
+            Adjusted(ancova, "exercise", "high", 80.625390071689239, 0.82374928326171781)
+            Adjusted(ancova, "exercise", "moderate", 92.240951000331748, 0.82467368928020746)
+        else
+            CheckValue(false, "covariance: the result is an ANCOVA's")
+        end
+
+        // COPY: which variables have no main effect is copied
+        ModelDesign copy = mixedTerms:Copy()
+        Array<ModelVariable> copied = copy:GetVariables()
+        integer without = 0
+        integer i = 0
+        repeat while i < copied:GetSize()
+            if copy:IsInteractionOnly(copied:Get(i))
+                without = without + 1
+                CheckValue(copied:Get(i):GetHeader() = "Sex" or copied:Get(i):GetHeader() = "Risk", "copy: " + copied:Get(i):GetHeader() + " has no main effect")
+            end
+            i = i + 1
+        end
+        CheckValue(without = 2, "copy: two variables without main effects: got " + without)
+        CompareMeansTableResult copyTable = Table(copy:Run(cholesterol), "copy")
+        if copyTable not= undefined
+            CheckValue(copyTable:GetRows():GetSize() = 2, "copy: two rows: got " + copyTable:GetRows():GetSize())
+            if mixedTable not= undefined
+                CheckValue(copyTable:GetDecision() = mixedTable:GetDecision(), "copy: the same decision")
+            end
+            CheckValue(copyTable:GetDecision():Contains("Drug and Sex × Risk"), "copy: the decision names the terms: " + copyTable:GetDecision())
+        end
+    end
+
+    private action Table(TestResult result, text what) returns CompareMeansTableResult
+        if result is CompareMeansTableResult
+            return cast(CompareMeansTableResult, result)
+        end
+        CheckValue(false, what + ": the result is a table of effects: " + result:GetChoice():ToText())
+        return undefined
+    end
+
+    private action Row(CompareMeansTableResult table, text name, number ss, integer df, integer residualDf, number f, number p)
+        Effect(table:GetRow(name), name, ss, df, residualDf, f, p)
+    end
+
+    private action Effect(EffectTest test, text name, number ss, integer df, integer residualDf, number f, number p)
+        CheckValue(test not= undefined, "a row for " + name)
+        if test not= undefined
+            NearRelative(test:GetSumOfSquares(), ss, SIX_FIGURES, name + " sum of squares")
+            CheckValue(test:GetDegreesOfFreedom() = df, name + " degrees of freedom " + test:GetDegreesOfFreedom() + ", R " + df)
+            CheckValue(test:GetResidualDegreesOfFreedom() = residualDf, name + " residual degrees of freedom " + test:GetResidualDegreesOfFreedom() + ", R " + residualDf)
+            NearRelative(test:GetF(), f, SIX_FIGURES, name + " F")
+            NearRelative(test:GetProbability(), p, SIX_FIGURES, name + " p")
+        end
+    end
+
+    private action Adjusted(CompareMeansWithControlResult analysis, text header, text level, number mean, number se)
+        AdjustedMean adjusted = analysis:GetAdjustedMean(header, level)
+        CheckValue(adjusted not= undefined, "an adjusted mean for " + header + " " + level)
+        if adjusted not= undefined
+            NearRelative(adjusted:GetMean(), mean, SIX_FIGURES, header + " " + level + " adjusted mean")
+            NearRelative(adjusted:GetStandardError(), se, SIX_FIGURES, header + " " + level + " standard error")
+        end
+    end
+end

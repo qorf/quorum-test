@@ -1,0 +1,101 @@
+package ModelDesign.Tests
+
+use Libraries.Testing.Test
+use Libraries.Containers.Array
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Variables.ModelVariable
+
+/*
+    Checks ModelVariable: each Add action on the design makes the right
+    kind and role, the role and kind names, and the level order (split on
+    commas, spaces trimmed, positions from 0, -1 for a missing level).
+*/
+class VariableTest is Test
+    text notes = ""
+
+    on create
+        SetName("Variables: kinds, roles and level order")
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            Note("stopped with an error: " + problem:GetErrorMessage())
+            SetPassed(false)
+        end
+        if notes = ""
+            SetMessage("every kind, role and level order check matched")
+        else
+            SetMessage(notes)
+        end
+    end
+
+    private action RunChecks
+        ModelDesign design
+        ModelVariable roles
+
+        Expect(design:AddNumericalInput("A"), "numerical", roles:INPUT, "A, a numerical input")
+        Expect(design:AddNumericalOutput("B"), "numerical", roles:OUTPUT, "B, a numerical output")
+        Expect(design:AddNumericalControl("C"), "numerical", roles:CONTROL, "C, a numerical control")
+        Expect(design:AddNumericalRepeatedControl("D"), "numerical", roles:REPEATED_CONTROL, "D, a numerical repeated control")
+        Expect(design:AddNumericalRandom("E"), "numerical", roles:RANDOM, "E, a numerical random effect")
+        Expect(design:AddCategoricalInput("F"), "categorical", roles:INPUT, "F, a categorical input")
+        Expect(design:AddCategoricalOutput("G"), "categorical", roles:OUTPUT, "G, a categorical output")
+        Expect(design:AddRepeatedInput("H"), "categorical", roles:REPEATED, "H, a categorical repeated input")
+        Expect(design:AddCategoricalControl("I"), "categorical", roles:CONTROL, "I, a categorical control")
+        Expect(design:AddCategoricalRepeatedControl("J"), "categorical", roles:REPEATED_CONTROL, "J, a categorical repeated control")
+        Expect(design:AddCategoricalRandom("K"), "categorical", roles:RANDOM, "K, a categorical random effect")
+        Expect(design:AddRankedInput("L"), "ranked", roles:INPUT, "L, a ranked input")
+        Expect(design:AddRankedOutput("M"), "ranked", roles:OUTPUT, "M, a ranked output")
+        Expect(design:AddRankedControl("N"), "ranked", roles:CONTROL, "N, a ranked control")
+        CheckValue(design:GetVariables():GetSize() = 14, "the design holds all 14 variables")
+
+        ModelVariable level = design:AddRankedInput("Level")
+        CheckValue(not level:HasLevelOrder(), "no level order before one is set")
+        level:SetLevelOrder("Low, Medium ,High")
+        Array<text> order = level:GetLevelOrder()
+        CheckValue(order:GetSize() = 3, "three levels from Low, Medium ,High")
+        if order:GetSize() = 3
+            CheckValue(order:Get(0) = "Low" and order:Get(1) = "Medium" and order:Get(2) = "High", "levels trimmed and in order")
+        end
+        CheckValue(level:GetLevelPosition("High") = 2, "High is at position 2")
+        CheckValue(level:GetLevelPosition("Unknown") = level:NOT_A_LEVEL, "a missing level is NOT_A_LEVEL")
+        CheckValue(level:ToText() = "Level, a ranked input (levels in order: Low, Medium, High)", "ToText with levels: got [" + level:ToText() + "]")
+        level:SetLevelOrder("One,Two")
+        CheckValue(level:GetLevelOrder():GetSize() = 2, "setting the order again replaces it")
+    end
+
+    private action Expect(ModelVariable variable, text kind, integer role, text words)
+        CheckValue(variable:GetKindName() = kind, variable:GetHeader() + " is " + kind + ", got " + variable:GetKindName())
+        CheckValue(variable:GetRole() = role, variable:GetHeader() + " has role " + role + ", got " + variable:GetRole())
+        CheckValue(variable:ToText() = words, "ToText: expected [" + words + "], got [" + variable:ToText() + "]")
+        integer kinds = 0
+        if variable:IsNumerical()
+            kinds = kinds + 1
+        end
+        if variable:IsCategorical()
+            kinds = kinds + 1
+        end
+        if variable:IsRanked()
+            kinds = kinds + 1
+        end
+        CheckValue(kinds = 1, variable:GetHeader() + " is exactly one kind")
+    end
+
+    // Records a failed check by what it says; a passing one says nothing.
+    private action CheckValue(boolean value, text what)
+        Check(value, true)
+        if not value
+            Note(what)
+        end
+    end
+
+    private action Note(text line)
+        if notes = ""
+            notes = "failed: " + line
+        else
+            notes = notes + "; " + line
+        end
+    end
+end

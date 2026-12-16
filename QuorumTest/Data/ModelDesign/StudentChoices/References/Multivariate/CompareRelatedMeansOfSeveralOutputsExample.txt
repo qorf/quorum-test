@@ -1,0 +1,8 @@
+R 4.6.2: CompareRelatedMeansOfSeveralOutputsExample
+doubly multivariate repeated measures: the time effect is the test that the four differences from Time1 (accuracy and speed, Time2 and Time3) are all zero
+time (Hotelling's T-squared on the differences)
+    row time, Pillai = 0.75727407263823809: F = 12.479492090016192, df = 4, df2 = 16, p = 8.5039922568620331e-05
+multivariate mixed-model approach (manova with Error(person); assumes multivariate sphericity), row time, Pillai = 0.70286691908143362: F = 10.295374976552331, df = 4, df2 = 76, p = 1.026265462492143e-06
+multivariate mixed-model approach (manova with Error(person); assumes multivariate sphericity), row time, Wilks = 0.32587156599827477: F = 13.907721242813983, df = 4, df2 = 74, p = 1.6546008719255712e-08
+multivariate mixed-model approach (manova with Error(person); assumes multivariate sphericity), row time, Hotelling-Lawley = 1.9805040275451138: F = 17.824536247906025, df = 4, df2 = 72, p = 3.2812789777562483e-10
+multivariate mixed-model approach (manova with Error(person); assumes multivariate sphericity), row time, Roy = 1.9349262669269442: F = 36.763599071611942, df = 2, df2 = 38, p = 1.3051285590971886e-09

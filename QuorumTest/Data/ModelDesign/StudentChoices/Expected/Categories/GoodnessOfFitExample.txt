@@ -1,0 +1,2 @@
+Test: Pearson's Chi-Squared Goodness of Fit Test
+KEY Pearson's Chi-Squared Goodness of Fit Test: chi-squared = 9.76, df = 3.0, df2 = NaN, p = 0.020720356060552805; Cramer's V = 0.18036999011291577

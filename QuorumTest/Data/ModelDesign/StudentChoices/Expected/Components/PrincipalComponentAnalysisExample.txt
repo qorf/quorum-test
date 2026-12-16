@@ -1,0 +1,7 @@
+Test: principal component analysis
+KEY Bartlett's test of sphericity: chi-squared = 409.3886333666718, df = 28.0, df2 = NaN, p = 2.4034068074702296E-69
+KEY Kaiser-Meyer-Olkin measure of sampling adequacy
+    overall measure = 0.8092978321642726
+KEY principal component analysis: chi-squared = 409.3886333666718, df = 28.0, df2 = NaN, p = 2.4034068074702296E-69
+    eigenvalues: 3.3574520222868824, 2.5228096371783537, 0.5029254734738073, 0.40663612868880067, 0.36404705199152737, 0.33331504124684075, 0.274663688384282, 0.23815095674950376
+KEY varimax rotation

@@ -1,0 +1,6 @@
+Test: Shapiro-Wilk normality test
+KEY Shapiro-Wilk normality test
+    group Discussion: W = 0.8754672730562146, p = 0.014678917481680487
+    group Lecture: W = 0.9320656222277546, p = 0.16920607546460883
+    group Online: W = 0.8779942023814921, p = 0.016285427721679267
+    group Project: W = 0.9689121318336579, p = 0.7317526604517891

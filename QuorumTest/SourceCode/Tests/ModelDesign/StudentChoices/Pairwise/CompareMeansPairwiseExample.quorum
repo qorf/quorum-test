@@ -1,0 +1,38 @@
+package ModelDesign.StudentChoices.Pairwise
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Which pairs of methods differ?
+
+    The test the system should choose: Tukey's HSD test.
+
+    The data: Data/ModelDesign/StudentChoices/TeachingMethods.csv (imaginary; see
+    the README there).
+
+    To notice: The default correction (CorrectForEveryPair) uses the
+    ANOVA's error term and the studentized range.
+*/
+class CompareMeansPairwiseExample is ChoiceExample
+    on create
+        SetName("CompareMeansPairwiseExample")
+        SetFamily("Pairwise")
+        SetDataSet("TeachingMethods")
+        SetQuestion("Which pairs of methods differ?")
+        SetExpected("Tukey's HSD test")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/TeachingMethods.csv")
+        ModelDesign design
+        design:AddCategoricalInput("method")
+        design:AddNumericalOutput("score")
+        PreparedTest test = design:GetPairwiseTest(frame)
+        return test:Run()
+    end
+end

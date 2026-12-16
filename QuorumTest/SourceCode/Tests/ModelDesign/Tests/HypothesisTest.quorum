@@ -1,0 +1,159 @@
+package ModelDesign.Tests
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Variables.CategoricalVariable
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use Libraries.Compute.Statistics.Decisions.Results.Means.CompareTwoResult
+
+/*
+    RedesignAdoption.md, item 3: ExpectGreaterThan, ExpectLessThan,
+    SetExpectedDifference, SetExpectedProportions and SetExpectedCounts,
+    against R 4.6.2 on the imaginary StudentChoices data:
+        - Welch's t-test, Tutored minus Untutored (TutoringScores),
+          t.test(Tutored, Untutored, alternative = "greater"): t =
+          3.88422445751304, df = 57.2370554363425, p = 0.000134349331593781;
+          with mu = 5: t = 1.26211073731972, p = 0.106013809164044 (and
+          two-sided, 0.212027618328087); d with mu = 5 is
+          0.325875591113923 (d = 1.00290244245864 with the pooled standard
+          deviation);
+        - with Tutored as the reference level, the difference is Untutored
+          minus Tutored: alternative = "less" gives t = -3.88422445751304
+          and the same p;
+        - Student's t-test, "greater": t = 3.88422445751304, df = 58,
+          p = 0.000132893121924621;
+        - the paired t-test, After minus Before (PrePostStress, alphabetical
+          order), "less": t = -3.38394439571194, df = 29,
+          p = 0.00103252805280238;
+        - one sample (SleepHours) against 8, "less": t = -3.78043203196493,
+          p = 0.000262391773780947; against 7 with SetExpectedDifference,
+          "greater": t = 3.12446665655548, p = 0.0016775555207288;
+        - goodness of fit (CourseChoices, alphabetical: Biology, Business,
+          Education, Engineering) against 0.4, 0.3, 0.15, 0.15:
+          chi-squared = 3.56666666666667, df = 3, p = 0.312218053873579;
+          against the counts 40, 25, 20, 15: chi-squared = 0.74,
+          p = 0.863757611594588.
+    Options that don't apply are ignored with a note.
+*/
+class HypothesisTest is ReferenceTest
+    on create
+        SetName("ModelDesign: directional and expected-value hypotheses")
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            Note("stopped with an error: " + problem:GetErrorMessage())
+            SetPassed(false)
+        end
+        Finish("every hypothesis matched R")
+    end
+
+    private action RunChecks
+        DataFrame tutoring
+        tutoring:Load("Data/ModelDesign/StudentChoices/TutoringScores.csv")
+
+        PreparedTest greater = TwoGroups(tutoring, "")
+        greater:ExpectGreaterThan()
+        CheckT(greater:Run(), 3.88422445751304, 57.2370554363425, 0.000134349331593781, "Welch's t-test, greater")
+
+        PreparedTest shifted = TwoGroups(tutoring, "")
+        shifted:ExpectGreaterThan()
+        shifted:SetExpectedDifference(5)
+        TestResult shiftedResult = shifted:Run()
+        CheckT(shiftedResult, 1.26211073731972, 57.2370554363425, 0.106013809164044, "Welch's t-test, greater than 5")
+        CompareTwoResult shiftedTwo = cast(CompareTwoResult, shiftedResult)
+        Near(shiftedTwo:GetCohensD(), 0.325875591113923, 0.000001, "d for a difference of 5")
+        CheckValue(shiftedResult:GetFormalSummary():Contains("by more than 5.00"), "the summary says by more than 5.00: " + shiftedResult:GetFormalSummary())
+
+        PreparedTest twoSided = TwoGroups(tutoring, "")
+        twoSided:SetExpectedDifference(5)
+        CheckT(twoSided:Run(), 1.26211073731972, 57.2370554363425, 0.212027618328087, "Welch's t-test, two-sided, difference 5")
+
+        PreparedTest reversed = TwoGroups(tutoring, "Tutored")
+        reversed:ExpectLessThan()
+        CheckT(reversed:Run(), -3.88422445751304, 57.2370554363425, 0.000134349331593781, "Welch's t-test, Tutored as the reference, less")
+
+        PreparedTest student = TwoGroups(tutoring, "")
+        student:AssumeEqualVariances(true)
+        student:ExpectGreaterThan()
+        CheckT(student:Run(), 3.88422445751304, 58, 0.000132893121924621, "Student's t-test, greater")
+
+        DataFrame stress
+        stress:Load("Data/ModelDesign/StudentChoices/PrePostStress.csv")
+        ModelDesign paired
+        paired:SetSubjectIdentifier("person")
+        paired:AddRepeatedInput("time")
+        paired:AddNumericalOutput("stress")
+        PreparedTest pairedTest = paired:GetPreparedTest(stress)
+        pairedTest:ExpectLessThan()
+        CheckT(pairedTest:Run(), -3.38394439571194, 29, 0.00103252805280238, "paired t-test, After minus Before, less")
+
+        DataFrame sleep
+        sleep:Load("Data/ModelDesign/StudentChoices/SleepHours.csv")
+        ModelDesign oneSample
+        oneSample:AddNumericalOutput("hours")
+        oneSample:SetComparisonValue(8)
+        PreparedTest below = oneSample:GetPreparedTest(sleep)
+        below:ExpectLessThan()
+        CheckT(below:Run(), -3.78043203196493, 39, 0.000262391773780947, "one-sample t-test against 8, less")
+        PreparedTest above = oneSample:GetPreparedTest(sleep)
+        above:SetExpectedDifference(7)
+        above:ExpectGreaterThan()
+        CheckT(above:Run(), 3.12446665655548, 39, 0.0016775555207288, "one-sample t-test against 7, greater")
+
+        DataFrame courses
+        courses:Load("Data/ModelDesign/StudentChoices/CourseChoices.csv")
+        ModelDesign fit
+        fit:AddCategoricalOutput("major")
+        PreparedTest proportions = fit:GetPreparedTest(courses)
+        proportions:SetExpectedProportions("0.4,0.3,0.15,0.15")
+        TestResult proportionsResult = proportions:Run()
+        Near(proportionsResult:GetStatistic(), 3.56666666666667, 0.0000001, "goodness of fit against proportions: chi-squared")
+        Near(proportionsResult:GetModelSignificance(), 0.312218053873579, 0.0000001, "goodness of fit against proportions: p")
+        CheckValue(proportionsResult:GetFormalSummary():Contains("the expected proportions"), "the summary names the expected proportions: " + proportionsResult:GetFormalSummary())
+        text proportionsReason = proportionsResult:GetChoice():GetReason()
+        CheckValue(proportionsReason:Contains("as common as the expected proportions given"), "the choice names the expected proportions: " + proportionsReason)
+        text previewReason = proportions:GetChoice():GetReason()
+        CheckValue(previewReason:Contains("as common as the expected proportions given"), "GetChoice names the expected proportions: " + previewReason)
+        PreparedTest counts = fit:GetPreparedTest(courses)
+        counts:SetExpectedCounts("40,25,20,15")
+        TestResult countsResult = counts:Run()
+        Near(countsResult:GetStatistic(), 0.74, 0.0000001, "goodness of fit against counts: chi-squared")
+        Near(countsResult:GetModelSignificance(), 0.863757611594588, 0.0000001, "goodness of fit against counts: p")
+        text countsReason = countsResult:GetChoice():GetReason()
+        CheckValue(countsReason:Contains("as common as the expected counts given"), "the choice names the expected counts: " + countsReason)
+
+        // options that don't apply are noted
+        DataFrame methods
+        methods:Load("Data/ModelDesign/StudentChoices/TeachingMethods.csv")
+        ModelDesign anova
+        anova:AddCategoricalInput("method")
+        anova:AddNumericalOutput("score")
+        PreparedTest notApplied = anova:GetPreparedTest(methods)
+        notApplied:ExpectGreaterThan()
+        notApplied:SetExpectedProportions("0.5,0.5")
+        TestResult anovaResult = notApplied:Run()
+        CheckValue(anovaResult:GetNotes():Contains("ExpectGreaterThan and ExpectLessThan apply only to tests of two groups or measurements"), "a note that the one-sided option was ignored: " + anovaResult:GetNotes())
+        CheckValue(anovaResult:GetNotes():Contains("SetExpectedProportions and SetExpectedCounts apply only to a goodness-of-fit test"), "a note that the expected values were ignored: " + anovaResult:GetNotes())
+    end
+
+    private action TwoGroups(DataFrame frame, text reference) returns PreparedTest
+        ModelDesign design
+        CategoricalVariable group = design:AddCategoricalInput("tutoring")
+        if reference not= ""
+            group:SetReferenceLevel(reference)
+        end
+        design:AddNumericalOutput("score")
+        return design:GetPreparedTest(frame)
+    end
+
+    private action CheckT(TestResult result, number t, number df, number p, text what)
+        CheckValue(result is CompareTwoResult, what + ": a t-test, got " + result:GetTestName())
+        Near(result:GetStatistic(), t, 0.0000001, what + ": t")
+        Near(result:GetDegreesOfFreedom(), df, 0.0000001, what + ": df")
+        NearRelative(result:GetModelSignificance(), p, 0.0000001, what + ": p")
+    end
+end

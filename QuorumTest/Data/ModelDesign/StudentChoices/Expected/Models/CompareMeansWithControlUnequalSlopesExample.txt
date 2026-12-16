@@ -1,0 +1,8 @@
+Test: analysis of covariance (ANCOVA)
+KEY check equal regression slopes (homogeneity of slopes): F = 22.220011785452275, df = 2.0, df2 = 54.0, p = 9.099035756398813E-8; partial eta squared = 0.45144263439651877
+    row pretest: F = 50.15055154632145, df = 1, df error = 54, p = 3.0352795049018526E-9, partial eta squared = 0.4815197884383431
+    row program: F = 307.78192826166605, df = 2, df error = 54, p = 3.007789630317266E-30, partial eta squared = 0.9193504854333213
+    row pretest:program: F = 22.220011785452275, df = 2, df error = 54, p = 9.099035756398813E-8, partial eta squared = 0.45144263439651877
+KEY analysis of covariance (ANCOVA): F = 116.92466388903273, df = 3.0, df2 = 56.0, p = 4.346960668116291E-24
+    row pretest: F = 28.529360159804693, df = 1, df error = 56, p = 1.7424503948549526E-6, partial eta squared = 0.33750829422900264
+    row program: F = 175.089230553045, df = 2, df error = 56, p = 8.038811414779061E-25, partial eta squared = 0.8621295677582143

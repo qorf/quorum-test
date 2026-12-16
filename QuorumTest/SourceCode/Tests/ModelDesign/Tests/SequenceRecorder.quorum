@@ -1,0 +1,134 @@
+package ModelDesign.Tests
+
+use Libraries.Containers.Array
+use Libraries.Compute.Statistics.Decisions.TestResultListener
+use Libraries.Compute.Statistics.Decisions.Results.Checks.CompareDistributionToNormalResult
+use Libraries.Compute.Statistics.Decisions.Results.Checks.CompareSeveralVariancesResult
+use Libraries.Compute.Statistics.Decisions.Results.Checks.CompareSeveralVariancesAroundMeanResult
+use Libraries.Compute.Statistics.Decisions.Results.Checks.CompareSeveralCovariancesResult
+use Libraries.Compute.Statistics.Decisions.Results.Means.CompareTwoMeansResult
+use Libraries.Compute.Statistics.Decisions.Results.Means.CompareSeveralMeansResult
+use Libraries.Compute.Statistics.Decisions.Results.Means.CompareMeansAcrossFactorsResult
+use Libraries.Compute.Statistics.Decisions.Results.Multivariate.CompareMeansOfSeveralOutputsResult
+use Libraries.Compute.Statistics.Decisions.Results.Ranks.CompareSeveralRankedMeansResult
+use Libraries.Compute.Statistics.Decisions.Results.Categories.CompareSeveralCategoriesResult
+use Libraries.Compute.Statistics.Decisions.Results.Categories.CompareSeveralRelatedCategoriesResult
+use Libraries.Compute.Statistics.Decisions.Results.Components.CheckReducibilityResult
+use Libraries.Compute.Statistics.Decisions.Results.Components.CheckReducibilityStrengthResult
+use Libraries.Compute.Statistics.Decisions.Results.Components.PrincipalComponentAnalysisResult
+use Libraries.Compute.Statistics.Decisions.Results.Components.RotateComponentsResult
+use Libraries.Compute.Statistics.Decisions.Results.Pairwise.CompareMeansPairwiseResult
+use Libraries.Compute.Statistics.Decisions.Results.Pairwise.CompareRankedMeansPairwiseResult
+use Libraries.Compute.Statistics.Decisions.Results.Pairwise.CompareCategoriesPairwiseResult
+use Libraries.Compute.Statistics.Decisions.Results.Pairwise.CompareRelatedCategoriesPairwiseResult
+use Libraries.Compute.Statistics.Decisions.Results.Checks.CheckEqualSlopesResult
+use Libraries.Compute.Statistics.Decisions.Results.Models.CompareMeansWithControlResult
+
+/*
+    A TestResultListener that writes down the class of each result it
+    receives, in order, so ResultSequenceTest can check a sequence's steps
+    and their order through VisitSequence. A result of a class it doesn't
+    override isn't written down, so a sequence with an unexpected step
+    shows as a different list only for the classes here.
+*/
+class SequenceRecorder is TestResultListener
+    Array<text> visited
+
+    /* Returns the classes received, in order, joined with ", ". */
+    action GetVisited returns text
+        text result = ""
+        integer i = 0
+        repeat while i < visited:GetSize()
+            if i > 0
+                result = result + ", "
+            end
+            result = result + visited:Get(i)
+            i = i + 1
+        end
+        return result
+    end
+
+    action VisitCompareDistributionToNormal(CompareDistributionToNormalResult result)
+        visited:Add("CompareDistributionToNormal")
+    end
+
+    action VisitCompareSeveralVariances(CompareSeveralVariancesResult result)
+        visited:Add("CompareSeveralVariances")
+    end
+
+    action VisitCompareSeveralVariancesAroundMean(CompareSeveralVariancesAroundMeanResult result)
+        visited:Add("CompareSeveralVariancesAroundMean")
+    end
+
+    action VisitCompareSeveralCovariances(CompareSeveralCovariancesResult result)
+        visited:Add("CompareSeveralCovariances")
+    end
+
+    action VisitCompareTwoMeans(CompareTwoMeansResult result)
+        visited:Add("CompareTwoMeans")
+    end
+
+    action VisitCompareSeveralMeans(CompareSeveralMeansResult result)
+        visited:Add("CompareSeveralMeans")
+    end
+
+    action VisitCompareMeansAcrossFactors(CompareMeansAcrossFactorsResult result)
+        visited:Add("CompareMeansAcrossFactors")
+    end
+
+    action VisitCompareMeansOfSeveralOutputs(CompareMeansOfSeveralOutputsResult result)
+        visited:Add("CompareMeansOfSeveralOutputs")
+    end
+
+    action VisitCompareSeveralRankedMeans(CompareSeveralRankedMeansResult result)
+        visited:Add("CompareSeveralRankedMeans")
+    end
+
+    action VisitCompareSeveralCategories(CompareSeveralCategoriesResult result)
+        visited:Add("CompareSeveralCategories")
+    end
+
+    action VisitCompareSeveralRelatedCategories(CompareSeveralRelatedCategoriesResult result)
+        visited:Add("CompareSeveralRelatedCategories")
+    end
+
+    action VisitCheckReducibility(CheckReducibilityResult result)
+        visited:Add("CheckReducibility")
+    end
+
+    action VisitCheckReducibilityStrength(CheckReducibilityStrengthResult result)
+        visited:Add("CheckReducibilityStrength")
+    end
+
+    action VisitPrincipalComponentAnalysis(PrincipalComponentAnalysisResult result)
+        visited:Add("PrincipalComponentAnalysis")
+    end
+
+    action VisitRotateComponents(RotateComponentsResult result)
+        visited:Add("RotateComponents")
+    end
+
+    action VisitCompareMeansPairwise(CompareMeansPairwiseResult result)
+        visited:Add("CompareMeansPairwise")
+    end
+
+    action VisitCompareRankedMeansPairwise(CompareRankedMeansPairwiseResult result)
+        visited:Add("CompareRankedMeansPairwise")
+    end
+
+    action VisitCompareCategoriesPairwise(CompareCategoriesPairwiseResult result)
+        visited:Add("CompareCategoriesPairwise")
+    end
+
+    action VisitCompareRelatedCategoriesPairwise(CompareRelatedCategoriesPairwiseResult result)
+        visited:Add("CompareRelatedCategoriesPairwise")
+    end
+
+    action VisitCheckEqualSlopes(CheckEqualSlopesResult result)
+        visited:Add("CheckEqualSlopes")
+    end
+
+    action VisitCompareMeansWithControl(CompareMeansWithControlResult result)
+        visited:Add("CompareMeansWithControl")
+    end
+end

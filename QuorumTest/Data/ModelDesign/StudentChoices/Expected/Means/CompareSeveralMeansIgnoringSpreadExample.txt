@@ -1,0 +1,12 @@
+Test: One-Way Analysis of Variance
+KEY Shapiro-Wilk normality test
+    group Large: W = 0.9493137558680839, p = 0.07181898439160057
+    group Medium: W = 0.9802773035784104, p = 0.8905493373174195
+    group Small: W = 0.7977070728171317, p = 0.008824086078918929
+KEY Levene's Test for Homogeneity of Variances with median as center: F = 7.774410068294252, df = 2.0, df2 = 74.0, p = 8.617047955081201E-4
+KEY One-Way Analysis of Variance: F = 3.890606357598574, df = 2.0, df2 = 74.0, p = 0.024739585340815953; eta squared = 0.09514670248648915
+    row section: F = 3.890606357598574, df = 2, df error = 74, p = 0.024739585340815953, partial eta squared = 0.09514670248648915
+KEY Tukey HSD Multiple Comparisons Test
+    pair Small - Medium: difference = 1.6490000000000293, statistic = 0.3151777460446273, p = NaN, adjusted p = 0.9467548272275862
+    pair Small - Large: difference = 10.532500000000027, statistic = 2.147956783018471, p = NaN, adjusted p = 0.08724594244534689
+    pair Medium - Large: difference = 8.883499999999998, statistic = 2.3388509863794607, p = NaN, adjusted p = 0.05665862607775951

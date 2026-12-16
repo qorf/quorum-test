@@ -1,0 +1,159 @@
+package ModelDesign.Tests
+
+use Libraries.Containers.Array
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use Libraries.Compute.Statistics.Decisions.Results.Means.CompareMeansTableResult
+use Libraries.Compute.Statistics.Decisions.Results.Parts.EffectTest
+
+/*
+    Step 4 of Plans/DataScience/TestResultDesign.md: a comparison runs its
+    sequence by default, and each sequence holds its steps in order, as
+    VisitSequence gives them (TestRunner's description lists the
+    sequences). Also the model significances the chooser computes, where
+    R or the table itself can check them:
+        - the slopes check's F of the added terms: with one control and one
+          input, the one added term is pretest:group, whose F (1.4178, with
+          2 and 39 degrees of freedom; R's anova() of the two nested
+          models) AncovaTest also checks;
+        - a factorial ANOVA's whole-model F: its degrees of freedom are the
+          effects' together (5 for toothgrowth's 2 x 3 cells) and the
+          residual's (54 of 60 rows), and its sum of squares and the
+          residual's add up to the F.
+    The data are made up: Data/ModelDesign/Datasets and Data/ModelDesign/Ancova,
+    generated from no published data set (their READMEs say what each
+    file is built to show).
+*/
+class ResultSequenceTest is ReferenceTest
+    on create
+        SetName("ModelDesign: result sequences")
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            Note("stopped with an error: " + problem:GetErrorMessage())
+            SetPassed(false)
+        end
+        Finish("every sequence matched")
+    end
+
+    private action RunChecks
+        // a one-way ANOVA: normality, equal variances, the ANOVA, Tukey's test
+        ModelDesign plants
+        plants:AddCategoricalInput("group")
+        plants:AddNumericalOutput("weight")
+        DataFrame plantFrame = Load("Data/ModelDesign/Datasets/plantgrowth.csv")
+        TestResult anova = plants:Run(plantFrame)
+        Expect(anova, "CompareDistributionToNormal, CompareSeveralVariances, CompareSeveralMeans, CompareMeansPairwise", "a one-way ANOVA")
+        CheckValue(anova:HasModelSignificance(), "a one-way ANOVA has a model significance")
+        CompareMeansTableResult table = cast(CompareMeansTableResult, anova)
+        if table:GetRows():GetSize() > 0
+            EffectTest row = table:GetRows():Get(0)
+            CheckValue(anova:GetModelSignificance() = row:GetProbability(), "a one-way ANOVA's significance is its row's p: " + anova:GetModelSignificance() + " and " + row:GetProbability())
+        end
+
+        // turned off: the ANOVA alone
+        PreparedTest alone = plants:GetPreparedTest(plantFrame)
+        alone:IncludeAssumptionChecks(false)
+        alone:IncludePairwise(false)
+        Expect(alone:Run(), "CompareSeveralMeans", "a one-way ANOVA with its sequence turned off")
+
+        // Levene's test with UseMeanAsCenter
+        PreparedTest levene = plants:GetPreparedTest(plantFrame)
+        levene:UseMeanAsCenter(true)
+        Expect(levene:Run(), "CompareDistributionToNormal, CompareSeveralVariancesAroundMean, CompareSeveralMeans, CompareMeansPairwise", "a one-way ANOVA with UseMeanAsCenter")
+
+        // two groups: no pairwise step
+        ModelDesign sleep
+        sleep:AddCategoricalInput("group")
+        sleep:AddNumericalOutput("extra")
+        Expect(sleep:Run(Load("Data/ModelDesign/Datasets/sleep.csv")), "CompareDistributionToNormal, CompareSeveralVariances, CompareTwoMeans", "Welch's t-test")
+
+        // a MANOVA: Box's M first
+        ModelDesign iris
+        iris:AddCategoricalInput("Species")
+        iris:AddNumericalOutput("Sepal.Length")
+        iris:AddNumericalOutput("Sepal.Width")
+        iris:AddNumericalOutput("Petal.Length")
+        iris:AddNumericalOutput("Petal.Width")
+        Expect(iris:Run(Load("Data/ModelDesign/Datasets/iris.csv")), "CompareSeveralCovariances, CompareMeansOfSeveralOutputs", "a one-way MANOVA")
+
+        // Kruskal-Wallis, then Nemenyi's test
+        ModelDesign chicks
+        chicks:AddCategoricalInput("feed")
+        chicks:AddNumericalOutput("weight")
+        PreparedTest ranked = chicks:GetPreparedTest(Load("Data/ModelDesign/Datasets/chickwts.csv"))
+        ranked:Nonparametric(true)
+        Expect(ranked:Run(), "CompareSeveralRankedMeans, CompareRankedMeansPairwise", "a Kruskal-Wallis test")
+
+        // a test of independence with three groups, then each pair
+        ModelDesign survey
+        survey:AddCategoricalInput("Exer")
+        survey:AddCategoricalOutput("Smoke")
+        Expect(survey:Run(Load("Data/ModelDesign/Datasets/survey.csv")), "CompareSeveralCategories, CompareCategoriesPairwise", "a chi-squared test of independence")
+
+        // Cochran's Q, then pairwise McNemar
+        ModelDesign cochran
+        cochran:SetSubjectIdentifier("Subject")
+        cochran:AddRepeatedInput("Time")
+        cochran:AddCategoricalOutput("Energetic")
+        Expect(cochran:Run(Load("Data/ModelDesign/Datasets/cochran.csv")), "CompareSeveralRelatedCategories, CompareRelatedCategoriesPairwise", "Cochran's Q")
+
+        // principal components: Bartlett, KMO, the extraction, the rotation; its significance is Bartlett's
+        ModelDesign arrests
+        arrests:AddNumericalInput("Murder")
+        arrests:AddNumericalInput("Assault")
+        arrests:AddNumericalInput("UrbanPop")
+        arrests:AddNumericalInput("Rape")
+        TestResult components = arrests:Run(Load("Data/ModelDesign/Datasets/usarrests.csv"))
+        Expect(components, "CheckReducibility, CheckReducibilityStrength, PrincipalComponentAnalysis, RotateComponents", "a principal component analysis")
+        if components:GetBefore():GetSize() > 0
+            TestResult bartlett = components:GetBefore():Get(0)
+            CheckValue(components:GetModelSignificance() = bartlett:GetModelSignificance(), "the analysis's significance is Bartlett's: " + components:GetModelSignificance() + " and " + bartlett:GetModelSignificance())
+        end
+
+        // an ANCOVA: the slopes check first; its significance is the added terms' F
+        ModelDesign anxiety
+        anxiety:AddCategoricalInput("group")
+        anxiety:AddNumericalControl("pretest")
+        anxiety:AddNumericalOutput("posttest")
+        DataFrame anxietyFrame = Load("Data/ModelDesign/Ancova/anxiety.csv")
+        Expect(anxiety:Run(anxietyFrame), "CheckEqualSlopes, CompareMeansWithControl", "an ANCOVA")
+        TestResult slopes = anxiety:GetSlopesCheck(anxietyFrame):Run()
+        Near(slopes:GetStatistic(), 1.4177791954219841, 0.000001, "the slopes check's F")
+        CheckValue(slopes:GetDegreesOfFreedom() = 2 and slopes:GetDenominatorDegreesOfFreedom() = 39, "the slopes check's degrees of freedom: " + slopes:GetDegreesOfFreedom() + " and " + slopes:GetDenominatorDegreesOfFreedom())
+
+        // a factorial ANOVA's whole-model F
+        ModelDesign teeth
+        teeth:AddCategoricalInput("supp")
+        teeth:AddCategoricalInput("dose")
+        teeth:AddNumericalOutput("len")
+        TestResult factorial = teeth:Run(Load("Data/ModelDesign/Datasets/toothgrowth.csv"))
+        CheckValue(factorial:HasModelSignificance(), "a factorial ANOVA has a whole-model F: " + factorial:GetNotes())
+        CheckValue(factorial:GetDegreesOfFreedom() = 5 and factorial:GetDenominatorDegreesOfFreedom() = 54, "the whole-model F's degrees of freedom: " + factorial:GetDegreesOfFreedom() + " and " + factorial:GetDenominatorDegreesOfFreedom())
+        CompareMeansTableResult factorialTable = cast(CompareMeansTableResult, factorial)
+        number expectedF = (factorialTable:GetModelSumOfSquares() / 5) / (factorialTable:GetResidualSumOfSquares() / 54)
+        Near(factorial:GetStatistic(), expectedF, 0.000000001, "the whole-model F from its sums of squares")
+        Array<EffectTest> rows = factorialTable:GetRows()
+        if rows:GetSize() > 0
+            Near(rows:Get(0):GetErrorSumOfSquares(), factorialTable:GetResidualSumOfSquares(), 0.000000001, "the library's residual and the whole model's")
+        end
+    end
+
+    private action Load(text path) returns DataFrame
+        DataFrame frame
+        frame:Load(path)
+        return frame
+    end
+
+    // The classes of the result's sequence, in order, as SequenceRecorder writes them down.
+    private action Expect(TestResult result, text expected, text what)
+        SequenceRecorder recorder
+        result:VisitSequence(recorder)
+        CheckValue(recorder:GetVisited() = expected, what + ": the sequence [" + recorder:GetVisited() + "], expected [" + expected + "]; notes: " + result:GetNotes())
+    end
+end

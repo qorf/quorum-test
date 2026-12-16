@@ -1,0 +1,2 @@
+R 4.6.2: CorrelateExample
+Pearson hours - exam: coefficient = 0.72381978078415021, statistic = 7.989180426241143, df = 58, p = 6.3858539939448114e-11

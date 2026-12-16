@@ -1,0 +1,2 @@
+R 4.6.2: NoTestUnequalVariancesFactorialExample
+No R numbers: the system should choose no test and give its reason.

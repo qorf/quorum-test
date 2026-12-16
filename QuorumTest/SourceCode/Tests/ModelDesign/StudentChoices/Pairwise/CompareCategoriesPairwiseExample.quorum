@@ -1,0 +1,36 @@
+package ModelDesign.StudentChoices.Pairwise
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Which years differ in their choice of major?
+
+    The test the system should choose: pairwise chi-squared tests with
+    Bonferroni's correction.
+
+    The data: Data/ModelDesign/StudentChoices/CourseChoices.csv (imaginary; see the
+    README there).
+*/
+class CompareCategoriesPairwiseExample is ChoiceExample
+    on create
+        SetName("CompareCategoriesPairwiseExample")
+        SetFamily("Pairwise")
+        SetDataSet("CourseChoices")
+        SetQuestion("Which years differ in their choice of major?")
+        SetExpected("pairwise chi-squared tests with Bonferroni's correction")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/CourseChoices.csv")
+        ModelDesign design
+        design:AddCategoricalInput("year")
+        design:AddCategoricalOutput("major")
+        PreparedTest test = design:GetPairwiseTest(frame)
+        return test:Run()
+    end
+end

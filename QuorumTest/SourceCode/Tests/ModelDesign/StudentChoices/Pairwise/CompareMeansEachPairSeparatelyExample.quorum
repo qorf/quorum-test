@@ -1,0 +1,42 @@
+package ModelDesign.StudentChoices.Pairwise
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Which pairs differ, with a t-test for each pair?
+
+    The test the system should choose: pairwise t-tests with the pooled
+    standard deviation of all groups and Bonferroni's correction.
+
+    The data: Data/ModelDesign/StudentChoices/TeachingMethods.csv (imaginary; see
+    the README there).
+
+    To notice: TestEachPairSeparately(true) with equal variances. Each
+    pair gets its own t-test, but the standard deviation is pooled
+    across all four methods (as R's pairwise.t.test does by default).
+*/
+class CompareMeansEachPairSeparatelyExample is ChoiceExample
+    on create
+        SetName("CompareMeansEachPairSeparatelyExample")
+        SetFamily("Pairwise")
+        SetDataSet("TeachingMethods")
+        SetQuestion("Which pairs differ, with a t-test for each pair?")
+        SetExpected("pairwise t-tests with the pooled standard deviation of all groups and Bonferroni's correction")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/TeachingMethods.csv")
+        ModelDesign design
+        design:AddCategoricalInput("method")
+        design:AddNumericalOutput("score")
+        PreparedTest test = design:GetPairwiseTest(frame)
+        test:TestEachPairSeparately(true)
+        test:AssumeEqualVariances(true)
+        return test:Run()
+    end
+end

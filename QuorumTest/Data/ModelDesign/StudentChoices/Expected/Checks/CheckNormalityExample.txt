@@ -1,0 +1,3 @@
+Test: Shapiro-Wilk normality test
+KEY Shapiro-Wilk normality test: W = 0.9631741208592081, df = NaN, df2 = NaN, p = 0.21473262716191793
+    group hours: W = 0.9631741208592081, p = 0.21473262716191793

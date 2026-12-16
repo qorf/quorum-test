@@ -1,0 +1,67 @@
+package ModelDesign.Tests
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use Libraries.Compute.Statistics.Decisions.Results.Means.CompareToMeanResult
+
+/*
+    A finding from the statistics lessons (Lessons/Findings.md, "Key-number
+    log lines"): the one-sample t-test's result has no mean difference.
+    TestRunner's MeansResult fills a "One Sample t-test" with FillTTest
+    and SetProposedMean but never calls
+    SetMeanDifference, as it does for the paired t-test. So
+    CompareTwoResult:GetMeanDifference returns NaN and the key-number line
+    says "mean difference = NaN" (StudentChoices/Log.txt [1/79], [2/79]),
+    while the formal summary computes the same number itself (the mean
+    minus the proposed mean, CompareTwoResult:ReportTest) and prints it.
+
+    The expected mean difference is the mean minus the comparison value,
+    the sign R gives. From R 4.6.2 (Data/ModelDesign/StudentChoices/References/Means/
+    CompareToValueExample.txt and CompareToValueSkewedExample.txt):
+
+        h <- read.csv("Data/ModelDesign/StudentChoices/SleepHours.csv")
+        t.test(h$hours, mu = 8)      # mean of x 7.4525: difference -0.5475
+        w <- read.csv("Data/ModelDesign/StudentChoices/WaitTimes.csv")
+        t.test(w$minutes, mu = 6)    # mean of x 7.744: difference 1.744
+
+    The data are the StudentChoices examples' own files, loaded from
+    Data/ModelDesign/StudentChoices the way CompareToValueExample and
+    CompareToValueSkewedExample load them (paths relative to Compute).
+*/
+class MeansFindingsTest is ReferenceTest
+    on create
+        SetName("ModelDesign: the one-sample t-test's mean difference against R")
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            Note("stopped with an error: " + problem:GetErrorMessage())
+            SetPassed(false)
+        end
+        Finish("the one-sample mean differences matched R")
+    end
+
+    private action RunChecks
+        CheckMeanDifference("SleepHours.csv", "hours", 8, -0.5475, "SleepHours against 8")
+        CheckMeanDifference("WaitTimes.csv", "minutes", 6, 1.744, "WaitTimes against 6")
+    end
+
+    /* Runs a one-sample t-test and checks its mean difference against R's. */
+    private action CheckMeanDifference(text file, text outcome, number value, number expected, text what)
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/" + file)
+        ModelDesign design
+        design:AddNumericalOutput(outcome)
+        design:SetComparisonValue(value)
+        TestResult result = design:Run(frame)
+        if result is CompareToMeanResult
+            CompareToMeanResult oneSample = cast(CompareToMeanResult, result)
+            Near(oneSample:GetMeanDifference(), expected, 0.000001, what + ": mean difference")
+        else
+            CheckValue(false, what + ": the result should be a one-sample t-test; it is " + result:GetTestName())
+        end
+    end
+end

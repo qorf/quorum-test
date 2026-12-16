@@ -1,0 +1,2 @@
+R 4.6.2: GoodnessOfFitExpectedExample
+goodness of fit against 0.4, 0.3, 0.15, 0.15 (Biology, Business, Education, Engineering): chi-squared = 3.5666666666666669, df = 3, p = 0.31221805387357932

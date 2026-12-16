@@ -1,0 +1,8 @@
+Test: Tukey HSD Multiple Comparisons Test
+KEY Tukey HSD Multiple Comparisons Test
+    pair Lecture - Discussion: difference = -7.449999999999989, statistic = -2.8375554799750797, p = NaN, adjusted p = 0.029125617123540004
+    pair Lecture - Project: difference = -9.414999999999992, statistic = -3.585984542814147, p = NaN, adjusted p = 0.003250032975083861
+    pair Lecture - Online: difference = 1.769999999999996, statistic = 0.6741574764504548, p = NaN, adjusted p = 0.9065545540634286
+    pair Discussion - Project: difference = -1.9650000000000034, statistic = -0.7484290628390672, p = NaN, adjusted p = 0.8770591756942827
+    pair Discussion - Online: difference = 9.219999999999985, statistic = 3.5117129564255345, p = NaN, adjusted p = 0.004110791061665897
+    pair Project - Online: difference = 11.184999999999988, statistic = 4.260142019264602, p = NaN, adjusted p = 3.321854241646882E-4

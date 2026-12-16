@@ -1,0 +1,25 @@
+Test: Mixed-Design Analysis of Variance
+KEY Mixed-Design Analysis of Variance
+    row session: F = 71.73026811706198, df = 2, df error = 56, p = 3.574944077274728E-16, partial eta squared = 0.7192427080699915, Greenhouse-Geisser epsilon = 0.9112605158761679, corrected p = 6.101476753852566E-15
+    row group: F = 11.013233317388508, df = 1, df error = 28, p = 0.0025176368001205616, partial eta squared = 0.2822948107835969
+    row group:session: F = 12.23997123600043, df = 2, df error = 56, p = 3.8905441899432724E-5, partial eta squared = 0.3041744529143704, Greenhouse-Geisser epsilon = 0.9112605158761679, corrected p = 7.471903383942943E-5
+KEY Tukey HSD Multiple Comparisons Test
+    pair Session1 - Session2: difference = -3.576666666666682, statistic = -5.04168792372724, p = NaN, adjusted p = 1.524620677850752E-5
+    pair Session1 - Session3: difference = -8.463333333333345, statistic = -11.929958656424441, p = NaN, adjusted p = 0.0
+    pair Session2 - Session3: difference = -4.886666666666663, statistic = -6.888270732697201, p = NaN, adjusted p = 1.5817668508333327E-8
+    pair Coached - SelfTaught: difference = 5.906666666666652, statistic = 3.3186191883656146, p = NaN, adjusted p = 0.0025176368001311733
+    pair Coached.Session1 - Coached.Session2: difference = -5.326666666666675, statistic = -5.309309159134359, p = NaN, adjusted p = 2.808280865040924E-5
+    pair Coached.Session1 - Coached.Session3: difference = -11.973333333333336, statistic = -11.934316958454689, p = NaN, adjusted p = 0.0
+    pair Coached.Session1 - SelfTaught.Session1: difference = 2.3999999999999915, statistic = 2.39217934579269, p = NaN, adjusted p = 0.17664347798657976
+    pair Coached.Session1 - SelfTaught.Session2: difference = 0.5733333333333164, statistic = 0.57146506593935, p = NaN, adjusted p = 0.9924995026871228
+    pair Coached.Session1 - SelfTaught.Session3: difference = -2.553333333333356, statistic = -2.5450130262183657, p = NaN, adjusted p = 0.12871905928126726
+    pair Coached.Session2 - Coached.Session3: difference = -6.646666666666661, statistic = -6.625007799320329, p = NaN, adjusted p = 2.1199722310960567E-7
+    pair Coached.Session2 - SelfTaught.Session1: difference = 7.726666666666667, statistic = 7.701488504927049, p = NaN, adjusted p = 3.565813422312658E-9
+    pair Coached.Session2 - SelfTaught.Session2: difference = 5.8999999999999915, statistic = 5.880774225073709, p = NaN, adjusted p = 3.457833515074782E-6
+    pair Coached.Session2 - SelfTaught.Session3: difference = 2.773333333333319, statistic = 2.764296132915993, p = NaN, adjusted p = 0.07860979247972133
+    pair Coached.Session3 - SelfTaught.Session1: difference = 14.373333333333328, statistic = 14.326496304247378, p = NaN, adjusted p = 0.0
+    pair Coached.Session3 - SelfTaught.Session2: difference = 12.546666666666653, statistic = 12.505782024394039, p = NaN, adjusted p = 0.0
+    pair Coached.Session3 - SelfTaught.Session3: difference = 9.41999999999998, statistic = 9.389303932236322, p = NaN, adjusted p = 6.358136239725809E-12
+    pair SelfTaught.Session1 - SelfTaught.Session2: difference = -1.826666666666675, statistic = -1.8207142798533402, p = NaN, adjusted p = 0.4611709361166203
+    pair SelfTaught.Session1 - SelfTaught.Session3: difference = -4.953333333333347, statistic = -4.937192372011056, p = NaN, adjusted p = 1.0591926028347132E-4
+    pair SelfTaught.Session2 - SelfTaught.Session3: difference = -3.1266666666666723, statistic = -3.1164780921577155, p = NaN, adjusted p = 0.03264781210942025

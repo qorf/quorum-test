@@ -1,0 +1,252 @@
+package ModelDesign.StudentChoices
+
+use Libraries.Containers.Array
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use Libraries.Compute.Statistics.Decisions.Results.Means.CompareMeansTableResult
+use Libraries.Compute.Statistics.Decisions.Results.Parts.EffectTest
+use Libraries.Compute.Statistics.Decisions.Results.Multivariate.CompareMultivariateMeansResult
+use Libraries.Compute.Statistics.Decisions.Results.Parts.MultivariateEffectTest
+use Libraries.Compute.Statistics.Decisions.Results.Parts.MultivariateStatistic
+use Libraries.Compute.Statistics.Decisions.Results.Pairwise.ComparePairwiseResult
+use Libraries.Compute.Statistics.Decisions.Results.Parts.PairwiseComparison
+use Libraries.Compute.Statistics.Decisions.Results.Correlation.CorrelationResult
+use Libraries.Compute.Statistics.Decisions.Results.Parts.PairwiseCorrelation
+use Libraries.Compute.Statistics.Decisions.Results.Correlation.RegressionResult
+use Libraries.Compute.Statistics.Decisions.Results.Parts.RegressionCoefficient
+use Libraries.Compute.Statistics.Decisions.Results.Models.MixedModelResult
+use Libraries.Compute.Statistics.Decisions.Results.Parts.FixedEffect
+use Libraries.Compute.Statistics.Decisions.Results.Checks.CompareDistributionToNormalResult
+use Libraries.Compute.Statistics.Decisions.Results.Parts.NormalityCheck
+use Libraries.Compute.Statistics.Decisions.Results.Checks.CompareSeveralCovariancesResult
+use Libraries.Compute.Statistics.Decisions.Results.Checks.CompareSeveralRelatedVariancesResult
+use Libraries.Compute.Statistics.Decisions.Results.Components.CheckReducibilityStrengthResult
+use Libraries.Compute.Statistics.Decisions.Results.Components.PrincipalComponentAnalysisResult
+use Libraries.Compute.Statistics.Decisions.Results.Categories.CompareSeveralCategoriesResult
+use Libraries.Compute.Statistics.Decisions.Results.Means.CompareTwoResult
+use Libraries.Compute.Statistics.Decisions.Results.NoTestResult
+
+/*
+    Writes the numbers of a result and of every step in its sequence (its
+    assumption checks before, its pairwise comparisons after), one KEY line
+    per step and one line per row of a table, so they can be checked
+    against R's numbers in Data/ModelDesign/StudentChoices/References. The names follow the
+    result: statistic, df, df2 and p for the test's significance, then the
+    rows of its table (an ANOVA's effects, each pair of a pairwise test, a
+    regression's coefficients) by name.
+*/
+class KeyNumbers
+    text newLine = ""
+
+    on create
+        newLine = newLine:GetLineFeed()
+    end
+
+    /* Returns the lines for a result and its whole sequence, each ending in a new line. */
+    action Describe(TestResult result) returns text
+        text lines = ""
+        Array<TestResult> sequence = result:GetSequence()
+        integer i = 0
+        repeat while i < sequence:GetSize()
+            lines = lines + DescribeOne(sequence:Get(i))
+            i = i + 1
+        end
+        return lines
+    end
+
+    private action DescribeOne(TestResult result) returns text
+        text line = "KEY " + result:GetTestName()
+        if result:HasModelSignificance()
+            line = line + ": " + result:GetStatisticName() + " = " + result:GetStatistic() +
+                ", df = " + result:GetDegreesOfFreedom() + ", df2 = " + result:GetDenominatorDegreesOfFreedom() +
+                ", p = " + result:GetModelSignificance()
+        end
+        if result:GetEffectSizeName() not= ""
+            line = line + "; " + result:GetEffectSizeName() + " = " + result:GetEffectSize()
+        end
+        line = line + newLine
+
+        if result is NoTestResult
+            NoTestResult none = cast(NoTestResult, result)
+            line = line + "    reason: " + none:GetReason() + newLine
+        end
+        if result is CompareTwoResult
+            CompareTwoResult two = cast(CompareTwoResult, result)
+            line = line + "    t = " + two:GetT() + ", p = " + two:GetProbability() + ", mean difference = " + two:GetMeanDifference() +
+                ", d = " + two:GetCohensD() + newLine
+        end
+        if result is CompareMeansTableResult
+            CompareMeansTableResult table = cast(CompareMeansTableResult, result)
+            line = line + TableLines(table)
+        end
+        if result is CompareMultivariateMeansResult
+            CompareMultivariateMeansResult multivariate = cast(CompareMultivariateMeansResult, result)
+            line = line + MultivariateLines(multivariate)
+        end
+        if result is ComparePairwiseResult
+            ComparePairwiseResult pairwise = cast(ComparePairwiseResult, result)
+            line = line + PairLines(pairwise)
+        end
+        if result is CorrelationResult
+            CorrelationResult correlation = cast(CorrelationResult, result)
+            line = line + CorrelationLines(correlation)
+        end
+        if result is RegressionResult
+            RegressionResult regression = cast(RegressionResult, result)
+            line = line + RegressionLines(regression)
+        end
+        if result is MixedModelResult
+            MixedModelResult mixed = cast(MixedModelResult, result)
+            line = line + MixedModelLines(mixed)
+        end
+        if result is CompareDistributionToNormalResult
+            CompareDistributionToNormalResult normality = cast(CompareDistributionToNormalResult, result)
+            line = line + NormalityLines(normality)
+        end
+        if result is CompareSeveralCovariancesResult
+            CompareSeveralCovariancesResult boxM = cast(CompareSeveralCovariancesResult, result)
+            line = line + "    M = " + boxM:GetM() + ", F = " + boxM:GetFStatistic() + ", df = " + boxM:GetFNumeratorDegreesOfFreedom() +
+                ", df2 = " + boxM:GetFDenominatorDegreesOfFreedom() + ", F p = " + boxM:GetFProbability() + newLine
+        end
+        if result is CompareSeveralRelatedVariancesResult
+            CompareSeveralRelatedVariancesResult mauchly = cast(CompareSeveralRelatedVariancesResult, result)
+            line = line + "    W = " + mauchly:GetW() + ", chi-squared = " + mauchly:GetChiSquared() + ", Greenhouse-Geisser epsilon = " +
+                mauchly:GetGreenhouseGeisser() + ", Huynh-Feldt epsilon = " + mauchly:GetHuynhFeldt() + newLine
+        end
+        if result is CheckReducibilityStrengthResult
+            CheckReducibilityStrengthResult kmo = cast(CheckReducibilityStrengthResult, result)
+            line = line + "    overall measure = " + kmo:GetOverallMeasure() + newLine
+        end
+        if result is PrincipalComponentAnalysisResult
+            PrincipalComponentAnalysisResult components = cast(PrincipalComponentAnalysisResult, result)
+            line = line + EigenvalueLine(components)
+        end
+        if result is CompareSeveralCategoriesResult
+            CompareSeveralCategoriesResult categories = cast(CompareSeveralCategoriesResult, result)
+            line = line + "    chi-squared = " + categories:GetChiSquared() + ", p = " + categories:GetProbability() +
+                ", Cramer's V = " + categories:GetCramersV() + newLine
+        end
+        return line
+    end
+
+    private action TableLines(CompareMeansTableResult table) returns text
+        text lines = ""
+        Array<EffectTest> rows = table:GetRows()
+        integer i = 0
+        repeat while i < rows:GetSize()
+            EffectTest row = rows:Get(i)
+            lines = lines + "    row " + row:GetName() + ": F = " + row:GetF() + ", df = " + row:GetDegreesOfFreedom() +
+                ", df error = " + row:GetErrorDegreesOfFreedom() + ", p = " + row:GetProbability() +
+                ", partial eta squared = " + row:GetPartialEtaSquared()
+            if row:HasSphericity()
+                lines = lines + ", Greenhouse-Geisser epsilon = " + row:GetGreenhouseGeisser() + ", corrected p = " + row:GetGreenhouseGeisserProbability()
+            end
+            lines = lines + newLine
+            i = i + 1
+        end
+        return lines
+    end
+
+    private action MultivariateLines(CompareMultivariateMeansResult multivariate) returns text
+        text lines = ""
+        Array<MultivariateEffectTest> effects = multivariate:GetRows()
+        integer i = 0
+        repeat while i < effects:GetSize()
+            MultivariateEffectTest effect = effects:Get(i)
+            Array<MultivariateStatistic> statistics = effect:GetStatistics()
+            integer j = 0
+            repeat while j < statistics:GetSize()
+                MultivariateStatistic statistic = statistics:Get(j)
+                lines = lines + "    row " + effect:GetName() + ", " + statistic:GetName() + " = " + statistic:GetValue() +
+                    ": F = " + statistic:GetF() + ", df = " + statistic:GetNumeratorDegreesOfFreedom() +
+                    ", df2 = " + statistic:GetDenominatorDegreesOfFreedom() + ", p = " + statistic:GetProbability() + newLine
+                j = j + 1
+            end
+            i = i + 1
+        end
+        return lines
+    end
+
+    private action PairLines(ComparePairwiseResult pairwise) returns text
+        text lines = ""
+        Array<PairwiseComparison> pairs = pairwise:GetPairs()
+        integer i = 0
+        repeat while i < pairs:GetSize()
+            PairwiseComparison pair = pairs:Get(i)
+            lines = lines + "    pair " + pair:GetFirst() + " - " + pair:GetSecond() + ": difference = " + pair:GetDifference() +
+                ", statistic = " + pair:GetStatistic() + ", p = " + pair:GetProbability()
+            if pair:HasAdjustedProbability()
+                lines = lines + ", adjusted p = " + pair:GetAdjustedProbability()
+            end
+            lines = lines + newLine
+            i = i + 1
+        end
+        return lines
+    end
+
+    private action CorrelationLines(CorrelationResult correlation) returns text
+        text lines = ""
+        Array<PairwiseCorrelation> pairs = correlation:GetPairs()
+        integer i = 0
+        repeat while i < pairs:GetSize()
+            PairwiseCorrelation pair = pairs:Get(i)
+            lines = lines + "    pair " + pair:GetFirst() + " - " + pair:GetSecond() + ": coefficient = " + pair:GetCoefficient() +
+                ", statistic = " + pair:GetStatistic() + ", df = " + pair:GetDegreesOfFreedom() + ", p = " + pair:GetProbability() + newLine
+            i = i + 1
+        end
+        return lines
+    end
+
+    private action RegressionLines(RegressionResult regression) returns text
+        text lines = "    R squared = " + regression:GetRSquared() + ", adjusted R squared = " + regression:GetAdjustedRSquared() + newLine
+        Array<RegressionCoefficient> coefficients = regression:GetCoefficients()
+        integer i = 0
+        repeat while i < coefficients:GetSize()
+            RegressionCoefficient coefficient = coefficients:Get(i)
+            lines = lines + "    coefficient " + coefficient:GetName() + ": estimate = " + coefficient:GetEstimate() +
+                ", standard error = " + coefficient:GetStandardError() + ", t = " + coefficient:GetStatistic() +
+                ", p = " + coefficient:GetProbability() + newLine
+            i = i + 1
+        end
+        return lines
+    end
+
+    private action MixedModelLines(MixedModelResult mixed) returns text
+        text lines = "    intercept variance = " + mixed:GetInterceptVariance() + ", slope variance = " + mixed:GetSlopeVariance() +
+            ", residual variance = " + mixed:GetResidualVariance() + ", log likelihood = " + mixed:GetLogLikelihood() + newLine
+        Array<FixedEffect> fixedEffects = mixed:GetFixedEffects()
+        integer i = 0
+        repeat while i < fixedEffects:GetSize()
+            FixedEffect fixed = fixedEffects:Get(i)
+            lines = lines + "    fixed " + fixed:GetName() + ": estimate = " + fixed:GetEstimate() + ", standard error = " +
+                fixed:GetStandardError() + ", z = " + fixed:GetZ() + ", p = " + fixed:GetProbability() + newLine
+            i = i + 1
+        end
+        return lines
+    end
+
+    private action NormalityLines(CompareDistributionToNormalResult normality) returns text
+        text lines = ""
+        Array<NormalityCheck> checks = normality:GetChecks()
+        integer i = 0
+        repeat while i < checks:GetSize()
+            NormalityCheck normalityCheck = checks:Get(i)
+            lines = lines + "    group " + normalityCheck:GetGroup() + ": W = " + normalityCheck:GetW() + ", p = " + normalityCheck:GetProbability() + newLine
+            i = i + 1
+        end
+        return lines
+    end
+
+    private action EigenvalueLine(PrincipalComponentAnalysisResult components) returns text
+        Array<number> eigenvalues = components:GetEigenvalues()
+        text values = ""
+        integer i = 0
+        repeat while i < eigenvalues:GetSize()
+            if i > 0
+                values = values + ", "
+            end
+            values = values + eigenvalues:Get(i)
+            i = i + 1
+        end
+        return "    eigenvalues: " + values + newLine
+    end
+end

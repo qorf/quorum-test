@@ -1,0 +1,3 @@
+R 4.6.2: CompareTwoMeansGreaterExample
+Welch's t-test, Tutored minus Untutored, alternative greater: t = 3.8842244575130387, df = 57.237055436342516, p = 0.00013434933159378135
+d (pooled standard deviation) = 1.0029024424586359

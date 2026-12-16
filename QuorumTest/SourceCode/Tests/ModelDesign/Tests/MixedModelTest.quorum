@@ -1,0 +1,223 @@
+package ModelDesign.Tests
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Variables.CategoricalVariable
+use Libraries.Compute.Statistics.Decisions.TestChoice
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use Libraries.Compute.Statistics.Decisions.Results.Models.MixedModelResult
+use Libraries.Compute.Statistics.Decisions.Results.Parts.FixedEffect
+use Libraries.Compute.Statistics.Decisions.Models.LikelihoodRatioTest
+
+/*
+    Checks step 6, linear mixed models, against R's lme4 on made-up data
+    (Data/ModelDesign/MixedModels: every value comes from make_data.R there, from
+    no published source; its README says what each file is built to show,
+    and example.R there gives the numbers below, from fits with the
+    optimizer's tolerances made tight; example.py checks them in
+    statsmodels):
+        - BTHEB: in the layout of HSAUR3's Beat the Blues analysis, bdi
+          with bdi.pre, time, treatment, drug and length as fixed effects
+          and a random intercept for each subject, by maximum likelihood:
+          the fixed effects, their standard errors and normal p-values, the
+          variances, log-likelihood, AIC and BIC;
+        - BTHEB_SLOPE: the same with a correlated random slope for time,
+          and the likelihood ratio test of the two;
+        - DIETOX_INTERCEPT, DIETOX_CORRELATED, DIETOX_UNCORRELATED: in the
+          layout of geepack's dietox, pig Weight by Time with a random
+          intercept for each pig, then a correlated and an uncorrelated
+          random slope for Time, by REML.
+
+    The optimizer finds the minimum to within its tolerance, as lme4's
+    does, so the variances and the dietox fixed effects are checked to
+    within a thousandth of their size (one part in a thousand), and the
+    BtheB fixed effects to five places. The log-likelihoods, AIC, BIC and
+    the likelihood ratio test barely move near the minimum, so they are
+    checked to five places too.
+*/
+class MixedModelTest is ReferenceTest
+    public constant integer BTHEB = 1
+    public constant integer BTHEB_SLOPE = 2
+    public constant integer DIETOX_INTERCEPT = 3
+    public constant integer DIETOX_CORRELATED = 4
+    public constant integer DIETOX_UNCORRELATED = 5
+
+    // Five places, with room for the optimizer's tolerance.
+    private constant number FIVE_PLACES = 0.0001
+    // For normal p-values: one part in two hundred, which an estimate that is off by up to FIVE_PLACES still meets.
+    private constant number P_FRACTION = 0.005
+    // For the variances and the dietox fixed effects.
+    private constant number THOUSANDTH = 0.001
+
+    integer route = 0
+
+    on create
+        SetName("Mixed model")
+    end
+
+    /*
+        Picks the route to check.
+
+        Attribute: Parameter value One of the route constants.
+    */
+    action SetRoute(integer value)
+        route = value
+        SetName("Mixed model: " + GetRouteName())
+    end
+
+    action GetRouteName returns text
+        if route = BTHEB
+            return "Beat the Blues, random intercepts (maximum likelihood)"
+        elseif route = BTHEB_SLOPE
+            return "Beat the Blues, random slopes and the likelihood ratio test"
+        elseif route = DIETOX_INTERCEPT
+            return "dietox, random intercepts (REML)"
+        elseif route = DIETOX_CORRELATED
+            return "dietox, correlated random slopes (REML)"
+        elseif route = DIETOX_UNCORRELATED
+            return "dietox, uncorrelated random slopes (REML)"
+        end
+        return "route " + route
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            Note("stopped with an error: " + problem:GetErrorMessage())
+            SetPassed(false)
+        end
+        Finish("matches the reference numbers")
+    end
+
+    private action RunChecks
+        if route = BTHEB or route = BTHEB_SLOPE
+            DataFrame frame
+            frame:Load("Data/ModelDesign/MixedModels/btheb_long.csv")
+            ModelDesign design
+            design:AddNumericalControl("bdi.pre")
+            design:AddNumericalRepeatedControl("time")
+            CategoricalVariable treatment = design:AddCategoricalInput("treatment")
+            treatment:SetLevelOrder("TAU,BtheB")
+            design:AddCategoricalControl("drug")
+            CategoricalVariable length = design:AddCategoricalControl("length")
+            length:SetLevelOrder("<6m,>6m")
+            design:AddCategoricalRandom("subject")
+            design:AddNumericalOutput("bdi")
+
+            PreparedTest intercepts = design:GetPreparedTest(frame)
+            intercepts:UseMaximumLikelihood(true)
+            TestResult interceptResult = intercepts:Run()
+            TestChoice choices
+            CheckValue(interceptResult:GetChoice():GetTest() = choices:MIXED_MODEL, "the choice is a mixed model: " + interceptResult:GetChoice():ToText())
+            MixedModelResult smaller = cast(MixedModelResult, interceptResult)
+            if route = BTHEB
+                CheckValue(smaller:GetObservations() = 280, "280 rows: got " + smaller:GetObservations())
+                CheckValue(smaller:GetGroupCount() = 97, "97 subjects: got " + smaller:GetGroupCount())
+                CheckValue(smaller:GetParameterCount() = 8, "8 parameters: got " + smaller:GetParameterCount())
+                Effect(smaller, "Intercept", 6.317490438568, 2.2540995125277, FIVE_PLACES)
+                Effect(smaller, "bdi.pre", 0.618477583408, 0.0658711798914, FIVE_PLACES)
+                Effect(smaller, "time", -0.722396952884, 0.1493312038511, FIVE_PLACES)
+                Effect(smaller, "treatmentBtheB", -2.303697940174, 1.4322211008540, FIVE_PLACES)
+                Effect(smaller, "drugYes", -5.102000595174, 1.4826687036372, FIVE_PLACES)
+                Effect(smaller, "length>6m", 2.722506646572, 1.3709195825850, FIVE_PLACES)
+                Probability(smaller, "Intercept", 0.00506819610791)
+                Probability(smaller, "time", 0.00000131450264636)
+                Probability(smaller, "treatmentBtheB", 0.107730254393)
+                Probability(smaller, "drugYes", 0.000579369798550)
+                Probability(smaller, "length>6m", 0.0470446355211)
+                // 6.05e-21 in R; anything below 1e-15 shows the tail is right without asking for its last digits
+                FixedEffect pre = smaller:GetFixedEffect("bdi.pre")
+                if pre not= undefined
+                    CheckValue(pre:GetProbability() < 0.000000000000001, "bdi.pre p is below 1e-15: got " + pre:GetProbability())
+                end
+                NearRelative(smaller:GetInterceptVariance(), 32.9349661157, THOUSANDTH, "subject intercept variance")
+                NearRelative(smaller:GetResidualVariance(), 26.5767453723, THOUSANDTH, "residual variance")
+                Near(smaller:GetLogLikelihood(), -926.58356156899, FIVE_PLACES, "log-likelihood")
+                Near(smaller:GetAIC(), 1869.16712313798, FIVE_PLACES, "AIC")
+                Near(smaller:GetBIC(), 1898.24543996333, FIVE_PLACES, "BIC")
+            else
+                PreparedTest slopes = design:GetPreparedTest(frame)
+                slopes:UseMaximumLikelihood(true)
+                slopes:SetRandomSlope("time")
+                MixedModelResult larger = cast(MixedModelResult, slopes:Run())
+                CheckValue(larger:GetParameterCount() = 10, "10 parameters: got " + larger:GetParameterCount())
+                Near(larger:GetLogLikelihood(), -925.745069152332, FIVE_PLACES, "log-likelihood")
+                Near(larger:GetAIC(), 1871.49013830466, FIVE_PLACES, "AIC")
+                Near(larger:GetBIC(), 1907.83803433636, FIVE_PLACES, "BIC")
+                LikelihoodRatioTest test = larger:Compare(smaller)
+                Near(test:GetChiSquared(), 1.67698483331606, FIVE_PLACES, "chi-squared")
+                CheckValue(test:GetDegreesOfFreedom() = 2, "2 degrees of freedom: got " + test:GetDegreesOfFreedom())
+                Near(test:GetProbability(), 0.432361853866852, FIVE_PLACES, "likelihood ratio p")
+            end
+        else
+            DataFrame pigs
+            pigs:Load("Data/ModelDesign/MixedModels/dietox.csv")
+            ModelDesign design
+            design:AddNumericalInput("Time")
+            design:AddCategoricalRandom("Pig")
+            design:AddNumericalOutput("Weight")
+            PreparedTest test = design:GetPreparedTest(pigs)
+            if route not= DIETOX_INTERCEPT
+                test:SetRandomSlope("Time")
+            end
+            if route = DIETOX_UNCORRELATED
+                test:UseCorrelatedRandomEffects(false)
+            end
+            MixedModelResult model = cast(MixedModelResult, test:Run())
+            CheckValue(model:IsRestricted(), "fitted by REML")
+            CheckValue(model:GetObservations() = 861, "861 rows: got " + model:GetObservations())
+            CheckValue(model:GetGroupCount() = 72, "72 pigs: got " + model:GetGroupCount())
+            if route = DIETOX_INTERCEPT
+                Effect(model, "Intercept", 15.80963778929, 0.7979237600442, -THOUSANDTH)
+                Effect(model, "Time", 6.90136709525, 0.0323482963166, -THOUSANDTH)
+                NearRelative(model:GetInterceptVariance(), 41.7857103074, THOUSANDTH, "Pig intercept variance")
+                NearRelative(model:GetResidualVariance(), 10.6704536808, THOUSANDTH, "residual variance")
+                NearRelative(model:GetDeviance(), 4761.98030007844, THOUSANDTH, "REML criterion")
+            elseif route = DIETOX_CORRELATED
+                Effect(model, "Intercept", 15.816181388, 0.5640310778112, -THOUSANDTH)
+                Effect(model, "Time", 6.899857034, 0.0720681514247, -THOUSANDTH)
+                NearRelative(model:GetInterceptVariance(), 20.444711921249, THOUSANDTH, "Pig intercept variance")
+                NearRelative(model:GetSlopeVariance(), 0.328174364548, THOUSANDTH, "Time slope variance")
+                NearRelative(model:GetRandomCorrelation(), 0.234694034148, THOUSANDTH, "correlation of intercept and slope")
+                NearRelative(model:GetResidualVariance(), 6.469617308012, THOUSANDTH, "residual variance")
+                NearRelative(model:GetDeviance(), 4471.88785673384, THOUSANDTH, "REML criterion")
+            else
+                Effect(model, "Intercept", 15.81606542809, 0.5750983064689, -THOUSANDTH)
+                Effect(model, "Time", 6.89988379398, 0.0734851978899, -THOUSANDTH)
+                NearRelative(model:GetInterceptVariance(), 21.361512631716, THOUSANDTH, "Pig intercept variance")
+                NearRelative(model:GetSlopeVariance(), 0.343190729877, THOUSANDTH, "Time slope variance")
+                NearRelative(model:GetResidualVariance(), 6.445452117374, THOUSANDTH, "residual variance")
+                NearRelative(model:GetDeviance(), 4474.86470188182, THOUSANDTH, "REML criterion")
+            end
+        end
+    end
+
+    /*
+        A fixed effect's estimate and standard error: within a tolerance,
+        or, when the tolerance is negative, within that fraction of each
+        number's size.
+    */
+    private action Effect(MixedModelResult model, text name, number estimate, number se, number tolerance)
+        FixedEffect effect = model:GetFixedEffect(name)
+        CheckValue(effect not= undefined, "a fixed effect named " + name)
+        if effect not= undefined
+            if tolerance < 0
+                NearRelative(effect:GetEstimate(), estimate, -tolerance, name + " estimate")
+                NearRelative(effect:GetStandardError(), se, -tolerance, name + " standard error")
+            else
+                Near(effect:GetEstimate(), estimate, tolerance, name + " estimate")
+                Near(effect:GetStandardError(), se, tolerance, name + " standard error")
+            end
+        end
+    end
+
+    // A fixed effect's normal p-value, to one part in two hundred.
+    private action Probability(MixedModelResult model, text name, number p)
+        FixedEffect effect = model:GetFixedEffect(name)
+        if effect not= undefined
+            NearRelative(effect:GetProbability(), p, P_FRACTION, name + " p")
+        end
+    end
+end

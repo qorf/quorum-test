@@ -1,0 +1,308 @@
+package ModelDesign.Tests
+
+use Libraries.Testing.Test
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Tests.ExperimentalDesign
+use Libraries.Compute.Statistics.Tests.CompareDistributions
+use Libraries.Compute.Statistics.Tests.CompareVariances
+use Libraries.Compute.Statistics.Tests.CompareMeansPairwise
+use Libraries.Containers.Array
+use Libraries.Compute.Math
+use Libraries.Compute.Statistics.Decisions.Results.Pairwise.ComparePairwiseResult
+use Libraries.Compute.Statistics.Decisions.Results.Parts.PairwiseComparison
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+
+/*
+    Checks that each normality check, variance check and pairwise test a
+    design runs gives exactly the standard library's summary and formal
+    summary, called the documented way on the same data: the frame's own
+    actions (its selection, or an ExperimentalDesign built here by hand),
+    or the library's test object with the same option set by hand. Both
+    summaries must also be non-empty.
+
+    Pairwise counts between groups are the exception: ModelDesign crosses
+    each pair itself (CountTable), because the library's CompareCounts
+    compares two selected columns' distributions instead, so those two
+    routes check each pair's numbers against R.
+
+    SetRoute picks one of the routes below; the name says which. Data:
+    Data/ImaginaryStudy.csv and, for repeated measures,
+    Data/ImaginarySessions.csv (both made up).
+*/
+class CheckSameAsLibraryTest is Test
+    public constant integer NORMALITY = 1
+    public constant integer NORMALITY_BY_GROUP = 2
+    public constant integer VARIANCES = 3
+    public constant integer VARIANCES_AROUND_MEAN = 4
+    public constant integer SPHERICITY = 5
+    public constant integer COVARIANCES = 6
+    public constant integer PAIRWISE = 7
+    public constant integer PAIRWISE_LENIENT = 8
+    public constant integer PAIRWISE_STRICT = 9
+    public constant integer PAIRWISE_UNFITTED = 10
+    public constant integer PAIRWISE_UNEQUAL = 11
+    public constant integer PAIRWISE_RANKED = 12
+    public constant integer PAIRWISE_COUNTS = 13
+    public constant integer PAIRWISE_COUNTS_STRICT = 14
+
+    integer route = 0
+    text notes = ""
+    Math math
+
+    on create
+        SetName("Same as the library (checks and pairwise)")
+    end
+
+    /* Picks the route, one of the constants above. */
+    action SetRoute(integer value)
+        route = value
+        SetName("Same as the library: " + GetRouteName())
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            Note("stopped with an error: " + problem:GetErrorMessage())
+            SetPassed(false)
+        end
+        if notes = "" and (route = PAIRWISE_COUNTS or route = PAIRWISE_COUNTS_STRICT)
+            SetMessage("each pair's chi-squared, p-value and Bonferroni p-value equal R's")
+        elseif notes = ""
+            SetMessage("the design's summaries equal the library's")
+        else
+            SetMessage(notes)
+        end
+    end
+
+    private action RunChecks
+        DataFrame forDesign
+        DataFrame forLibrary
+        text file = "Data/Imaginary/ImaginaryStudy.csv"
+        if route = SPHERICITY
+            file = "Data/Imaginary/ImaginarySessions.csv"
+        end
+        forDesign:Load(file)
+        forLibrary:Load(file)
+        ModelDesign design
+        PreparedTest test = undefined
+        text summary = ""
+        text formal = ""
+
+        if route = NORMALITY
+            design:AddNumericalOutput("Score")
+            test = design:GetNormalityCheck(forDesign)
+            forLibrary:AddSelectedColumns("Score")
+            CompareDistributions normality = forLibrary:CompareDistributionsToNormal()
+            summary = normality:GetSummary()
+            formal = normality:GetFormalSummary()
+        elseif route = NORMALITY_BY_GROUP
+            design:AddCategoricalInput("Group")
+            design:AddNumericalOutput("Score")
+            test = design:GetNormalityCheck(forDesign)
+            forLibrary:AddSelectedColumns("Score")
+            forLibrary:AddSelectedFactors("Group")
+            CompareDistributions byGroup = forLibrary:CompareDistributionsToNormal()
+            summary = byGroup:GetSummary()
+            formal = byGroup:GetFormalSummary()
+        elseif route = VARIANCES
+            design:AddCategoricalInput("Group")
+            design:AddNumericalOutput("Score")
+            test = design:GetVarianceCheck(forDesign)
+            CompareVariances variances = forLibrary:CompareVariances(Between("Group", "Score"))
+            summary = variances:GetSummary()
+            formal = variances:GetFormalSummary()
+        elseif route = VARIANCES_AROUND_MEAN
+            design:AddCategoricalInput("Group")
+            design:AddNumericalOutput("Score")
+            test = design:GetVarianceCheck(forDesign)
+            test:UseMeanAsCenter(true)
+            CompareVariances levene
+            levene:SetExperimentalDesign(Between("Group", "Score"))
+            levene:UseMeanAsCenter()
+            levene:Calculate(forLibrary)
+            summary = levene:GetSummary()
+            formal = levene:GetFormalSummary()
+        elseif route = SPHERICITY
+            design:SetSubjectIdentifier("Person")
+            design:AddRepeatedInput("Session")
+            design:AddNumericalOutput("Score")
+            test = design:GetVarianceCheck(forDesign)
+            ExperimentalDesign sessions
+            sessions:AddSubjectIdentifier("Person")
+            sessions:AddWithinSubjectsFactor("Session")
+            sessions:AddDependentVariable("Score")
+            CompareVariances mauchly = forLibrary:CompareVariances(sessions)
+            summary = mauchly:GetSummary()
+            formal = mauchly:GetFormalSummary()
+        elseif route = COVARIANCES
+            design:AddCategoricalInput("Group")
+            design:AddNumericalOutput("Score")
+            design:AddNumericalOutput("Hours")
+            test = design:GetVarianceCheck(forDesign)
+            ExperimentalDesign twoOutputs
+            twoOutputs:AddBetweenSubjectsFactor("Group")
+            twoOutputs:AddDependentVariable("Score")
+            twoOutputs:AddDependentVariable("Hours")
+            twoOutputs:Multivariate(true)
+            CompareVariances boxM = forLibrary:CompareVariances(twoOutputs)
+            summary = boxM:GetSummary()
+            formal = boxM:GetFormalSummary()
+        elseif route = PAIRWISE
+            design:AddCategoricalInput("Group")
+            design:AddNumericalOutput("Score")
+            test = design:GetPairwiseTest(forDesign)
+            CompareMeansPairwise pairs = forLibrary:CompareMeansPairwise(Between("Group", "Score"))
+            summary = pairs:GetSummary()
+            formal = pairs:GetFormalSummary()
+        elseif route = PAIRWISE_LENIENT
+            design:AddCategoricalInput("Group")
+            design:AddNumericalOutput("Score")
+            test = design:GetPairwiseTest(forDesign)
+            test:CorrectForEveryPair(true)
+            CompareMeansPairwise lenient = forLibrary:CompareMeansPairwiseUsingLenientCorrection(Between("Group", "Score"))
+            summary = lenient:GetSummary()
+            formal = lenient:GetFormalSummary()
+        elseif route = PAIRWISE_STRICT
+            design:AddCategoricalInput("Group")
+            design:AddNumericalOutput("Score")
+            test = design:GetPairwiseTest(forDesign)
+            test:CorrectForChosenPairs(true)
+            CompareMeansPairwise strict = forLibrary:CompareMeansPairwiseUsingStrictCorrection(Between("Group", "Score"))
+            summary = strict:GetSummary()
+            formal = strict:GetFormalSummary()
+        elseif route = PAIRWISE_UNFITTED
+            design:AddCategoricalInput("Group")
+            design:AddNumericalOutput("Score")
+            test = design:GetPairwiseTest(forDesign)
+            test:TestEachPairSeparately(true)
+            CompareMeansPairwise unfitted = forLibrary:CompareMeansPairwiseUsingUnfittedAproach(Between("Group", "Score"))
+            summary = unfitted:GetSummary()
+            formal = unfitted:GetFormalSummary()
+        elseif route = PAIRWISE_UNEQUAL
+            design:AddCategoricalInput("Group")
+            design:AddNumericalOutput("Score")
+            test = design:GetPairwiseTest(forDesign)
+            test:AssumeEqualVariances(false)
+            CompareMeansPairwise unequal
+            unequal:SetExperimentalDesign(Between("Group", "Score"))
+            unequal:AssumeEqualVariances(false)
+            unequal:Calculate(forLibrary)
+            summary = unequal:GetSummary()
+            formal = unequal:GetFormalSummary()
+        elseif route = PAIRWISE_RANKED
+            design:AddCategoricalInput("Group")
+            design:AddRankedOutput("Rating")
+            test = design:GetPairwiseTest(forDesign)
+            CompareMeansPairwise ranked
+            ranked:SetExperimentalDesign(Between("Group", "Rating"))
+            ranked:Ranked(true)
+            ranked:Calculate(forLibrary)
+            summary = ranked:GetSummary()
+            formal = ranked:GetFormalSummary()
+        elseif route = PAIRWISE_COUNTS or route = PAIRWISE_COUNTS_STRICT
+            // ModelDesign crosses each pair of groups itself (CountTable), so these are checked
+            // against R: chisq.test(table, correct = FALSE) for each pair of Group's levels on the same
+            // file, and its p-value times 3 for Bonferroni
+            design:AddCategoricalInput("Group")
+            design:AddCategoricalOutput("Passed")
+            test = design:GetPairwiseTest(forDesign)
+            if route = PAIRWISE_COUNTS_STRICT
+                test:CorrectForChosenPairs(true)
+            end
+            TestResult countResult = test:Run()
+            CheckValue(countResult:GetTestName() = "pairwise chi-squared tests", "pairwise counts are pairwise chi-squared tests: " + countResult:GetChoice():ToText())
+            ComparePairwiseResult table = cast(ComparePairwiseResult, countResult)
+            Array<PairwiseComparison> pairs = table:GetPairs()
+            CheckValue(pairs:GetSize() = 3, "three pairs of groups: got " + pairs:GetSize())
+            if pairs:GetSize() = 3
+                CheckPair(pairs:Get(0), "Reading", "Tutor", 16.3636363636364, 0.0000522786578326743, 0.000156835973498023)
+                CheckPair(pairs:Get(1), "Reading", "Video", 5.49450549450549, 0.0190763221017784, 0.0572289663053352)
+                CheckPair(pairs:Get(2), "Tutor", "Video", 5.0, 0.0253473186774682, 0.0760419560324047)
+            end
+            if route = PAIRWISE_COUNTS_STRICT
+                CheckValue(countResult:GetNotes():Contains("The pairwise approach doesn't apply to pairwise counts between groups"), "a note that the approach doesn't apply: got [" + countResult:GetNotes() + "]")
+            else
+                CheckValue(countResult:GetNotes() = "", "no notes: got [" + countResult:GetNotes() + "]")
+            end
+            return now
+        else
+            Note("no such route: " + route)
+            SetPassed(false)
+            return now
+        end
+
+        TestResult result = test:Run()
+        CheckValue(result:GetTestName() not= "", "the design ran a test: " + result:GetChoice():ToText())
+        CheckValue(summary not= "" and formal not= "", "the library's summaries aren't empty")
+        CheckValue(result:GetSummary() = summary, "summaries differ. Design: [" + result:GetSummary() + "] Library: [" + summary + "]")
+        CheckValue(result:GetFormalSummary() not= result:GetSummary(), "the formal summary is written in APA style, not the library's: " + result:GetFormalSummary())
+    end
+
+    // An ExperimentalDesign with one between-subjects factor and one dependent variable.
+    private action Between(text factor, text dependent) returns ExperimentalDesign
+        ExperimentalDesign experiment
+        experiment:AddBetweenSubjectsFactor(factor)
+        experiment:AddDependentVariable(dependent)
+        return experiment
+    end
+
+    private action GetRouteName returns text
+        if route = NORMALITY
+            return "normality"
+        elseif route = NORMALITY_BY_GROUP
+            return "normality by group"
+        elseif route = VARIANCES
+            return "equal variances (Brown-Forsythe)"
+        elseif route = VARIANCES_AROUND_MEAN
+            return "equal variances around the mean (Levene)"
+        elseif route = SPHERICITY
+            return "sphericity (Mauchly)"
+        elseif route = COVARIANCES
+            return "equal covariances (Box's M)"
+        elseif route = PAIRWISE
+            return "pairwise means"
+        elseif route = PAIRWISE_LENIENT
+            return "pairwise means, correcting for every pair"
+        elseif route = PAIRWISE_STRICT
+            return "pairwise means, correcting for chosen pairs"
+        elseif route = PAIRWISE_UNFITTED
+            return "pairwise means, each pair separately"
+        elseif route = PAIRWISE_UNEQUAL
+            return "pairwise means, unequal variances"
+        elseif route = PAIRWISE_RANKED
+            return "pairwise ranks"
+        elseif route = PAIRWISE_COUNTS
+            return "pairwise counts (against R)"
+        elseif route = PAIRWISE_COUNTS_STRICT
+            return "pairwise counts, correcting for chosen pairs (against R)"
+        end
+        return "route " + route
+    end
+
+    // One pair of groups against R's chi-squared, p-value and Bonferroni p-value.
+    private action CheckPair(PairwiseComparison pair, text first, text second, number chiSquared, number p, number adjusted)
+        text name = first + " and " + second
+        CheckValue(pair:GetFirst() = first and pair:GetSecond() = second, "the pair is " + name + ": got " + pair:GetFirst() + " and " + pair:GetSecond())
+        CheckValue(math:AbsoluteValue(pair:GetStatistic() - chiSquared) <= 0.000000001 * chiSquared, name + ": chi-squared " + pair:GetStatistic() + ", R " + chiSquared)
+        CheckValue(math:AbsoluteValue(pair:GetProbability() - p) <= 0.000000001 * p, name + ": p " + pair:GetProbability() + ", R " + p)
+        CheckValue(math:AbsoluteValue(pair:GetAdjustedProbability() - adjusted) <= 0.000000001 * adjusted, name + ": Bonferroni p " + pair:GetAdjustedProbability() + ", R " + adjusted)
+    end
+
+    private action CheckValue(boolean value, text what)
+        Check(value, true)
+        if not value
+            Note(what)
+        end
+    end
+
+    private action Note(text line)
+        if notes = ""
+            notes = "failed: " + line
+        else
+            notes = notes + "; " + line
+        end
+    end
+end

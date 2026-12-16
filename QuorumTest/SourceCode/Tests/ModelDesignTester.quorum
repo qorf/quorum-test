@@ -1,0 +1,40 @@
+package Libraries.Language.Compile.Test
+
+use Libraries.Testing.Tester
+use ModelDesign.Tests.DesignTester
+use ModelDesign.StudentChoices.StudentChoicesTester
+
+/*
+    ModelDesignTester runs the tests of the standard library's
+    Libraries.Compute.Statistics.Decisions package (ModelDesign, the test
+    it chooses and its results), moved from ComputeShaders' Compute project
+    on 2026-12-10 and 11: DesignTester's tests (Tests/ModelDesign/Tests),
+    then every StudentChoices example against its expected numbers
+    (Tests/ModelDesign/StudentChoices). They run in this process, on
+    bytecode only, in the runner's Science group. Their data are in
+    Data/ModelDesign and Data/Imaginary, all of it made up.
+*/
+class ModelDesignTester
+    Tester tester = undefined
+    DesignTester designTests
+    StudentChoicesTester studentChoices
+
+    action GetName returns text
+        return "ModelDesign Tests"
+    end
+
+    action Test
+        designTests:SetTester(tester)
+        designTests:Test()
+        studentChoices:SetTester(tester)
+        studentChoices:Test()
+    end
+
+    action GetTester returns Tester
+        return tester
+    end
+
+    action SetTester(Tester tester)
+        me:tester = tester
+    end
+end

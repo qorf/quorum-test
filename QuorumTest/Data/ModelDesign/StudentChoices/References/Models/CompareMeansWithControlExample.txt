@@ -1,0 +1,16 @@
+R 4.6.2: CompareMeansWithControlExample
+slopes check for posttest (Type II; the program:pretest row is the check)
+    row program: Sum Sq = 853.40586553485196, Df = 2, F value = 18.304497515499978, Pr(>F) = 8.5311199691440069e-07, pes = 0.40403267929938919
+    row pretest: Sum Sq = 2671.7264250559783, Df = 1, F value = 114.61043727156243, Pr(>F) = 5.7906999906451967e-15, pes = 0.6797351286561929
+    row program:pretest: Sum Sq = 1.2545403096687551, Df = 2, F value = 0.026908333899292251, Pr(>F) = 0.97346351376562268, pes = 0.00099561272665218926
+ANCOVA, Type II
+    row program: Sum Sq = 853.40586553485332, Df = 2, F value = 18.963542707219283, Pr(>F) = 5.1418696283813637e-07, pes = 0.40379284896461159
+    row pretest: Sum Sq = 2671.7264250559783, Df = 1, F value = 118.7369344638894, Pr(>F) = 1.8570969294935358e-15, pes = 0.67951824168248298
+ANCOVA, Type III
+    row program: Sum Sq = 853.40586553485332, Df = 2, F value = 18.963542707219283, Pr(>F) = 5.1418696283813637e-07, pes = 0.40379284896461159
+    row pretest: Sum Sq = 2671.7264250559783, Df = 1, F value = 118.7369344638894, Pr(>F) = 1.8570969294935358e-15, pes = 0.67951824168248298
+adjusted means: Mentoring 63.794979075123003, Standard 54.439552645855855, Workshop 60.625468279021106
+adjusted mean differences, Bonferroni
+    pair Mentoring - Standard: difference = 9.3554264292671476, t = 6.0450252478470459, adjusted.p = 3.8522146839532979e-07
+    pair Mentoring - Workshop: difference = 3.1695107961018971, t = 2.093633099090848, adjusted.p = 0.12249878482974837
+    pair Standard - Workshop: difference = -6.1859156331652505, t = -4.0955539612924357, adjusted.p = 0.00041066186150094148

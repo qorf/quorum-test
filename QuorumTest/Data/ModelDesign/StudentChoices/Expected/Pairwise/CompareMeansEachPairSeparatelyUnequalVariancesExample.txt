@@ -1,0 +1,5 @@
+Test: Pairwise Welch Two Sample t-test with Bonferroni Correction
+KEY Pairwise Welch Two Sample t-test with Bonferroni Correction
+    pair Small - Medium: difference = 1.6490000000000293, statistic = 0.6407629884864898, p = NaN, adjusted p = 1.0
+    pair Small - Large: difference = 10.532500000000027, statistic = 3.1095026428127084, p = NaN, adjusted p = 0.009278436645744115
+    pair Medium - Large: difference = 8.883499999999998, statistic = 2.4904652024482576, p = NaN, adjusted p = 0.046398192045324235

@@ -1,0 +1,36 @@
+package ModelDesign.StudentChoices.Categories
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Do more people pass after training than before?
+
+    The test the system should choose: McNemar's test.
+
+    The data: Data/ModelDesign/StudentChoices/SkillsCheck.csv (imaginary; see the
+    README there).
+
+    To notice: Pass or fail, measured twice on the same people.
+*/
+class CompareTwoRelatedCategoriesExample is ChoiceExample
+    on create
+        SetName("CompareTwoRelatedCategoriesExample")
+        SetFamily("Categories")
+        SetDataSet("SkillsCheck")
+        SetQuestion("Do more people pass after training than before?")
+        SetExpected("McNemar's test")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/SkillsCheck.csv")
+        ModelDesign design
+        design:SetSubjectIdentifier("person")
+        design:AddRepeatedInput("time")
+        design:AddCategoricalOutput("result")
+        return design:Run(frame)
+    end
+end

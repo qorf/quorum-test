@@ -1,0 +1,93 @@
+package ModelDesign.Tests
+
+use Libraries.Containers.Array
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Variables.ModelVariable
+use Libraries.Compute.Statistics.Decisions.Variables.CategoricalVariable
+use Libraries.Compute.Statistics.Decisions.Variables.InteractionTerm
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+
+/*
+    RedesignAdoption.md, item 1: a test keeps its own copy of the design.
+    GetPreparedTest copies the design, so changing the design afterward doesn't
+    change the test, and each result (and each step of its sequence)
+    returns the design it came from with GetDesign. The copy's variables
+    keep their kind, role, level order and reference level, and its
+    interactions point to the copied variables. The data: the imaginary
+    TutoringScores and FeedbackStudy (Data/ModelDesign/StudentChoices).
+*/
+class DesignCopyTest is ReferenceTest
+    on create
+        SetName("ModelDesign: a test keeps a copy of its design")
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            Note("stopped with an error: " + problem:GetErrorMessage())
+            SetPassed(false)
+        end
+        Finish("the test and its result keep the design as it was")
+    end
+
+    private action RunChecks
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/TutoringScores.csv")
+        ModelDesign design
+        CategoricalVariable tutoring = design:AddCategoricalInput("tutoring")
+        tutoring:SetLevelOrder("Untutored,Tutored")
+        tutoring:SetReferenceLevel("Untutored")
+        design:AddNumericalOutput("score")
+        text before = design:Describe()
+        PreparedTest test = design:GetPreparedTest(frame)
+
+        // change the design after GetPreparedTest
+        design:AddNumericalControl("student")
+        tutoring:SetLevelOrder("Tutored,Untutored")
+        CheckValue(test:GetDesign():Describe() = before, "the test's design is as it was at GetPreparedTest: [" + test:GetDesign():Describe() + "], expected [" + before + "]")
+
+        TestResult result = test:Run()
+        CheckValue(result:GetTestName():Contains("Welch"), "the test still runs Welch's t-test: " + result:GetTestName())
+        CheckValue(result:GetDesign() not= undefined, "the result has its design")
+        if result:GetDesign() not= undefined
+            CheckValue(result:GetDesign():Describe() = before, "the result's design is the one it ran with: [" + result:GetDesign():Describe() + "]")
+            Array<ModelVariable> copied = result:GetDesign():GetVariables()
+            CheckValue(copied:GetSize() = 2, "two variables in the copy: " + copied:GetSize())
+            if copied:GetSize() = 2
+                ModelVariable copiedTutoring = copied:Get(0)
+                // compared as ModelVariables: Quorum compares objects of the same declared class
+                ModelVariable originalTutoring = tutoring
+                CheckValue(copiedTutoring not= originalTutoring, "the copy's variable is a new object")
+                CheckValue(copiedTutoring:IsCategorical() and copiedTutoring:IsInput(), "the copy keeps the kind and role: " + copiedTutoring:ToText())
+                CheckValue(copiedTutoring:GetReferenceLevel() = "Untutored", "the copy keeps the reference level: " + copiedTutoring:GetReferenceLevel())
+                CheckValue(copiedTutoring:GetLevelOrder():Get(0) = "Untutored", "the copy keeps the level order as it was")
+            end
+        end
+        // every step of the sequence keeps the same design
+        Array<TestResult> sequence = result:GetSequence()
+        integer i = 0
+        repeat while i < sequence:GetSize()
+            CheckValue(sequence:Get(i):GetDesign() = result:GetDesign(), "step " + i + " (" + sequence:Get(i):GetTestName() + ") has the same design")
+            i = i + 1
+        end
+
+        // interactions point to the copied variables
+        ModelDesign factorial
+        ModelVariable feedback = factorial:AddCategoricalInput("feedback")
+        ModelVariable timing = factorial:AddCategoricalInput("timing")
+        factorial:AddInputInteraction(feedback, timing, false)
+        factorial:AddNumericalOutput("score")
+        ModelDesign copy = factorial:Copy()
+        CheckValue(copy:Describe() = factorial:Describe(), "the copy describes the same design: [" + copy:Describe() + "]")
+        Array<InteractionTerm> interactions = copy:GetInteractions()
+        CheckValue(interactions:GetSize() = 1, "one interaction in the copy")
+        if interactions:GetSize() = 1
+            Array<ModelVariable> terms = interactions:Get(0):GetVariables()
+            CheckValue(terms:Get(0) = copy:GetVariables():Get(0) and terms:Get(1) = copy:GetVariables():Get(1), "the interaction's variables are the copy's")
+            CheckValue(not interactions:Get(0):IncludesLowerTerms(), "the interaction keeps 'interaction only'")
+        end
+    end
+end

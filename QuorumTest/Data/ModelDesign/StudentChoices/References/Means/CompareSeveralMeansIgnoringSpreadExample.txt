@@ -1,0 +1,12 @@
+R 4.6.2: CompareSeveralMeansIgnoringSpreadExample
+Shapiro-Wilk Large: W = 0.94931375586808453, p = 0.071818984391604362
+Shapiro-Wilk Medium: W = 0.98027730357841136, p = 0.89054933731743879
+Shapiro-Wilk Small: W = 0.79770707281713094, p = 0.0088240860789187692
+Brown-Forsythe (center median): F = 7.7744100682942534, df = 2, df2 = 74, p = 0.00086170479550811828
+Levene (center mean): F = 7.9489611406926795, df = 2, df2 = 74, p = 0.00074616764866920358
+one-way ANOVA (with partial eta squared)
+    row section: Sum Sq = 1727.0186954545461, Df = 2, F value = 3.8906063575985654, Pr(>F) = 0.02473958534081613, pes = 0.095146702486488974
+Tukey HSD (second minus first, as R names the pair)
+    pair Large - Medium: difference = 8.8834999999999837, adjusted.p = 0.056658625992913492
+    pair Large - Small: difference = 10.532499999999999, adjusted.p = 0.087245942370718255
+    pair Medium - Small: difference = 1.6490000000000151, adjusted.p = 0.94675482722655735

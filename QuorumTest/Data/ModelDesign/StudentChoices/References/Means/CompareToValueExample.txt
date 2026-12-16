@@ -1,0 +1,3 @@
+R 4.6.2: CompareToValueExample
+Shapiro-Wilk all: W = 0.96317412085920784, p = 0.21473262716191463
+one-sample t-test against 8: t = -3.7804320319649274, df = 39, p = 0.00052478354756189309, mean difference = -0.54750000000000032, d = -0.59773878802338209

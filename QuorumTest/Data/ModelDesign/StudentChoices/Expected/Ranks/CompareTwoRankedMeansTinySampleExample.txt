@@ -1,0 +1,2 @@
+Test: Mann-Whitney U Test
+KEY Mann-Whitney U Test: U = 6.0, df = NaN, df2 = NaN, p = 0.06555216116550255; Rosenthal's r = 0.531587688049178

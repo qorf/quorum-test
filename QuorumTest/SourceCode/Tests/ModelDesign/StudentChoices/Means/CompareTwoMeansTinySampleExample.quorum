@@ -1,0 +1,37 @@
+package ModelDesign.StudentChoices.Means
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Does the treatment group score differently, with 6 people per group?
+
+    The test the system should choose: Welch's t-test.
+
+    The data: Data/ModelDesign/StudentChoices/TinySample.csv (imaginary; see the
+    README there).
+
+    To notice: Boundary: with 6 per group, a difference of about 8
+    points isn't significant, and the normality check has little power
+    to find anything wrong.
+*/
+class CompareTwoMeansTinySampleExample is ChoiceExample
+    on create
+        SetName("CompareTwoMeansTinySampleExample")
+        SetFamily("Means")
+        SetDataSet("TinySample")
+        SetQuestion("Does the treatment group score differently, with 6 people per group?")
+        SetExpected("Welch's t-test")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/TinySample.csv")
+        ModelDesign design
+        design:AddCategoricalInput("group")
+        design:AddNumericalOutput("score")
+        return design:Run(frame)
+    end
+end

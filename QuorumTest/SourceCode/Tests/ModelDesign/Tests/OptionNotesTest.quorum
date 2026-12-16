@@ -1,0 +1,237 @@
+package ModelDesign.Tests
+
+use Libraries.Containers.Array
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+
+/*
+    Checks which pairwise test each option gives, and that a result's notes
+    call an option ignored only when it changed nothing, found while
+    reviewing the statistics lessons (2026-12-01).
+
+    The options for pairwise comparisons:
+        - CorrectForEveryPair (the default for means and ranks): Tukey's HSD,
+          Games-Howell with AssumeEqualVariances(false), Nemenyi's test for
+          ranks;
+        - CorrectForChosenPairs: Bonferroni's correction on the fitted
+          comparisons, estimated marginal means, or Dunn's test for ranks;
+        - BuildOnSignificantTest with CorrectForChosenPairs: the Conover-Iman
+          test for ranks;
+        - TestEachPairSeparately: a two-group test for each pair, with
+          Bonferroni's correction.
+    AssumeEqualVariances no longer chooses between Dunn's test and the
+    Conover-Iman test: neither is about variances.
+
+    OptionNotes (TestRunner) counts an option as used if the main test or
+    any step of its sequence read it: the pairwise approach and
+    BuildOnSignificantTest reach the pairwise comparisons after a
+    Kruskal-Wallis test or an ANOVA, and UseMeanAsCenter reaches the check
+    of equal variances before an ANOVA.
+
+    Data: Data/ModelDesign/StudentChoices/SatisfactionRatings.csv (three clinics, 30
+    ratings from 1 to 5 each), Data/ModelDesign/StudentChoices/TeachingMethods.csv (four
+    methods, 20 scores each) and Data/ModelDesign/StudentChoices/TutoringScores.csv (two
+    groups), loaded from the Compute folder as the examples load them.
+*/
+class OptionNotesTest is ReferenceTest
+    on create
+        SetName("ModelDesign: pairwise options and notes about options that don't apply")
+    end
+
+    action Run
+        check
+            RankTestsFromTheOptions()
+        detect problem
+            Stopped("the ranked pairwise tests", problem:GetErrorMessage())
+        end
+        check
+            VariancesDontChooseARankTest()
+        detect problem
+            Stopped("AssumeEqualVariances with ranks", problem:GetErrorMessage())
+        end
+        check
+            BuildIgnoredWhereItDoesntApply()
+        detect problem
+            Stopped("BuildOnSignificantTest where it doesn't apply", problem:GetErrorMessage())
+        end
+        check
+            OptionsReachTheSequence()
+        detect problem
+            Stopped("the Kruskal-Wallis sequence", problem:GetErrorMessage())
+        end
+        check
+            OptionsReachTheAnovaSequence()
+        detect problem
+            Stopped("the ANOVA sequence", problem:GetErrorMessage())
+        end
+        check
+            ApproachIgnoredWithoutPairs()
+        detect problem
+            Stopped("a t-test", problem:GetErrorMessage())
+        end
+        Finish("each option gives its test, and the notes call an option ignored only when it changed nothing")
+    end
+
+    // Run alone: the three corrections give the three rank tests, with no notes about them.
+    private action RankTestsFromTheOptions
+        TestResult nemenyi = ClinicPairs():Run()
+        IsTest(nemenyi, "Nemenyi's test", "no options")
+
+        PreparedTest every = ClinicPairs()
+        every:CorrectForEveryPair(true)
+        IsTest(every:Run(), "Nemenyi's test", "CorrectForEveryPair")
+
+        PreparedTest chosen = ClinicPairs()
+        chosen:CorrectForChosenPairs(true)
+        TestResult dunn = chosen:Run()
+        IsTest(dunn, "Dunn's test", "CorrectForChosenPairs")
+        NoNote(dunn, "pairwise approach", "CorrectForChosenPairs (Dunn's test)")
+
+        PreparedTest built = ClinicPairs()
+        built:CorrectForChosenPairs(true)
+        built:BuildOnSignificantTest(true)
+        TestResult conover = built:Run()
+        IsTest(conover, "the Conover-Iman test", "CorrectForChosenPairs and BuildOnSignificantTest")
+        NoNote(conover, "BuildOnSignificantTest", "CorrectForChosenPairs and BuildOnSignificantTest (Conover-Iman)")
+        NoNote(conover, "pairwise approach", "CorrectForChosenPairs and BuildOnSignificantTest (Conover-Iman)")
+
+        PreparedTest separate = ClinicPairs()
+        separate:TestEachPairSeparately(true)
+        IsTest(separate:Run(), "Mann-Whitney U tests", "TestEachPairSeparately")
+    end
+
+    // AssumeEqualVariances doesn't choose a rank test, so it is ignored, and the notes say so.
+    private action VariancesDontChooseARankTest
+        PreparedTest equal = ClinicPairs()
+        equal:CorrectForChosenPairs(true)
+        equal:AssumeEqualVariances(true)
+        TestResult equalResult = equal:Run()
+        IsTest(equalResult, "Dunn's test", "CorrectForChosenPairs and AssumeEqualVariances(true)")
+        HasNote(equalResult, "AssumeEqualVariances", "CorrectForChosenPairs and AssumeEqualVariances(true)")
+
+        PreparedTest unequal = ClinicPairs()
+        unequal:CorrectForChosenPairs(true)
+        unequal:AssumeEqualVariances(false)
+        TestResult unequalResult = unequal:Run()
+        IsTest(unequalResult, "Dunn's test", "CorrectForChosenPairs and AssumeEqualVariances(false)")
+        HasNote(unequalResult, "AssumeEqualVariances", "CorrectForChosenPairs and AssumeEqualVariances(false)")
+    end
+
+    // BuildOnSignificantTest changes only Dunn's test; elsewhere it is ignored, and the notes say so.
+    private action BuildIgnoredWhereItDoesntApply
+        PreparedTest every = ClinicPairs()
+        every:BuildOnSignificantTest(true)
+        TestResult nemenyi = every:Run()
+        IsTest(nemenyi, "Nemenyi's test", "BuildOnSignificantTest with the default correction")
+        HasNote(nemenyi, "BuildOnSignificantTest", "BuildOnSignificantTest with the default correction (Nemenyi's test)")
+
+        PreparedTest separate = ClinicPairs()
+        separate:TestEachPairSeparately(true)
+        separate:BuildOnSignificantTest(true)
+        TestResult mannWhitney = separate:Run()
+        IsTest(mannWhitney, "Mann-Whitney U tests", "BuildOnSignificantTest with TestEachPairSeparately")
+        HasNote(mannWhitney, "BuildOnSignificantTest", "BuildOnSignificantTest with TestEachPairSeparately")
+    end
+
+    // The Kruskal-Wallis test's options reach the pairwise step after it.
+    private action OptionsReachTheSequence
+        ModelDesign clinics = ClinicDesign()
+        PreparedTest kruskal = clinics:GetPreparedTest(Load("SatisfactionRatings.csv"))
+        kruskal:CorrectForChosenPairs(true)
+        kruskal:BuildOnSignificantTest(true)
+        TestResult result = kruskal:Run()
+        Array<TestResult> after = result:GetAfter()
+        CheckValue(after:GetSize() = 1, "Kruskal-Wallis sequence: expected one pairwise step after the test, got " + after:GetSize())
+        if after:GetSize() = 1
+            IsTest(after:Get(0), "the Conover-Iman test", "Kruskal-Wallis sequence, the step after it")
+        end
+        NoNote(result, "pairwise approach", "Kruskal-Wallis sequence")
+        NoNote(result, "BuildOnSignificantTest", "Kruskal-Wallis sequence")
+    end
+
+    // The ANOVA's options reach the check before it and the pairwise step after it.
+    private action OptionsReachTheAnovaSequence
+        ModelDesign methods
+        methods:AddCategoricalInput("method")
+        methods:AddNumericalOutput("score")
+        PreparedTest anova = methods:GetPreparedTest(Load("TeachingMethods.csv"))
+        anova:CorrectForChosenPairs(true)
+        anova:UseMeanAsCenter(true)
+        TestResult result = anova:Run()
+
+        Array<TestResult> after = result:GetAfter()
+        CheckValue(after:GetSize() = 1, "ANOVA sequence: expected one pairwise step after the test, got " + after:GetSize())
+        if after:GetSize() = 1
+            IsTest(after:Get(0), "estimated marginal means", "ANOVA sequence, the step after it")
+        end
+        CheckValue(RanLevene(result:GetBefore()), "ANOVA sequence: expected Levene's test before the ANOVA")
+        NoNote(result, "pairwise approach", "ANOVA sequence")
+        NoNote(result, "UseMeanAsCenter", "ANOVA sequence")
+    end
+
+    // Control: a t-test of two groups has no pairwise step, so the approach is ignored, and the notes say so.
+    private action ApproachIgnoredWithoutPairs
+        ModelDesign tutoring
+        tutoring:AddCategoricalInput("tutoring")
+        tutoring:AddNumericalOutput("score")
+        PreparedTest tTest = tutoring:GetPreparedTest(Load("TutoringScores.csv"))
+        tTest:CorrectForChosenPairs(true)
+        TestResult result = tTest:Run()
+        CheckValue(result:GetAfter():GetSize() = 0, "t-test: expected no pairwise step for two groups, got " + result:GetAfter():GetSize())
+        HasNote(result, "pairwise approach", "t-test of two groups")
+    end
+
+    // True if one of the steps is Levene's test.
+    private action RanLevene(Array<TestResult> steps) returns boolean
+        integer i = 0
+        repeat while i < steps:GetSize()
+            if steps:Get(i):GetChoice():ToText():Contains("Levene")
+                return true
+            end
+            i = i + 1
+        end
+        return false
+    end
+
+    // A pairwise test of the clinics' ratings, run on its own.
+    private action ClinicPairs returns PreparedTest
+        ModelDesign clinics = ClinicDesign()
+        return clinics:GetPairwiseTest(Load("SatisfactionRatings.csv"))
+    end
+
+    // SatisfactionRatings: a ranked rating for three clinics.
+    private action ClinicDesign returns ModelDesign
+        ModelDesign clinics
+        clinics:AddCategoricalInput("clinic")
+        clinics:AddRankedOutput("rating")
+        return clinics
+    end
+
+    // The result is the test with this report name.
+    private action IsTest(TestResult result, text name, text what)
+        CheckValue(result:GetReportName() = name, what + ": expected " + name + ", got " + result:GetReportName())
+    end
+
+    // The notes mention an option.
+    private action HasNote(TestResult result, text option, text what)
+        CheckValue(result:GetNotes():Contains(option), what + ": the notes should say " + option + " was ignored; they are [" + result:GetNotes() + "]")
+    end
+
+    // The notes don't mention an option.
+    private action NoNote(TestResult result, text option, text what)
+        CheckValue(not result:GetNotes():Contains(option), what + ": the notes say " + option + " was ignored, but a step used it; they are [" + result:GetNotes() + "]")
+    end
+
+    private action Load(text file) returns DataFrame
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/" + file)
+        return frame
+    end
+
+    private action Stopped(text what, text message)
+        Note(what + " stopped with an error: " + message)
+        SetPassed(false)
+    end
+end

@@ -1,0 +1,3 @@
+R 4.6.2: CompareSeveralRankedMeansExample
+Kruskal-Wallis (tie-corrected): H = 12.475114475117937, df = 2, p = 0.0019546243789016469, epsilon squared = 0.14016982556312288
+Nemenyi (chi-squared approximation with ties) p values:              East      North | North 0.003253666         NA | West  0.715624822 0.03711391

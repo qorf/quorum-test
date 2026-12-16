@@ -1,0 +1,2 @@
+R 4.6.2: CompareTwoRelatedMeansLessExample
+paired t-test, After minus Before, alternative less: t = -3.3839443957119366, df = 29, p = 0.0010325280528023801

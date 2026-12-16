@@ -1,0 +1,2 @@
+R 4.6.2: CompareSeveralCategoriesSmallExample
+chi-squared test of independence, year by major (24 students): chi-squared = 5.6207407407407404, df = 6, p = 0.46698531173665814, Cramer's V = 0.34219696876521094, smallest expected count = 0.41666666666666669, cells expecting fewer than 5 = 12 of 12

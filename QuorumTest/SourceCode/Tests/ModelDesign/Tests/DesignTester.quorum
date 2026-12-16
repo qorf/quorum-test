@@ -1,0 +1,235 @@
+package ModelDesign.Tests
+
+use Libraries.Testing.Tester
+use Libraries.Compute.Statistics.Decisions.TestChoice
+
+/*
+    DesignTester runs the ModelDesign tests through a Tester: variables and
+    roles, choosing a test, interactions, the same answers as the standard
+    library's ExperimentalDesign on every route, the frame's selection left
+    alone, the checks before running, comparisons and options, repeated
+    measures, normality, variance and pairwise checks, correlations,
+    choosing ANCOVA, MANCOVA and mixed models, the NO_TEST register and
+    errors, the lessons' findings, the design copy, reference levels,
+    hypotheses, the validator and the design matrix builder; then, against
+    R and Python, the ANCOVA, mixed model, MANCOVA and repeated measures
+    ANCOVA routes, each comparison's sequence, the APA summaries,
+    interactions without their lower terms, and every comparison and check
+    (DesignAgainstReferencesTest). All data are made up (Data/ModelDesign).
+    ModelDesignTester runs it. Plans: Plans/DataScience/ModelDesignPlan.md
+    and ModelDesignTestPlan.md.
+*/
+class DesignTester
+    Tester tester = undefined
+
+    action GetName returns text
+        return "ModelDesign tests"
+    end
+
+    action SetTester(Tester tester)
+        me:tester = tester
+    end
+
+    action Test
+        VariableTest variables
+        tester:Run(variables)
+
+        ChoiceTest choices
+        tester:Run(choices)
+
+        InteractionTest interactions
+        tester:Run(interactions)
+
+        RunChecksTest checks
+        tester:Run(checks)
+
+        SelectionKeptTest selection
+        tester:Run(selection)
+
+        // step 2: comparisons and the test's options
+        CompareChoiceTest compareChoices
+        tester:Run(compareChoices)
+
+        OptionsTest options
+        tester:Run(options)
+
+        RelatedSamplesTest related
+        tester:Run(related)
+
+        // step 3: checks and pairwise tests
+        CheckChoiceTest checkChoices
+        tester:Run(checkChoices)
+
+        // step 4: correlations
+        CorrelationTest correlations
+        tester:Run(correlations)
+
+        TestChoice tests
+        SameAs(tests:COMPARE_TO_VALUE)
+        SameAs(tests:COMPARE_MEANS)
+        SameAsLibraryTest sameAsRoutes
+        SameAs(sameAsRoutes:REPEATED_MEASURES_ROUTE)
+        SameAs(tests:COMPARE_RANKED_MEANS)
+        SameAs(tests:CORRELATE)
+        SameAs(tests:CORRELATE_RANKED)
+        SameAs(tests:REGRESSION)
+        SameAs(tests:COMPARE_COUNTS)
+        SameAs(tests:PRINCIPAL_COMPONENTS)
+        SameAs(tests:COMPARE_RANKED_TO_VALUE)
+
+        CheckSameAsLibraryTest routes
+        integer route = routes:NORMALITY
+        repeat while route <= routes:PAIRWISE_COUNTS_STRICT
+            CheckSameAs(route)
+            route = route + 1
+        end
+
+        // steps 5 to 7: choosing ANCOVA, MANCOVA and mixed models (the checks against
+        // published examples stay in Compute with their data)
+        ModelChoiceTest modelChoices
+        tester:Run(modelChoices)
+
+        // Plans/DataScience/ModelDesignTestPlan.md, step 2: no data, the NO_TEST register, errors
+        DesignVariablesTest designVariables
+        tester:Run(designVariables)
+
+        DesignInteractionsTest designInteractions
+        tester:Run(designInteractions)
+
+        DesignChoiceTableTest choiceTable
+        tester:Run(choiceTable)
+
+        DesignErrorsTest designErrors
+        tester:Run(designErrors)
+
+        // Lessons/Findings.md: problems found while writing the statistics
+        // lessons (2026-11-30), expected to fail until they are fixed
+        MeansFindingsTest meansFindings
+        tester:Run(meansFindings)
+
+        RanksFindingsTest ranksFindings
+        tester:Run(ranksFindings)
+
+        ModelFindingsTest modelFindings
+        tester:Run(modelFindings)
+
+        // the lessons' second review (2026-12-01): the pairwise options
+        // (CorrectForEveryPair, CorrectForChosenPairs, TestEachPairSeparately,
+        // BuildOnSignificantTest) and notes that call an option ignored only
+        // when no step used it
+        OptionNotesTest optionNotes
+        tester:Run(optionNotes)
+
+        // RedesignAdoption.md, items 1 to 4 (2026-12-10): the design copy, the reference
+        // level, directional and expected-value hypotheses, and the validator's warnings
+        DesignCopyTest designCopy
+        tester:Run(designCopy)
+        ReferenceLevelTest referenceLevels
+        tester:Run(referenceLevels)
+        HypothesisTest hypotheses
+        tester:Run(hypotheses)
+        DesignValidatorTest validatorWarnings
+        tester:Run(validatorWarnings)
+        // one-sided rank and McNemar tests, and edge cases of items 1 to 4 (2026-12-10)
+        OneSidedRankAndCountTest oneSidedRanks
+        tester:Run(oneSidedRanks)
+        DesignFeatureEdgesTest featureEdges
+        tester:Run(featureEdges)
+        // item 5 (2026-12-10): the shared design matrix builder
+        DesignMatrixBuilderTest matrixBuilder
+        tester:Run(matrixBuilder)
+
+        // against R and Python on made-up data (moved from Compute, 2026-12-11)
+        // ANCOVA, mixed models and MANCOVA, against published examples
+        AncovaTest ancovaRoutes
+        route = ancovaRoutes:ANXIETY
+        repeat while route <= ancovaRoutes:PINGOUIN_TWO
+            RunAncova(route)
+            route = route + 1
+        end
+
+        MixedModelTest mixedRoutes
+        route = mixedRoutes:BTHEB
+        repeat while route <= mixedRoutes:DIETOX_UNCORRELATED
+            RunMixedModel(route)
+            route = route + 1
+        end
+
+        MancovaTest mancovaRoutes
+        route = mancovaRoutes:MVREG
+        repeat while route <= mancovaRoutes:ROHWER
+            RunMancova(route)
+            route = route + 1
+        end
+
+        // the repeated measures ANCOVA, against R
+        RepeatedAncovaTest repeatedRoutes
+        route = repeatedRoutes:ANXIETY
+        repeat while route <= repeatedRoutes:COVARIATE
+            RunRepeatedAncova(route)
+            route = route + 1
+        end
+
+        // Plans/DataScience/TestResultDesign.md, step 4: each comparison's sequence, in order
+        ResultSequenceTest sequences
+        tester:Run(sequences)
+
+        // Plans/DataScience/ApaReportingDesign.md: the APA formal summaries against R
+        ApaSummaryTest apaSummaries
+        tester:Run(apaSummaries)
+
+        // interactions without their lower terms, against R
+        DeclaredTermsTest declaredTerms
+        tester:Run(declaredTerms)
+
+        // step 3: every comparison and check through ModelDesign, against R and Python
+        DesignAgainstReferencesTest referenceRoutes
+        route = referenceRoutes:ONE_SAMPLE_T
+        repeat while route <= referenceRoutes:CONOVER
+            RunAgainstReferences(route)
+            route = route + 1
+        end
+    end
+
+    private action CheckSameAs(integer route)
+        CheckSameAsLibraryTest test
+        test:SetRoute(route)
+        tester:Run(test)
+    end
+
+    private action SameAs(integer route)
+        SameAsLibraryTest test
+        test:SetRoute(route)
+        tester:Run(test)
+    end
+    private action RunAgainstReferences(integer route)
+        DesignAgainstReferencesTest test
+        test:SetRoute(route)
+        tester:Run(test)
+    end
+
+    private action RunRepeatedAncova(integer route)
+        RepeatedAncovaTest test
+        test:SetRoute(route)
+        tester:Run(test)
+    end
+
+    private action RunAncova(integer route)
+        AncovaTest test
+        test:SetRoute(route)
+        tester:Run(test)
+    end
+
+    private action RunMixedModel(integer route)
+        MixedModelTest test
+        test:SetRoute(route)
+        tester:Run(test)
+    end
+
+    private action RunMancova(integer route)
+        MancovaTest test
+        test:SetRoute(route)
+        tester:Run(test)
+    end
+
+end

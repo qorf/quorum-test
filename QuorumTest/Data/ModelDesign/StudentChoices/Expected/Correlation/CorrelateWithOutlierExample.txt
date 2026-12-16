@@ -1,0 +1,3 @@
+Test: Pearson's r
+KEY Pearson's r: t = 4.8680339686937595, df = 28.0, df2 = NaN, p = 3.978442983299097E-5; Pearson's r = 0.6770453492435556
+    pair y - x: coefficient = 0.6770453492435556, statistic = 4.8680339686937595, df = 28.0, p = 3.978442983299097E-5

@@ -1,0 +1,40 @@
+package ModelDesign.StudentChoices.Means
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    The same question, assuming the two groups vary equally.
+
+    The test the system should choose: Student's t-test.
+
+    The data: Data/ModelDesign/StudentChoices/TutoringScores.csv (imaginary; see the
+    README there).
+
+    To notice: AssumeEqualVariances(true) asks for the classic Student's
+    t-test. The groups' spreads are similar here, so it agrees closely
+    with Welch's.
+*/
+class CompareTwoMeansEqualVariancesExample is ChoiceExample
+    on create
+        SetName("CompareTwoMeansEqualVariancesExample")
+        SetFamily("Means")
+        SetDataSet("TutoringScores")
+        SetQuestion("The same question, assuming the two groups vary equally.")
+        SetExpected("Student's t-test")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/TutoringScores.csv")
+        ModelDesign design
+        design:AddCategoricalInput("tutoring")
+        design:AddNumericalOutput("score")
+        PreparedTest test = design:GetPreparedTest(frame)
+        test:AssumeEqualVariances(true)
+        return test:Run()
+    end
+end

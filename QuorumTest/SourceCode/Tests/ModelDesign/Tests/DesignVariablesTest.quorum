@@ -1,0 +1,187 @@
+package ModelDesign.Tests
+
+use Libraries.Containers.Array
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Variables.ModelVariable
+use Libraries.Compute.Statistics.Decisions.Variables.CategoricalVariable
+use Libraries.Compute.Statistics.Decisions.TestChoice
+
+/*
+    Step 2 of Plans/DataScience/ModelDesignTestPlan.md, cases V1 to V26:
+    each of ModelDesign's actions for variables, roles and the design's
+    settings, with no data read.
+        - V1-V14: each Add... action returns a variable with the header,
+          role, kind and role name asked for;
+        - V15-V16: Add(ModelVariable) and GetVariables, in the order added;
+        - V17-V20: the subject identifier and the comparison value, by
+          default and when set, and the one-sample test's reason naming
+          the value;
+        - V21: Describe's exact text;
+        - V22-V23: Empty, and the same object reused for another design;
+        - V24-V26: a level order.
+*/
+class DesignVariablesTest is ReferenceTest
+    ModelVariable roles
+    TestChoice tests
+
+    on create
+        SetName("ModelDesign: variables, roles and the design's settings (V1-V26)")
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            Note("stopped with an error: " + problem:GetErrorMessage())
+            SetPassed(false)
+        end
+        Finish("every variable, role and setting matched")
+    end
+
+    private action RunChecks
+        ModelDesign design
+
+        // V1-V5: numerical variables in each role
+        Expect(design:AddNumericalInput("A"), "A", roles:INPUT, "numerical", "input", "V1 AddNumericalInput")
+        Expect(design:AddNumericalOutput("B"), "B", roles:OUTPUT, "numerical", "output", "V2 AddNumericalOutput")
+        Expect(design:AddNumericalControl("C"), "C", roles:CONTROL, "numerical", "control", "V3 AddNumericalControl")
+        Expect(design:AddNumericalRepeatedControl("D"), "D", roles:REPEATED_CONTROL, "numerical", "repeated control", "V4 AddNumericalRepeatedControl")
+        Expect(design:AddNumericalRandom("E"), "E", roles:RANDOM, "numerical", "random effect", "V5 AddNumericalRandom")
+
+        // V6-V11: categorical variables in each role, and the repeated input
+        Expect(design:AddCategoricalInput("F"), "F", roles:INPUT, "categorical", "input", "V6 AddCategoricalInput")
+        Expect(design:AddCategoricalOutput("G"), "G", roles:OUTPUT, "categorical", "output", "V7 AddCategoricalOutput")
+        Expect(design:AddCategoricalControl("H"), "H", roles:CONTROL, "categorical", "control", "V8 AddCategoricalControl")
+        Expect(design:AddCategoricalRepeatedControl("I"), "I", roles:REPEATED_CONTROL, "categorical", "repeated control", "V9 AddCategoricalRepeatedControl")
+        Expect(design:AddCategoricalRandom("J"), "J", roles:RANDOM, "categorical", "random effect", "V10 AddCategoricalRandom")
+        Expect(design:AddRepeatedInput("K"), "K", roles:REPEATED, "categorical", "repeated input", "V11 AddRepeatedInput")
+
+        // V12-V14: ranked variables
+        Expect(design:AddRankedInput("L"), "L", roles:INPUT, "ranked", "input", "V12 AddRankedInput")
+        Expect(design:AddRankedOutput("M"), "M", roles:OUTPUT, "ranked", "output", "V13 AddRankedOutput")
+        Expect(design:AddRankedControl("N"), "N", roles:CONTROL, "ranked", "control", "V14 AddRankedControl")
+
+        // V15: a variable made by hand is added as it is
+        CategoricalVariable byHand
+        byHand:SetHeader("O")
+        byHand:SetToInput()
+        byHand:SetLevelOrder("Low,High")
+        design:Add(byHand)
+        Array<ModelVariable> all = design:GetVariables()
+        CheckValue(all:GetSize() = 15, "V15 15 variables after Add: got " + all:GetSize())
+        if all:GetSize() = 15
+            ModelVariable last = all:Get(14)
+            CheckValue(last:Equals(byHand), "V15 the variable added by hand is the same object")
+            CheckValue(last:GetHeader() = "O" and last:IsInput() and last:IsCategorical(), "V15 its header, role and kind are unchanged: " + last:ToText())
+            CheckValue(last:GetLevelOrder():GetSize() = 2, "V15 its level order is unchanged")
+        end
+
+        // V16: every variable, in the order added
+        text order = ""
+        integer i = 0
+        repeat while i < all:GetSize()
+            order = order + all:Get(i):GetHeader()
+            i = i + 1
+        end
+        CheckValue(order = "ABCDEFGHIJKLMNO", "V16 GetVariables in the order added: got " + order)
+
+        // V17-V18: the subject identifier
+        ModelDesign subjects
+        CheckValue(subjects:GetSubjectIdentifier() = "", "V17 no subject identifier by default: got [" + subjects:GetSubjectIdentifier() + "]")
+        subjects:SetSubjectIdentifier("Person")
+        CheckValue(subjects:GetSubjectIdentifier() = "Person", "V18 the subject identifier set: got [" + subjects:GetSubjectIdentifier() + "]")
+
+        // V19-V20: the comparison value, and the one-sample test naming it
+        ModelDesign oneSample
+        oneSample:AddNumericalOutput("Score")
+        Near(oneSample:GetComparisonValue(), 0.0, 0.0, "V19 the comparison value by default")
+        CheckValue(oneSample:Choose():GetReason():Contains("differs from 0"), "V19 the one-sample reason names 0: " + oneSample:Choose():GetReason())
+        oneSample:SetComparisonValue(72.5)
+        Near(oneSample:GetComparisonValue(), 72.5, 0.0, "V20 the comparison value set")
+        TestChoice valueChoice = oneSample:Choose()
+        CheckValue(valueChoice:GetTest() = tests:COMPARE_TO_VALUE, "V20 still a one-sample test: " + valueChoice:ToText())
+        CheckValue(valueChoice:GetReason():Contains("72.5"), "V20 the one-sample reason names 72.5: " + valueChoice:GetReason())
+        ModelDesign rankedValue
+        rankedValue:AddRankedOutput("Rating")
+        rankedValue:SetComparisonValue(3.5)
+        CheckValue(rankedValue:Choose():GetReason():Contains("3.5"), "V20 the ranked one-sample reason names 3.5: " + rankedValue:Choose():GetReason())
+
+        // V21: Describe
+        ModelDesign described
+        described:SetSubjectIdentifier("Person")
+        ModelVariable group = described:AddCategoricalInput("Group")
+        ModelVariable session = described:AddRepeatedInput("Session")
+        described:AddNumericalControl("Age")
+        described:AddCategoricalRepeatedControl("Room")
+        described:AddCategoricalRandom("School")
+        described:AddRankedOutput("Rating")
+        ModelVariable level = described:AddCategoricalInput("Level")
+        level:SetLevelOrder("Low, Medium ,High")
+        described:AddInputInteraction(group, session)
+        text lineFeed = ""
+        lineFeed = lineFeed:GetLineFeed()
+        text expected = "Group, a categorical input" + lineFeed +
+            "Session, a categorical repeated input" + lineFeed +
+            "Age, a numerical control" + lineFeed +
+            "Room, a categorical repeated control" + lineFeed +
+            "School, a categorical random effect" + lineFeed +
+            "Rating, a ranked output" + lineFeed +
+            "Level, a categorical input (levels in order: Low, Medium, High)" + lineFeed +
+            "Interaction: Group * Session" + lineFeed +
+            "Subjects are named in Person" + lineFeed
+        CheckValue(described:Describe() = expected, "V21 Describe: got [" + described:Describe() + "]")
+
+        // V22: Empty leaves no variables, interactions or subject identifier
+        described:Empty()
+        CheckValue(described:GetVariables():IsEmpty(), "V22 no variables after Empty")
+        CheckValue(described:GetInteractions():IsEmpty(), "V22 no interactions after Empty")
+        CheckValue(described:GetSubjectIdentifier() = "", "V22 no subject identifier after Empty")
+        CheckValue(described:Describe() = "", "V22 Describe is empty after Empty: got [" + described:Describe() + "]")
+
+        // V23: the same object reused: its choice is the new design's
+        ModelDesign reused
+        reused:AddCategoricalInput("Group")
+        reused:AddNumericalOutput("Score")
+        CheckValue(reused:Choose():GetTest() = tests:COMPARE_MEANS, "V23 the first design compares means: " + reused:Choose():ToText())
+        reused:Empty()
+        reused:AddNumericalInput("Hours")
+        reused:AddNumericalOutput("Score")
+        CheckValue(reused:Choose():GetTest() = tests:CORRELATE, "V23 after Empty, the new design correlates: " + reused:Choose():ToText())
+
+        // V24-V26: a level order
+        CategoricalVariable ordered
+        CheckValue(not ordered:HasLevelOrder(), "V24 no level order by default")
+        CheckValue(ordered:GetLevelOrder():IsEmpty(), "V24 an empty level order by default")
+        ordered:SetLevelOrder(" Low, Medium,,High ")
+        Array<text> levels = ordered:GetLevelOrder()
+        CheckValue(ordered:HasLevelOrder(), "V24 a level order once set")
+        CheckValue(levels:GetSize() = 3, "V24 three levels, spaces and empty parts removed: got " + levels:GetSize())
+        if levels:GetSize() = 3
+            CheckValue(levels:Get(0) = "Low" and levels:Get(1) = "Medium" and levels:Get(2) = "High", "V24 the levels in order: " + ordered:ToText())
+        end
+        CheckValue(ordered:GetLevelPosition("Low") = 0, "V25 Low is first")
+        CheckValue(ordered:GetLevelPosition("High") = 2, "V25 High is third")
+        CheckValue(ordered:GetLevelPosition("Extreme") = roles:NOT_A_LEVEL, "V26 Extreme isn't a level")
+        CheckValue(ordered:GetLevelPosition("low") = roles:NOT_A_LEVEL, "V26 levels match exactly: low isn't Low")
+        ordered:SetLevelOrder("B,A")
+        CheckValue(ordered:GetLevelOrder():GetSize() = 2 and ordered:GetLevelPosition("A") = 1, "V26 setting the order again replaces it")
+    end
+
+    // One Add... action's variable: its header, role, kind, role name and Is... answers.
+    private action Expect(ModelVariable variable, text header, integer role, text kind, text roleName, text what)
+        CheckValue(variable:GetHeader() = header, what + ": header " + variable:GetHeader())
+        CheckValue(variable:GetRole() = role, what + ": role " + variable:GetRole() + ", expected " + role)
+        CheckValue(variable:GetKindName() = kind, what + ": kind " + variable:GetKindName())
+        CheckValue(variable:GetRoleName() = roleName, what + ": role name " + variable:GetRoleName())
+        CheckValue(variable:IsNumerical() = (kind = "numerical"), what + ": IsNumerical")
+        CheckValue(variable:IsCategorical() = (kind = "categorical"), what + ": IsCategorical")
+        CheckValue(variable:IsRanked() = (kind = "ranked"), what + ": IsRanked")
+        CheckValue(variable:IsInput() = (role = roles:INPUT), what + ": IsInput")
+        CheckValue(variable:IsOutput() = (role = roles:OUTPUT), what + ": IsOutput")
+        CheckValue(variable:IsRepeated() = (role = roles:REPEATED), what + ": IsRepeated")
+        CheckValue(variable:IsControl() = (role = roles:CONTROL), what + ": IsControl")
+        CheckValue(variable:IsRepeatedControl() = (role = roles:REPEATED_CONTROL), what + ": IsRepeatedControl")
+        CheckValue(variable:IsRandom() = (role = roles:RANDOM), what + ": IsRandom")
+        CheckValue(not variable:HasLevelOrder(), what + ": no level order")
+    end
+end

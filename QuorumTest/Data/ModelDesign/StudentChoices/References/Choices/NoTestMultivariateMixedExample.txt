@@ -1,0 +1,15 @@
+R 4.6.2: NoTestMultivariateMixedExample
+The system should choose no test (a multivariate mixed design). R's doubly multivariate numbers, for when the design is added:
+    row time, Pillai = 0.86966186460367623: F = 25.021318452556056, df = 4, df2 = 15, p = 1.7353872212011395e-06
+    row time, Wilks = 0.1303381353963243: F = 25.021318452555942, df = 4, df2 = 15, p = 1.7353872212011911e-06
+    row time, Hotelling-Lawley = 6.6723515873482464: F = 25.021318452555924, df = 4, df2 = 15, p = 1.7353872212012002e-06
+    row time, Roy = 6.6723515873482455: F = 25.021318452555921, df = 4, df2 = 15, p = 1.7353872212012002e-06
+    row group:time, Pillai = 0.70573079988453657: F = 8.9934335585531873, df = 4, df2 = 15, p = 0.00065229265173866549
+    row group:time, Wilks = 0.29426920011546315: F = 8.9934335585531979, df = 4, df2 = 15, p = 0.0006522926517386605
+    row group:time, Hotelling-Lawley = 2.3982489489475203: F = 8.9934335585532015, df = 4, df2 = 15, p = 0.00065229265173865941
+    row group:time, Roy = 2.3982489489475207: F = 8.9934335585532033, df = 4, df2 = 15, p = 0.00065229265173865941
+group (MANOVA of each person's averages)
+    row group, Pillai = 0.31777622842351233: F = 3.9592550921498062, df = 2, df2 = 17, p = 0.038759503750198356
+    row group, Wilks = 0.68222377157648761: F = 3.9592550921498071, df = 2, df2 = 17, p = 0.038759503750198356
+    row group, Hotelling-Lawley = 0.46579471672350659: F = 3.9592550921498058, df = 2, df2 = 17, p = 0.038759503750198404
+    row group, Roy = 0.46579471672350659: F = 3.9592550921498058, df = 2, df2 = 17, p = 0.038759503750198404

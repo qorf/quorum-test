@@ -1,0 +1,39 @@
+package ModelDesign.StudentChoices.Multivariate
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Variables.ModelVariable
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Do program and track, and their combination, affect the three scores
+    together?
+
+    The test the system should choose: a two-way (factorial) MANOVA.
+
+    The data: Data/ModelDesign/StudentChoices/ThreeOutcomes.csv (imaginary; see the
+    README there).
+*/
+class CompareMeansOfSeveralOutputsAcrossFactorsExample is ChoiceExample
+    on create
+        SetName("CompareMeansOfSeveralOutputsAcrossFactorsExample")
+        SetFamily("Multivariate")
+        SetDataSet("ThreeOutcomes")
+        SetQuestion("Do program and track, and their combination, affect the three scores together?")
+        SetExpected("a two-way (factorial) MANOVA")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/ThreeOutcomes.csv")
+        ModelDesign design
+        ModelVariable program = design:AddCategoricalInput("program")
+        ModelVariable track = design:AddCategoricalInput("track")
+        design:AddInputInteraction(program, track)
+        design:AddNumericalOutput("reading")
+        design:AddNumericalOutput("writing")
+        design:AddNumericalOutput("speaking")
+        return design:Run(frame)
+    end
+end

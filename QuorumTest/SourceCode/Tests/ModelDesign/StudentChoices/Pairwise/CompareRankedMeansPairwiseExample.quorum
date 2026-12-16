@@ -1,0 +1,37 @@
+package ModelDesign.StudentChoices.Pairwise
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Which clinics differ in ratings?
+
+    The test the system should choose: Nemenyi's test.
+
+    The data: Data/ModelDesign/StudentChoices/SatisfactionRatings.csv (imaginary;
+    see the README there).
+
+    To notice: The default for ranks.
+*/
+class CompareRankedMeansPairwiseExample is ChoiceExample
+    on create
+        SetName("CompareRankedMeansPairwiseExample")
+        SetFamily("Pairwise")
+        SetDataSet("SatisfactionRatings")
+        SetQuestion("Which clinics differ in ratings?")
+        SetExpected("Nemenyi's test")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/SatisfactionRatings.csv")
+        ModelDesign design
+        design:AddCategoricalInput("clinic")
+        design:AddRankedOutput("rating")
+        PreparedTest test = design:GetPairwiseTest(frame)
+        return test:Run()
+    end
+end

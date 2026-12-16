@@ -1,0 +1,8 @@
+Test: Dunn Multiple Comparisons Test with Bonferroni Correction
+KEY Dunn Multiple Comparisons Test with Bonferroni Correction
+    pair Week1 - Week2: difference = 0.49999999999999956, statistic = 1.3693063937629142, p = NaN, adjusted p = 1.0
+    pair Week1 - Week3: difference = 1.3400000000000003, statistic = 3.669741135284614, p = NaN, adjusted p = 0.0014567772816416382
+    pair Week1 - Week4: difference = 2.0000000000000004, statistic = 5.477225575051663, p = NaN, adjusted p = 2.592277834696472E-7
+    pair Week2 - Week3: difference = 0.8400000000000007, statistic = 2.3004347415216997, p = NaN, adjusted p = 0.1285416148488802
+    pair Week2 - Week4: difference = 1.5000000000000009, statistic = 4.107919181288748, p = NaN, adjusted p = 2.3954384861407768E-4
+    pair Week3 - Week4: difference = 0.6600000000000001, statistic = 1.8074844397670486, p = NaN, adjusted p = 0.42412067208129656

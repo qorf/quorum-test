@@ -1,0 +1,3 @@
+Test: 
+KEY 
+    reason: Ranks compared across more than one input (a factorial nonparametric test, such as Scheirer-Ray-Hare) aren't in the standard library yet.

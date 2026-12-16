@@ -1,0 +1,15 @@
+Test: One-Way Repeated Measures Analysis of Variance
+KEY Shapiro-Wilk normality test
+    group Week1: W = 0.9541086601547173, p = 0.3096223508280367
+    group Week2: W = 0.9800582172856961, p = 0.886259258401848
+    group Week3: W = 0.9909849916153038, p = 0.9976715088917031
+    group Week4: W = 0.9218553621561817, p = 0.05647852945088594
+KEY One-Way Repeated Measures Analysis of Variance: F = 25.868268488509838, df = 3.0, df2 = 72.0, p = 1.8358546045935604E-11; eta squared = 0.20303941794204444
+    row week: F = 25.868268488509838, df = 3, df error = 72, p = 1.8358546045935604E-11, partial eta squared = 0.5187320368757169, Greenhouse-Geisser epsilon = 0.3746402899033083, corrected p = 1.3530297787706551E-5
+KEY Tukey HSD Multiple Comparisons Test with Greenhouse-Geisser Correction
+    pair Week1 - Week2: difference = 0.8839999999999968, statistic = 0.9570044272064563, p = NaN, adjusted p = 0.7745438025673578
+    pair Week1 - Week3: difference = 3.3519999999999968, statistic = 3.628822217190102, p = NaN, adjusted p = 0.00606828857731101
+    pair Week1 - Week4: difference = 7.419999999999995, statistic = 8.03277471704969, p = NaN, adjusted p = 7.300662197007313E-8
+    pair Week2 - Week3: difference = 2.468, statistic = 2.6718177899836455, p = NaN, adjusted p = 0.05755442682808576
+    pair Week2 - Week4: difference = 6.535999999999998, statistic = 7.075770289843234, p = NaN, adjusted p = 7.652818234671344E-7
+    pair Week3 - Week4: difference = 4.067999999999998, statistic = 4.403952499859589, p = NaN, adjusted p = 8.239008136553538E-4

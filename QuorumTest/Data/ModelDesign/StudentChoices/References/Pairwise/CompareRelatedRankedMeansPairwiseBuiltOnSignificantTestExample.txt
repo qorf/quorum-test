@@ -1,0 +1,9 @@
+R 4.6.2: CompareRelatedRankedMeansPairwiseBuiltOnSignificantTestExample
+Conover for related samples, by formula (Conover 1999):
+    pair Week1 - Week2: statistic = 1.8674289176710976, p = 0.065912171719132939, Bonferroni p = 0.39547303031479764
+    pair Week1 - Week3: statistic = 5.0047094993585413, p = 3.8278824973375246e-06, Bonferroni p = 2.2967294984025147e-05
+    pair Week1 - Week4: statistic = 7.4697156706843906, p = 1.4918099114360962e-10, Bonferroni p = 8.9508594686165774e-10
+    pair Week2 - Week3: statistic = 3.1372805816874441, p = 0.0024705620872755353, Bonferroni p = 0.014823372523653212
+    pair Week2 - Week4: statistic = 5.6022867530132929, p = 3.643017069722486e-07, Bonferroni p = 2.1858102418334915e-06
+    pair Week3 - Week4: statistic = 2.4650061713258489, p = 0.016087039721575443, Bonferroni p = 0.096522238329452656
+PMCMRplus frdAllPairsConoverTest, Bonferroni (p values; the library's comments say PMCMRplus differs):              Week1        Week2      Week3 | Week2 3.954730e-01           NA         NA | Week3 2.296729e-05 1.482337e-02         NA | Week4 8.950859e-10 2.185810e-06 0.09652224

@@ -1,0 +1,8 @@
+Test: Pearson's r
+KEY Pearson's r
+    pair hours - sleep: coefficient = 0.03469018442251502, statistic = 0.2643516830287137, df = 58.0, p = 0.7924460450029519
+    pair hours - practiceTests: coefficient = 0.09651656329911311, statistic = 0.7384960053787694, df = 58.0, p = 0.46319102723632744
+    pair hours - exam: coefficient = 0.7238197807841504, statistic = 7.989180426241149, df = 58.0, p = 6.385853993944665E-11
+    pair sleep - practiceTests: coefficient = -0.09210228586832833, statistic = -0.704424230752078, df = 58.0, p = 0.4839875733509146
+    pair sleep - exam: coefficient = 0.2237844343692275, statistic = 1.7486393043108577, df = 58.0, p = 0.08564427673785655
+    pair practiceTests - exam: coefficient = 0.17433998804455314, statistic = 1.3483835889698195, df = 58.0, p = 0.1827771704134985

@@ -1,0 +1,2 @@
+R 4.6.2: CorrelateCategoriesExample
+chi-squared test of independence, year by major: chi-squared = 20.236745118324063, df = 6, p = 0.0025130326966561947, Cramer's V = 0.31809389430107005, smallest expected count = 5.4000000000000004, cells expecting fewer than 5 = 0 of 12

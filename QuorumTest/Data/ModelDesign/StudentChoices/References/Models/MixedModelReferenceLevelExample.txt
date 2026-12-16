@@ -1,0 +1,7 @@
+R 4.6.2: MixedModelReferenceLevelExample
+score ~ group + (1 | person), SelfTaught the reference (REML): log likelihood = -288.55938627106707
+    fixed (Intercept): estimate = 58.313333333333432, standard error = 1.2585487692680024, z = 46.333789168336843
+    fixed groupCoached: estimate = 5.9066666666665988, standard error = 1.7798567384067754, z = 3.318619155805711
+score ~ group + (1 | person), SelfTaught the reference (maximum likelihood): log likelihood = -290.82228881903734
+    fixed (Intercept): estimate = 58.313333333333432, standard error = 1.2158736140117747, z = 47.960028625778463
+    fixed groupCoached: estimate = 5.906666666666581, standard error = 1.7195049550670409, z = 3.4350972058910343

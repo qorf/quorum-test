@@ -1,0 +1,7 @@
+Test: linear regression
+KEY linear regression: F = 25.668474419179443, df = 3.0, df2 = 56.0, p = 1.4105211040367146E-10; R squared = 0.5789645367199259
+    R squared = 0.5789645367199259, adjusted R squared = 0.556409065472779
+    coefficient Intercept: estimate = 44.364314756051115, standard error = 7.565842659276653, t = 5.863763860018291, p = 2.5295919626074655E-7
+    coefficient hours: estimate = 1.5220711055299063, standard error = 0.18843295434802196, t = 8.077520786086874, p = 5.76492496507889E-11
+    coefficient sleep: estimate = 2.3734185727674766, standard error = 0.9807560611278324, t = 2.419988687134021, p = 0.01879131737000045
+    coefficient practiceTests: estimate = 0.8359576064032009, standard error = 0.5816500088103227, t = 1.4372175599430077, p = 0.15622041868157532

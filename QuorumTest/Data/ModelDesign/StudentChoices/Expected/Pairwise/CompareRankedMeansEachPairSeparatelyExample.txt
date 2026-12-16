@@ -1,0 +1,5 @@
+Test: Pairwise Mann-Whitney U Test with Bonferroni Correction
+KEY Pairwise Mann-Whitney U Test with Bonferroni Correction
+    pair North - East: difference = NaN, statistic = 223.5, p = NaN, adjusted p = 0.0016098217992579203
+    pair North - West: difference = NaN, statistic = 288.5, p = NaN, adjusted p = 0.04118839319362429
+    pair East - West: difference = NaN, statistic = 402.5, p = NaN, adjusted p = 1.0

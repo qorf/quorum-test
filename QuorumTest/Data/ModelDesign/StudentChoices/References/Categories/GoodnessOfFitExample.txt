@@ -1,0 +1,2 @@
+R 4.6.2: GoodnessOfFitExample
+goodness of fit (equal proportions): chi-squared = 9.7599999999999998, df = 3, p = 0.020720356060552707, counts = Biology 38, Business 24, Education 20, Engineering 18

@@ -1,0 +1,35 @@
+package ModelDesign.StudentChoices.Correlation
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Do patients who rate higher return more often?
+
+    The test the system should choose: Spearman's rank correlation.
+
+    The data: Data/ModelDesign/StudentChoices/SatisfactionRatings.csv (imaginary;
+    see the README there).
+
+    To notice: A ranked input with a numerical output.
+*/
+class CorrelateRankedExample is ChoiceExample
+    on create
+        SetName("CorrelateRankedExample")
+        SetFamily("Correlation")
+        SetDataSet("SatisfactionRatings")
+        SetQuestion("Do patients who rate higher return more often?")
+        SetExpected("Spearman's rank correlation")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/SatisfactionRatings.csv")
+        ModelDesign design
+        design:AddRankedInput("rating")
+        design:AddNumericalOutput("returns")
+        return design:Run(frame)
+    end
+end

@@ -1,0 +1,38 @@
+package ModelDesign.StudentChoices.Checks
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Do the three sections vary equally?
+
+    The test the system should choose: the Brown-Forsythe test (Levene's
+    test around the median).
+
+    The data: Data/ModelDesign/StudentChoices/UnevenSpread.csv (imaginary; see the
+    README there).
+
+    To notice: Boundary: they don't.
+*/
+class CheckEqualVariancesExample is ChoiceExample
+    on create
+        SetName("CheckEqualVariancesExample")
+        SetFamily("Checks")
+        SetDataSet("UnevenSpread")
+        SetQuestion("Do the three sections vary equally?")
+        SetExpected("the Brown-Forsythe test (Levene's test around the median)")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/UnevenSpread.csv")
+        ModelDesign design
+        design:AddCategoricalInput("section")
+        design:AddNumericalOutput("score")
+        PreparedTest test = design:GetVarianceCheck(frame)
+        return test:Run()
+    end
+end

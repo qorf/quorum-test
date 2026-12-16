@@ -1,0 +1,71 @@
+package ModelDesign.Tests
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.DesignValidator
+
+/*
+    RedesignAdoption.md, item 4: the DesignValidator's warnings, which let a
+    test run and go into the result's notes, on small made-up data:
+        - a group with fewer than 5 rows;
+        - subjects with different numbers of rows;
+        - a ranked variable of words with no level order.
+    The errors keep the messages ModelDesign had (DesignErrorsTest checks
+    them); ReferenceLevelTest checks the reference level's.
+*/
+class DesignValidatorTest is ReferenceTest
+    on create
+        SetName("ModelDesign: the design validator's warnings")
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            Note("stopped with an error: " + problem:GetErrorMessage())
+            SetPassed(false)
+        end
+        Finish("each warning appeared where it should, and only there")
+    end
+
+    private action RunChecks
+        text lf = ""
+        lf = lf:GetLineFeed()
+
+        // group A has 3 rows, group B 6
+        DataFrame groups
+        groups:LoadFromCommaSeparatedValue("group,score" + lf + "A,1" + lf + "A,2" + lf + "A,3" + lf + "B,4" + lf + "B,5" + lf + "B,6" + lf + "B,7" + lf + "B,8" + lf + "B,9")
+        ModelDesign small
+        small:AddCategoricalInput("group")
+        small:AddNumericalOutput("score")
+        DesignValidator validator
+        validator:Validate(small, groups)
+        CheckValue(validator:GetWarnings():Contains("group's group A has only 3 rows"), "a warning for the small group: [" + validator:GetWarnings() + "]")
+        CheckValue(not validator:GetWarnings():Contains("group B"), "no warning for the group of 6: [" + validator:GetWarnings() + "]")
+
+        // P1 has 2 rows, P2 and P3 have 3
+        DataFrame repeated
+        repeated:LoadFromCommaSeparatedValue("person,time,score" + lf + "P1,T1,1" + lf + "P1,T2,2" + lf + "P2,T1,3" + lf + "P2,T2,4" + lf + "P2,T3,5" + lf + "P3,T1,6" + lf + "P3,T2,7" + lf + "P3,T3,8")
+        ModelDesign unequal
+        unequal:SetSubjectIdentifier("person")
+        unequal:AddRepeatedInput("time")
+        unequal:AddNumericalOutput("score")
+        DesignValidator subjects
+        subjects:Validate(unequal, repeated)
+        CheckValue(subjects:GetWarnings():Contains("person's subjects don't all have the same number of rows (2 to 3)"), "a warning for unequal measurements: [" + subjects:GetWarnings() + "]")
+
+        // a ranked output of words with no level order
+        DataFrame ratings
+        ratings:LoadFromCommaSeparatedValue("level" + lf + "Low" + lf + "High" + lf + "Medium" + lf + "Low" + lf + "High")
+        ModelDesign words
+        words:AddRankedOutput("level")
+        DesignValidator ranked
+        ranked:Validate(words, ratings)
+        CheckValue(ranked:GetWarnings():Contains("level is ranked but holds words with no level order"), "a warning for ranked words: [" + ranked:GetWarnings() + "]")
+        ModelDesign ordered
+        ordered:AddRankedOutput("level"):SetLevelOrder("Low,Medium,High")
+        DesignValidator orderedCheck
+        orderedCheck:Validate(ordered, ratings)
+        CheckValue(not orderedCheck:HasWarnings(), "no warning once the level order is set: [" + orderedCheck:GetWarnings() + "]")
+    end
+end

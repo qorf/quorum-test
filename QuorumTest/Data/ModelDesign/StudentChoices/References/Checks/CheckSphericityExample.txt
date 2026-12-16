@@ -1,0 +1,6 @@
+R 4.6.2: CheckSphericityExample
+Mauchly: W = 0.017379173199837093, p = 3.0189123150075003e-18
+repeated measures ANOVA, for the epsilons (afex, uncorrected; partial eta squared)
+    row week: F = 25.868268488509784, df = 3, df error = 72, p = 1.8358546045936318e-11, partial eta squared = 0.51873203687571634
+    Mauchly week: W = 0.017379173199837155, p = 3.0189123150076255e-18
+    Greenhouse-Geisser week: epsilon = 0.37464028990330844, corrected p = 1.3530297787706704e-05; Huynh-Feldt epsilon = 0.38028110199170023

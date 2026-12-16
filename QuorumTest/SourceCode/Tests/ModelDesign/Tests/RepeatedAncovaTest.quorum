@@ -1,0 +1,251 @@
+package ModelDesign.Tests
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.TestChoice
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use Libraries.Compute.Statistics.Decisions.Variables.CategoricalVariable
+use Libraries.Compute.Statistics.Decisions.Models.RepeatedMeasuresModel
+use Libraries.Compute.Statistics.Decisions.Results.Models.CompareSeveralRelatedMeansWithControlResult
+use Libraries.Compute.Statistics.Decisions.Results.Parts.EffectTest
+use Libraries.Compute.Statistics.Decisions.Models.ModelTerm
+
+/*
+    Checks RepeatedMeasuresModel, the repeated measures ANOVA and ANCOVA,
+    against R (afex 1.5.1 and car 3.1.5, Type II tests), on made-up data in
+    Data/ModelDesign/RepeatedMeasures, whose README says how each file was
+    generated and what it is built to show (no published data set is
+    used; the files keep the layouts of datarium's anxiety and weightloss
+    and afex's obk.long). The expected values are from quorum_test_values.R
+    there, to 15 significant figures:
+        - ANXIETY: group between, time within;
+        - WEIGHTLOSS: exercises between; diet and time within, with
+          sphericity clearly violated for time;
+        - OBRIEN_KAISER: treatment and gender between; phase and hour
+          within, unbalanced, Type II;
+        - COVARIATE: the repeated measures ANCOVA, the same data with age
+          held constant, through ModelDesign; rm_ancova_check.py there
+          checks it in NumPy.
+    Generalized eta squared treats every factor as manipulated. Mauchly's
+    p uses the number of contrasts throughout its correction term, as the
+    standard library does; for 3 or more contrasts (hour and phase:hour)
+    R's mauchly.test differs in the second-order term, and the expected
+    value is that formula's (quorum_test_values.R prints both). Huynh-Feldt
+    epsilons above 1 are 1 (Huynh and Feldt, 1976, p. 75): the phase:hour
+    stratum, which car prints as 1.09692043250534 (OBRIEN_KAISER) and
+    1.16514604643435 (COVARIATE); its corrected p is then the uncorrected p.
+*/
+class RepeatedAncovaTest is ReferenceTest
+    public constant integer ANXIETY = 1
+    public constant integer WEIGHTLOSS = 2
+    public constant integer OBRIEN_KAISER = 3
+    public constant integer COVARIATE = 4
+
+    // F, the epsilons, eta squared and p-values to one part in a million
+    private constant number FRACTION = 0.000001
+
+    integer route = 0
+
+    on create
+        SetName("Repeated measures ANCOVA")
+    end
+
+    /*
+        Picks the route to check.
+
+        Attribute: Parameter value One of the route constants.
+    */
+    action SetRoute(integer value)
+        route = value
+        SetName("Repeated measures ANCOVA: " + GetRouteName())
+    end
+
+    action GetRouteName returns text
+        if route = ANXIETY
+            return "anxiety (1 between, 1 within)"
+        elseif route = WEIGHTLOSS
+            return "weightloss (1 between, 2 within)"
+        elseif route = OBRIEN_KAISER
+            return "obk.long (2 between, 2 within, unbalanced)"
+        elseif route = COVARIATE
+            return "obk.long with age held constant, through ModelDesign"
+        end
+        return "route " + route
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            Note("stopped with an error: " + problem:GetErrorMessage())
+            SetPassed(false)
+        end
+        Finish("matches R")
+    end
+
+    private action RunChecks
+        if route = ANXIETY
+            DataFrame frame
+            frame:Load("Data/ModelDesign/RepeatedMeasures/anxiety_long.csv")
+            RepeatedMeasuresModel model
+            model:SetDataFrame(frame)
+            model:SetSubject("id")
+            model:AddBetweenFactor(Categorical("group"))
+            model:AddWithinFactor(Categorical("time"))
+            model:SetOutput("score")
+            model:AddTerm(Term("group"))
+            CompareSeveralRelatedMeansWithControlResult analysis = model:Analyze()
+            CheckValue(analysis:GetSubjects() = 45, "45 subjects: got " + analysis:GetSubjects())
+            Effect(analysis, "group", 2, 42, 7.89074152417774, 0.0012321759404779, 0.248760367945903)
+            Effect(analysis, "time", 2, 84, 90.7136842994523, 1.03278649121288e-21, 0.204113159796098)
+            Effect(analysis, "group:time", 4, 84, 37.5506244456022, 5.53416424687329e-18, 0.175136318879992)
+            Sphericity(analysis, "time", 0.871533026997193, 0.0596786395387958, 0.886157968220407, 1.61609673743155e-19, 0.922369594403009, 3.23752392712475e-20)
+            Sphericity(analysis, "group:time", 0.871533026997193, 0.0596786395387958, 0.886157968220407, 3.44472594260066e-16, 0.922369594403009, 9.25132972045518e-17)
+        elseif route = WEIGHTLOSS
+            DataFrame frame
+            frame:Load("Data/ModelDesign/RepeatedMeasures/weightloss_long.csv")
+            RepeatedMeasuresModel model
+            model:SetDataFrame(frame)
+            model:SetSubject("id")
+            model:AddBetweenFactor(Categorical("exercises"))
+            model:AddWithinFactor(Categorical("diet"))
+            model:AddWithinFactor(Categorical("time"))
+            model:SetOutput("score")
+            model:AddTerm(Term("exercises"))
+            CompareSeveralRelatedMeansWithControlResult analysis = model:Analyze()
+            CheckValue(analysis:GetSubjects() = 24, "24 subjects: got " + analysis:GetSubjects())
+            Effect(analysis, "exercises", 1, 22, 18.9400984620419, 0.000255335672471726, 0.34859192217383)
+            Effect(analysis, "diet", 1, 22, 11.483026697533, 0.0026418174298104, 0.0316197832383102)
+            Effect(analysis, "exercises:diet", 1, 22, 8.04471299624922, 0.00960783905857779, 0.022363741334419)
+            Effect(analysis, "time", 2, 44, 18.6937776236929, 1.32948307565967e-06, 0.148075279934392)
+            Effect(analysis, "exercises:time", 2, 44, 8.1029588841973, 0.0010090133184474, 0.0700619053727924)
+            Effect(analysis, "diet:time", 2, 44, 0.67508585132871, 0.514306836403526, 0.00340363886491546)
+            Effect(analysis, "exercises:diet:time", 2, 44, 2.61549784174567, 0.0844713153761561, 0.0130590239227242)
+            Sphericity(analysis, "time", 0.308177231652049, 4.28949109623068e-06, 0.59107846206402, 0.000102914840239395, 0.605000459537037, 8.86552050934162e-05)
+            Sphericity(analysis, "exercises:time", 0.308177231652049, 4.28949109623068e-06, 0.59107846206402, 0.00623131537291425, 0.605000459537037, 0.00585372956443832)
+            Sphericity(analysis, "diet:time", 0.819460007414114, 0.12360655844456, 0.847069990241986, 0.491615492112173, 0.910210636624205, 0.501431199359059)
+            Sphericity(analysis, "exercises:diet:time", 0.819460007414114, 0.12360655844456, 0.847069990241986, 0.0945074996819744, 0.910210636624205, 0.090243750066544)
+        elseif route = OBRIEN_KAISER
+            DataFrame frame
+            frame:Load("Data/ModelDesign/RepeatedMeasures/obk_long.csv")
+            RepeatedMeasuresModel model
+            model:SetDataFrame(frame)
+            model:SetSubject("id")
+            model:AddBetweenFactor(Categorical("treatment"))
+            model:AddBetweenFactor(Categorical("gender"))
+            model:AddWithinFactor(Categorical("phase"))
+            model:AddWithinFactor(Categorical("hour"))
+            model:SetOutput("value")
+            model:AddTerm(Term("treatment"))
+            model:AddTerm(Term("gender"))
+            ModelTerm interaction
+            interaction:AddFactor("treatment")
+            interaction:AddFactor("gender")
+            model:AddTerm(interaction)
+            CompareSeveralRelatedMeansWithControlResult analysis = model:Analyze()
+            CheckValue(analysis:GetSubjects() = 16, "16 subjects: got " + analysis:GetSubjects())
+            Effect(analysis, "treatment", 2, 10, 1.5016052401118, 0.268996753029506, 0.144457082651767)
+            Effect(analysis, "gender", 1, 10, 1.51185185511945, 0.247001077787256, 0.0783412765458507)
+            Effect(analysis, "treatment:gender", 2, 10, 0.304697796259574, 0.743955200097623, 0.0331268453161473)
+            Effect(analysis, "phase", 2, 20, 36.5430719219829, 2.09628129556013e-07, 0.202001313994036)
+            Effect(analysis, "treatment:phase", 4, 20, 11.1820309232791, 6.27414654916339e-05, 0.134136530109873)
+            Effect(analysis, "gender:phase", 2, 20, 0.243785536115223, 0.785950555018454, 0.00168586239048248)
+            Effect(analysis, "treatment:gender:phase", 4, 20, 0.628208816664046, 0.647963302554083, 0.00862814773052584)
+            Effect(analysis, "hour", 4, 40, 19.4562132576525, 5.87575592166795e-09, 0.212691342430236)
+            Effect(analysis, "treatment:hour", 8, 40, 0.536214470991579, 0.822096853905806, 0.0146722163464123)
+            Effect(analysis, "gender:hour", 4, 40, 0.336394653952113, 0.851799591221703, 0.00464913066946224)
+            Effect(analysis, "treatment:gender:hour", 8, 40, 1.02875613513046, 0.430956016305355, 0.027775100605365)
+            Effect(analysis, "phase:hour", 8, 80, 0.555215099889694, 0.811176962892158, 0.0125901529995414)
+            Effect(analysis, "treatment:phase:hour", 16, 80, 0.965996977946524, 0.500760788409075, 0.0424838771074845)
+            Effect(analysis, "gender:phase:hour", 8, 80, 0.457653613063921, 0.88210177825123, 0.0104008419632114)
+            Effect(analysis, "treatment:gender:phase:hour", 16, 80, 0.941099479952728, 0.527166573005042, 0.041434271892949)
+            Sphericity(analysis, "phase", 0.755819058499095, 0.283713678330237, 0.80374161558339, 2.53489038367825e-06, 0.934303497675038, 4.82111225031217e-07)
+            Sphericity(analysis, "hour", 0.344817367255145, 0.449622818330032, 0.658286046293454, 1.51366063529023e-06, 0.91506426604157, 2.32282664177689e-08)
+            Sphericity(analysis, "phase:hour", 0.0303843249424376, 0.938564961332392, 0.567332395569997, 0.717455100821081, 1.0, 0.811176962892158)
+            Sphericity(analysis, "treatment:gender:phase:hour", 0.0303843249424376, 0.938564961332392, 0.567332395569997, 0.500283423935704, 1.0, 0.527166573005042)
+        elseif route = COVARIATE
+            DataFrame frame
+            frame:Load("Data/ModelDesign/RepeatedMeasures/obk_long.csv")
+            ModelDesign design
+            design:SetSubjectIdentifier("id")
+            design:AddCategoricalInput("treatment")
+            design:AddCategoricalInput("gender")
+            design:AddRepeatedInput("phase")
+            design:AddRepeatedInput("hour")
+            design:AddNumericalControl("age")
+            design:AddNumericalOutput("value")
+            TestResult result = design:Run(frame)
+            TestChoice choices
+            CheckValue(result:GetChoice():GetTest() = choices:REPEATED_ANCOVA, "the choice is the repeated measures ANCOVA: " + result:GetChoice():ToText())
+            CompareSeveralRelatedMeansWithControlResult analysis = cast(CompareSeveralRelatedMeansWithControlResult, result)
+            CheckValue(analysis not= undefined, "the result has the repeated measures analysis")
+            if analysis not= undefined
+                CheckValue(analysis:GetSubjects() = 16, "16 subjects: got " + analysis:GetSubjects())
+                Effect(analysis, "treatment", 2, 9, 1.70589105625937, 0.235416906763726, 0.140212974979613)
+                Effect(analysis, "gender", 1, 9, 0.976397855504313, 0.348908982003958, 0.0445895248715502)
+                Effect(analysis, "age", 1, 9, 7.11285969445227, 0.0257489550813303, 0.253723213847655)
+                Effect(analysis, "treatment:gender", 2, 9, 1.33074106390187, 0.311673166183818, 0.112858086280193)
+                Effect(analysis, "phase", 2, 18, 36.3494999969046, 4.77562324209534e-07, 0.257477384967642)
+                Effect(analysis, "treatment:phase", 4, 18, 9.81932057934374, 0.000214402682233471, 0.157784894535058)
+                Effect(analysis, "gender:phase", 2, 18, 0.264155318420048, 0.770779466168903, 0.00251360656570382)
+                Effect(analysis, "age:phase", 2, 18, 0.947029104315141, 0.406389133740369, 0.0089534077107623)
+                Effect(analysis, "treatment:gender:phase", 4, 18, 0.697527808932681, 0.603542178671134, 0.0131335123388882)
+                Effect(analysis, "hour", 4, 36, 18.8645936690832, 1.9299008330024e-08, 0.270109510512145)
+                Effect(analysis, "treatment:hour", 8, 36, 0.412494455037605, 0.905841988432277, 0.0159261397515453)
+                Effect(analysis, "gender:hour", 4, 36, 0.380292034013727, 0.821209061604424, 0.00740498247541085)
+                Effect(analysis, "age:hour", 4, 36, 0.695922541177629, 0.599742779407857, 0.0134681128537347)
+                Effect(analysis, "treatment:gender:hour", 8, 36, 1.10033195494978, 0.385738243538549, 0.0413840589286364)
+                Effect(analysis, "phase:hour", 8, 72, 0.511384665528441, 0.844065467069244, 0.0171668548076447)
+                Effect(analysis, "treatment:phase:hour", 16, 72, 0.829950879491628, 0.648297589035332, 0.0536532365229323)
+                Effect(analysis, "gender:phase:hour", 8, 72, 0.358615686817517, 0.938747362058257, 0.012100554257583)
+                Effect(analysis, "age:phase:hour", 8, 72, 0.210568401868751, 0.988117880134175, 0.00714075485592549)
+                Effect(analysis, "treatment:gender:phase:hour", 16, 72, 0.851283245504036, 0.625002289648347, 0.0549565064034073)
+                Sphericity(analysis, "phase", 0.75802267512736, 0.330163293710156, 0.805167678969136, 4.90577459697226e-06, 0.954262085122706, 8.24141712879331e-07)
+                Sphericity(analysis, "age:phase", 0.75802267512736, 0.330163293710156, 0.805167678969136, 0.391589853296385, 0.954262085122706, 0.403267966647785)
+                Sphericity(analysis, "hour", 0.343819540788247, 0.5527582647228, 0.671703438009469, 2.76963765427264e-06, 0.984769676659157, 2.42727717689738e-08)
+                Sphericity(analysis, "age:hour", 0.343819540788247, 0.5527582647228, 0.671703438009469, 0.548615658562728, 0.984769676659157, 0.597737886033574)
+                Sphericity(analysis, "phase:hour", 0.0274291061622376, 0.983088325779252, 0.555676251637034, 0.745952894472377, 1.0, 0.844065467069244)
+                Sphericity(analysis, "age:phase:hour", 0.0274291061622376, 0.983088325779252, 0.555676251637034, 0.943771435979263, 1.0, 0.988117880134175)
+            end
+        end
+    end
+
+    private action Categorical(text header) returns CategoricalVariable
+        CategoricalVariable variable
+        variable:SetHeader(header)
+        return variable
+    end
+
+    private action Term(text header) returns ModelTerm
+        ModelTerm term
+        term:AddFactor(header)
+        return term
+    end
+
+    // One row of the table: its degrees of freedom, F, p and generalized eta squared.
+    private action Effect(CompareSeveralRelatedMeansWithControlResult analysis, text name, integer df, integer errorDf, number f, number p, number ges)
+        EffectTest test = analysis:GetTest(name)
+        CheckValue(test not= undefined, "an effect named " + name)
+        if test not= undefined
+            CheckValue(test:GetDegreesOfFreedom() = df, name + " degrees of freedom " + test:GetDegreesOfFreedom() + ", R " + df)
+            CheckValue(test:GetErrorDegreesOfFreedom() = errorDf, name + " error degrees of freedom " + test:GetErrorDegreesOfFreedom() + ", R " + errorDf)
+            NearRelative(test:GetF(), f, FRACTION, name + " F")
+            NearRelative(test:GetProbability(), p, FRACTION, name + " p")
+            NearRelative(test:GetGeneralizedEtaSquared(), ges, FRACTION, name + " generalized eta squared")
+        end
+    end
+
+    // One within-subjects row's sphericity: Mauchly's W and p, and the corrections.
+    private action Sphericity(CompareSeveralRelatedMeansWithControlResult analysis, text name, number w, number wp, number gg, number ggp, number hf, number hfp)
+        EffectTest test = analysis:GetTest(name)
+        if test not= undefined
+            CheckValue(test:HasSphericity(), name + " has a sphericity test")
+            NearRelative(test:GetMauchlyW(), w, FRACTION, name + " Mauchly's W")
+            NearRelative(test:GetSphericityProbability(), wp, FRACTION, name + " Mauchly's p")
+            NearRelative(test:GetGreenhouseGeisser(), gg, FRACTION, name + " Greenhouse-Geisser epsilon")
+            NearRelative(test:GetGreenhouseGeisserProbability(), ggp, FRACTION, name + " Greenhouse-Geisser p")
+            NearRelative(test:GetHuynhFeldt(), hf, FRACTION, name + " Huynh-Feldt epsilon")
+            NearRelative(test:GetHuynhFeldtProbability(), hfp, FRACTION, name + " Huynh-Feldt p")
+        end
+    end
+end

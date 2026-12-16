@@ -1,0 +1,2 @@
+R 4.6.2: CompareToValueLessExample
+one-sample t-test against 8, alternative less: t = -3.7804320319649274, df = 39, p = 0.00026239177378094655

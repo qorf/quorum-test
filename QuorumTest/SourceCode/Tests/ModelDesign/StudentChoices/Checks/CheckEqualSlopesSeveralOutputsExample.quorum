@@ -1,0 +1,39 @@
+package ModelDesign.StudentChoices.Checks
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Does the pretest predict the posttest and confidence equally in
+    every program?
+
+    The test the system should choose: the homogeneity of regression
+    slopes check for several outputs.
+
+    The data: Data/ModelDesign/StudentChoices/PretestPosttest.csv (imaginary; see
+    the README there).
+*/
+class CheckEqualSlopesSeveralOutputsExample is ChoiceExample
+    on create
+        SetName("CheckEqualSlopesSeveralOutputsExample")
+        SetFamily("Checks")
+        SetDataSet("PretestPosttest")
+        SetQuestion("Does the pretest predict the posttest and confidence equally in every program?")
+        SetExpected("the homogeneity of regression slopes check for several outputs")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/PretestPosttest.csv")
+        ModelDesign design
+        design:AddCategoricalInput("program")
+        design:AddNumericalControl("pretest")
+        design:AddNumericalOutput("posttest")
+        design:AddNumericalOutput("confidence")
+        PreparedTest test = design:GetSlopesCheck(frame)
+        return test:Run()
+    end
+end

@@ -1,0 +1,2 @@
+Test: Wilcoxon Signed-Rank Test
+KEY Wilcoxon Signed-Rank Test: Z = 0.557909104507405, df = NaN, df2 = NaN, p = 0.5769064541478033; Rosenthal's r = 0.07389686612212411

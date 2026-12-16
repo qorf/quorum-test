@@ -1,0 +1,38 @@
+package ModelDesign.StudentChoices.Pairwise
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Which weeks differ, by ranks?
+
+    The test the system should choose: Nemenyi's test for related
+    samples.
+
+    The data: Data/ModelDesign/StudentChoices/RecallOverWeeks.csv (imaginary; see
+    the README there).
+*/
+class CompareRelatedRankedMeansPairwiseExample is ChoiceExample
+    on create
+        SetName("CompareRelatedRankedMeansPairwiseExample")
+        SetFamily("Pairwise")
+        SetDataSet("RecallOverWeeks")
+        SetQuestion("Which weeks differ, by ranks?")
+        SetExpected("Nemenyi's test for related samples")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/RecallOverWeeks.csv")
+        ModelDesign design
+        design:SetSubjectIdentifier("person")
+        design:AddRepeatedInput("week")
+        design:AddNumericalOutput("recall")
+        PreparedTest test = design:GetPairwiseTest(frame)
+        test:Nonparametric(true)
+        return test:Run()
+    end
+end

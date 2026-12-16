@@ -1,0 +1,5 @@
+R 4.6.2: CompareMeansEachPairSeparatelyUnequalVariancesExample
+pairwise Welch's t-tests:
+    pair Large - Medium: difference = -8.883499999999998, t = -2.4904652024482572, df = 61.661310759885438, p = 0.015466064015108187, Bonferroni p = 0.046398192045324561
+    pair Large - Small: difference = -10.532499999999999, t = -3.1095026428126995, df = 49.941869371987963, p = 0.0030928122152481439, Bonferroni p = 0.0092784366457444312
+    pair Medium - Small: difference = -1.6490000000000009, t = -0.64076298848647883, df = 33.696286139132688, p = 0.52601075170485356, Bonferroni p = 1

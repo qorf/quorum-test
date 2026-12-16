@@ -1,0 +1,37 @@
+package ModelDesign.StudentChoices.Means
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Is stress lower after the workshop than before?
+
+    The test the system should choose: a paired t-test.
+
+    The data: Data/ModelDesign/StudentChoices/PrePostStress.csv (imaginary; see the
+    README there).
+
+    To notice: The same people are measured twice: SetSubjectIdentifier
+    names each person, and the time is a repeated input.
+*/
+class CompareTwoRelatedMeansExample is ChoiceExample
+    on create
+        SetName("CompareTwoRelatedMeansExample")
+        SetFamily("Means")
+        SetDataSet("PrePostStress")
+        SetQuestion("Is stress lower after the workshop than before?")
+        SetExpected("a paired t-test")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/PrePostStress.csv")
+        ModelDesign design
+        design:SetSubjectIdentifier("person")
+        design:AddRepeatedInput("time")
+        design:AddNumericalOutput("stress")
+        return design:Run(frame)
+    end
+end

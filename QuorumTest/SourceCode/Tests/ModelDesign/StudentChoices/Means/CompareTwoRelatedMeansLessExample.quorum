@@ -1,0 +1,42 @@
+package ModelDesign.StudentChoices.Means
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Variables.CategoricalVariable
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Is stress lower after the workshop than before?
+
+    The test the system should choose: a one-sided paired t-test.
+
+    The data: Data/ModelDesign/StudentChoices/PrePostStress.csv (imaginary; see the
+    README there).
+
+    To notice: With Before as the reference level, the difference is
+    After minus Before, so ExpectLessThan asks whether stress went down.
+*/
+class CompareTwoRelatedMeansLessExample is ChoiceExample
+    on create
+        SetName("CompareTwoRelatedMeansLessExample")
+        SetFamily("Means")
+        SetDataSet("PrePostStress")
+        SetQuestion("Is stress lower after the workshop than before?")
+        SetExpected("a one-sided paired t-test")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/PrePostStress.csv")
+        ModelDesign design
+        design:SetSubjectIdentifier("person")
+        CategoricalVariable time = design:AddRepeatedInput("time")
+        time:SetReferenceLevel("Before")
+        design:AddNumericalOutput("stress")
+        PreparedTest test = design:GetPreparedTest(frame)
+        test:ExpectLessThan()
+        return test:Run()
+    end
+end

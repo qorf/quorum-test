@@ -1,0 +1,34 @@
+package ModelDesign.StudentChoices.Checks
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Could the sleep hours come from a normal distribution?
+
+    The test the system should choose: the Shapiro-Wilk test.
+
+    The data: Data/ModelDesign/StudentChoices/SleepHours.csv (imaginary; see the
+    README there).
+*/
+class CheckNormalityExample is ChoiceExample
+    on create
+        SetName("CheckNormalityExample")
+        SetFamily("Checks")
+        SetDataSet("SleepHours")
+        SetQuestion("Could the sleep hours come from a normal distribution?")
+        SetExpected("the Shapiro-Wilk test")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/SleepHours.csv")
+        ModelDesign design
+        design:AddNumericalOutput("hours")
+        PreparedTest test = design:GetNormalityCheck(frame)
+        return test:Run()
+    end
+end

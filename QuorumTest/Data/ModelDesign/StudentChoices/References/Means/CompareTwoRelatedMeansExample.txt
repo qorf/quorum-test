@@ -1,0 +1,3 @@
+R 4.6.2: CompareTwoRelatedMeansExample
+Shapiro-Wilk differences (After minus Before): W = 0.93339747610196322, p = 0.060482060325225212
+paired t-test (After minus Before): t = -3.3839443957119366, df = 29, p = 0.0020650561056047602, mean difference = -2.5633333333333335, d (of the differences) = -0.61782089295820519

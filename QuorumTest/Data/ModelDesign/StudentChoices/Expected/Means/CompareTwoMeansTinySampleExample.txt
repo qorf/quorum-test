@@ -1,0 +1,7 @@
+Test: Welch Two Sample t-test
+KEY Shapiro-Wilk normality test
+    group Control: W = 0.9109684797398269, p = 0.4427984359324907
+    group Treatment: W = 0.8108947830024554, p = 0.07348629309516472
+KEY Levene's Test for Homogeneity of Variances with median as center: F = 0.08172712294374707, df = 1.0, df2 = 10.0, p = 0.7808048033918336
+KEY Welch Two Sample t-test: t = 1.9940727681225003, df = 8.165065572052153, df2 = NaN, p = 0.08053591108809893; Cohen's d = 1.1512784494592276
+    t = 1.9940727681225003, p = 0.08053591108809893, mean difference = 7.799999999999997, d = 1.1512784494592276

@@ -1,0 +1,4 @@
+R 4.6.2: CompareRanksToValueSkewedExample
+one-sample Wilcoxon signed-rank against 6, normal approximation with continuity correction: V = 427.5, p = 0.043112231389107011, |z| = 2.0226210582754076
+one-sample Wilcoxon signed-rank against 6, normal approximation without continuity correction: V = 427.5, p = 0.042616584984914503, |z| = 2.0274483161710526
+zeros (equal to the value, left out): 0; n used = 50

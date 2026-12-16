@@ -1,0 +1,37 @@
+package ModelDesign.StudentChoices.Categories
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Does confidence (Low, Medium, High) shift after training?
+
+    The test the system should choose: the McNemar-Bowker test of
+    symmetry.
+
+    The data: Data/ModelDesign/StudentChoices/SkillsCheck.csv (imaginary; see the
+    README there).
+
+    To notice: Three categories measured twice.
+*/
+class CompareTwoRelatedCategoriesSeveralLevelsExample is ChoiceExample
+    on create
+        SetName("CompareTwoRelatedCategoriesSeveralLevelsExample")
+        SetFamily("Categories")
+        SetDataSet("SkillsCheck")
+        SetQuestion("Does confidence (Low, Medium, High) shift after training?")
+        SetExpected("the McNemar-Bowker test of symmetry")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/SkillsCheck.csv")
+        ModelDesign design
+        design:SetSubjectIdentifier("person")
+        design:AddRepeatedInput("time")
+        design:AddCategoricalOutput("confidence")
+        return design:Run(frame)
+    end
+end

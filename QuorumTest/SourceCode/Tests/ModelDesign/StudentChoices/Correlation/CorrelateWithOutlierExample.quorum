@@ -1,0 +1,37 @@
+package ModelDesign.StudentChoices.Correlation
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Are x and y related?
+
+    The test the system should choose: Pearson's correlation.
+
+    The data: Data/ModelDesign/StudentChoices/OneOutlier.csv (imaginary; see the
+    README there).
+
+    To notice: Boundary: 29 points have no relation (r is not
+    significant without the last one); one extreme point makes Pearson's
+    r significant.
+*/
+class CorrelateWithOutlierExample is ChoiceExample
+    on create
+        SetName("CorrelateWithOutlierExample")
+        SetFamily("Correlation")
+        SetDataSet("OneOutlier")
+        SetQuestion("Are x and y related?")
+        SetExpected("Pearson's correlation")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/OneOutlier.csv")
+        ModelDesign design
+        design:AddNumericalInput("x")
+        design:AddNumericalOutput("y")
+        return design:Run(frame)
+    end
+end

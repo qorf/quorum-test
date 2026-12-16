@@ -1,0 +1,215 @@
+package ModelDesign.Tests
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Variables.ModelVariable
+use Libraries.Compute.Statistics.Decisions.TestChoice
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use Libraries.Compute.Statistics.Decisions.Results.Models.CompareMeansWithControlResult
+use Libraries.Compute.Statistics.Decisions.Results.Models.CompareMeansOfSeveralOutputsWithControlResult
+
+/*
+    Checks how steps 5 to 7 choose, before any data is read: control
+    variables lead to an ANCOVA or MANCOVA; a categorical random effect,
+    or repeated inputs or controls with a subject identifier, to a mixed
+    model; GetSlopesCheck to the check of equal slopes; and the designs
+    none of these fit get no test, with a reason. Then a few runs check
+    the shape of results the published references don't cover: a
+    categorical control (a blocking variable), a MANCOVA's check of equal
+    slopes, and the notes for options that don't apply.
+*/
+class ModelChoiceTest is ReferenceTest
+    TestChoice tests
+
+    on create
+        SetName("Models: choosing ANCOVA, MANCOVA, mixed models and the slopes check")
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            Note("stopped with an error: " + problem:GetErrorMessage())
+            SetPassed(false)
+        end
+        Finish("every choice and result shape matched")
+    end
+
+    private action RunChecks
+        ModelDesign ancova
+        ancova:AddCategoricalInput("Group")
+        ancova:AddNumericalControl("Age")
+        ancova:AddNumericalOutput("Score")
+        Expect(ancova:GetPreparedTest(undefined), tests:ANCOVA, "a categorical input, a numerical control and a numerical output")
+        Expect(ancova:GetSlopesCheck(undefined), tests:CHECK_SLOPES, "the slopes check of an ANCOVA")
+        Expect(ancova:GetNormalityCheck(undefined), tests:NO_TEST, "a normality check with a control")
+        Expect(ancova:GetPairwiseTest(undefined), tests:NO_TEST, "pairwise tests with a control")
+
+        PreparedTest ranked = ancova:GetPreparedTest(undefined)
+        ranked:Nonparametric(true)
+        Expect(ranked, tests:NO_TEST, "an ANCOVA with Nonparametric")
+        PreparedTest welch = ancova:GetPreparedTest(undefined)
+        welch:AssumeEqualVariances(false)
+        Expect(welch, tests:NO_TEST, "an ANCOVA with unequal variances")
+
+        ModelDesign mancova
+        mancova:AddCategoricalInput("Group")
+        mancova:AddNumericalControl("Age")
+        mancova:AddNumericalOutput("Score")
+        mancova:AddNumericalOutput("Hours")
+        Expect(mancova:GetPreparedTest(undefined), tests:MANCOVA, "two numerical outputs with a control")
+        Expect(mancova:GetSlopesCheck(undefined), tests:CHECK_SLOPES, "the slopes check of a MANCOVA")
+
+        ModelDesign blocked
+        blocked:AddCategoricalInput("Group")
+        blocked:AddCategoricalControl("Level")
+        blocked:AddNumericalOutput("Score")
+        Expect(blocked:GetPreparedTest(undefined), tests:ANCOVA, "a categorical control only")
+        Expect(blocked:GetSlopesCheck(undefined), tests:NO_TEST, "a slopes check with no numerical control")
+
+        ModelDesign noGroups
+        noGroups:AddNumericalControl("Age")
+        noGroups:AddNumericalOutput("Score")
+        Expect(noGroups:GetPreparedTest(undefined), tests:NO_TEST, "a control with no categorical input")
+
+        ModelDesign numericalInput
+        numericalInput:AddCategoricalInput("Group")
+        numericalInput:AddNumericalInput("Hours")
+        numericalInput:AddNumericalControl("Age")
+        numericalInput:AddNumericalOutput("Score")
+        Expect(numericalInput:GetPreparedTest(undefined), tests:NO_TEST, "a numerical input with a control")
+
+        ModelDesign rankedControl
+        rankedControl:AddCategoricalInput("Group")
+        rankedControl:AddRankedControl("Rating")
+        rankedControl:AddNumericalOutput("Score")
+        Expect(rankedControl:GetPreparedTest(undefined), tests:NO_TEST, "a ranked control")
+
+        ModelDesign countsControl
+        countsControl:AddCategoricalInput("Group")
+        countsControl:AddNumericalControl("Age")
+        countsControl:AddCategoricalOutput("Passed")
+        Expect(countsControl:GetPreparedTest(undefined), tests:NO_TEST, "a categorical output with a control")
+
+        ModelDesign plain
+        plain:AddCategoricalInput("Group")
+        plain:AddNumericalOutput("Score")
+        Expect(plain:GetSlopesCheck(undefined), tests:NO_TEST, "a slopes check with no control")
+        Expect(plain:GetPreparedTest(undefined), tests:COMPARE_MEANS, "the comparison without controls is unchanged")
+
+        ModelDesign mixed
+        mixed:AddCategoricalInput("Group")
+        mixed:AddNumericalInput("Time")
+        mixed:AddCategoricalRandom("Person")
+        mixed:AddNumericalOutput("Score")
+        Expect(mixed:GetPreparedTest(undefined), tests:MIXED_MODEL, "a categorical random effect")
+        Expect(mixed:GetSlopesCheck(undefined), tests:NO_TEST, "a slopes check of a mixed model")
+
+        ModelDesign repeatedControl
+        repeatedControl:SetSubjectIdentifier("Person")
+        repeatedControl:AddCategoricalInput("Group")
+        repeatedControl:AddNumericalRepeatedControl("Temperature")
+        repeatedControl:AddNumericalOutput("Score")
+        Expect(repeatedControl:GetPreparedTest(undefined), tests:MIXED_MODEL, "a repeated control with a subject identifier")
+
+        ModelDesign repeatedAncova
+        repeatedAncova:SetSubjectIdentifier("Person")
+        repeatedAncova:AddRepeatedInput("Session")
+        repeatedAncova:AddNumericalControl("Age")
+        repeatedAncova:AddNumericalOutput("Score")
+        Expect(repeatedAncova:GetPreparedTest(undefined), tests:REPEATED_ANCOVA, "a repeated input with a control measured once per subject")
+        PreparedTest asMixedModel = repeatedAncova:GetPreparedTest(undefined)
+        asMixedModel:UseMixedModel(true)
+        Expect(asMixedModel, tests:MIXED_MODEL, "a repeated input with a control, with UseMixedModel")
+
+        ModelDesign repeatedNumericalInput
+        repeatedNumericalInput:SetSubjectIdentifier("Person")
+        repeatedNumericalInput:AddRepeatedInput("Session")
+        repeatedNumericalInput:AddNumericalInput("Dose")
+        repeatedNumericalInput:AddNumericalControl("Age")
+        repeatedNumericalInput:AddNumericalOutput("Score")
+        Expect(repeatedNumericalInput:GetPreparedTest(undefined), tests:NO_TEST, "a repeated measures ANCOVA with a numerical input")
+
+        ModelDesign noSubject
+        noSubject:AddCategoricalInput("Group")
+        noSubject:AddNumericalRepeatedControl("Temperature")
+        noSubject:AddNumericalOutput("Score")
+        Expect(noSubject:GetPreparedTest(undefined), tests:NO_TEST, "a repeated control without a subject identifier")
+
+        ModelDesign twoRandoms
+        twoRandoms:AddCategoricalInput("Group")
+        twoRandoms:AddCategoricalRandom("Person")
+        twoRandoms:AddCategoricalRandom("School")
+        twoRandoms:AddNumericalOutput("Score")
+        Expect(twoRandoms:GetPreparedTest(undefined), tests:NO_TEST, "two categorical random effects")
+
+        ModelDesign twoOutputs
+        twoOutputs:AddCategoricalInput("Group")
+        twoOutputs:AddCategoricalRandom("Person")
+        twoOutputs:AddNumericalOutput("Score")
+        twoOutputs:AddNumericalOutput("Hours")
+        Expect(twoOutputs:GetPreparedTest(undefined), tests:NO_TEST, "a mixed model with two outputs")
+
+        ModelDesign numericalRandom
+        numericalRandom:AddCategoricalInput("Group")
+        numericalRandom:AddNumericalRandom("Age")
+        numericalRandom:AddNumericalOutput("Score")
+        Expect(numericalRandom:GetPreparedTest(undefined), tests:NO_TEST, "a numerical random effect")
+
+        ModelDesign randomInteraction
+        ModelVariable group = randomInteraction:AddCategoricalInput("Group")
+        ModelVariable person = randomInteraction:AddCategoricalRandom("Person")
+        randomInteraction:AddInputInteraction(group, person)
+        randomInteraction:AddNumericalOutput("Score")
+        Expect(randomInteraction:GetPreparedTest(undefined), tests:NO_TEST, "an interaction with the random effect")
+
+        // runs
+        DataFrame frame
+        frame:Load("Data/Imaginary/ImaginaryStudy.csv")
+        ModelDesign blocking
+        blocking:AddCategoricalInput("Group")
+        blocking:AddCategoricalControl("Passed")
+        blocking:AddNumericalControl("Hours")
+        blocking:AddNumericalOutput("Score")
+        PreparedTest blockingTest = blocking:GetPreparedTest(frame)
+        blockingTest:UseMaximumLikelihood(true)
+        TestResult blockingResult = blockingTest:Run()
+        CompareMeansWithControlResult blockingAnalysis = cast(CompareMeansWithControlResult, blockingResult)
+        CheckValue(blockingAnalysis not= undefined, "an ANCOVA with a categorical control gives a covariance analysis")
+        if blockingAnalysis not= undefined
+            CheckValue(blockingAnalysis:GetTests():GetSize() = 3, "three terms (Hours, Passed, Group): got " + blockingAnalysis:GetTests():GetSize())
+            CheckValue(blockingAnalysis:GetTest("Passed") not= undefined, "a term for the categorical control, Passed")
+            CheckValue(blockingAnalysis:GetTest("Group:Passed") = undefined, "the control isn't crossed with the input")
+            CheckValue(not blockingAnalysis:GetAdjustedMeans():IsEmpty(), "adjusted means for Group")
+        end
+        CheckValue(blockingResult:GetNotes():Contains("UseMaximumLikelihood"), "a note that UseMaximumLikelihood doesn't apply: got [" + blockingResult:GetNotes() + "]")
+
+        DataFrame scores
+        // made-up data (Compute used statsmodels' mvreg.csv, a published data set quorum-test doesn't copy)
+        scores:Load("Data/ModelDesign/StudentChoices/PretestPosttest.csv")
+        ModelDesign slopes
+        slopes:AddCategoricalInput("program")
+        slopes:AddNumericalControl("pretest")
+        slopes:AddNumericalOutput("posttest")
+        slopes:AddNumericalOutput("confidence")
+        TestResult slopesResult = slopes:GetSlopesCheck(scores):Run()
+        CompareMeansOfSeveralOutputsWithControlResult slopesAnalysis = cast(CompareMeansOfSeveralOutputsWithControlResult, slopesResult)
+        CheckValue(slopesAnalysis not= undefined, "a MANCOVA's slopes check gives a multivariate analysis")
+        if slopesAnalysis not= undefined
+            CheckValue(slopesAnalysis:GetTest("pretest:program") not= undefined, "a term pretest:program")
+            CheckValue(slopesAnalysis:GetTests():GetSize() = 3, "three terms (pretest, program, pretest:program): got " + slopesAnalysis:GetTests():GetSize())
+        end
+    end
+
+    private action Expect(PreparedTest test, integer expected, text what)
+        TestChoice choice = test:GetChoice()
+        boolean right = choice:GetTest() = expected
+        CheckValue(right, what + ": expected test " + expected + ", got " + choice:GetTest() + " (" + choice:ToText() + ")")
+        if choice:IsSupported()
+            CheckValue(choice:GetTestName() not= "", what + ": the test has a name")
+        else
+            CheckValue(choice:GetReason() not= "", what + ": no test, with a reason")
+        end
+    end
+end

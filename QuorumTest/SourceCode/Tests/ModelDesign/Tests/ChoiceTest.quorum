@@ -1,0 +1,197 @@
+package ModelDesign.Tests
+
+use Libraries.Testing.Test
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.TestChoice
+
+/*
+    Checks ModelDesign:Choose against its table: each design must lead to
+    the test the table names, or to no test. The new roles (control,
+    repeated control, random) and interactions are included. No data is
+    read. The message names every design that chose wrongly.
+*/
+class ChoiceTest is Test
+    text notes = ""
+    integer checked = 0
+    TestChoice tests
+
+    on create
+        SetName("Choosing a test from the kinds and roles of the variables")
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            Note("stopped with an error: " + problem:GetErrorMessage())
+            SetPassed(false)
+        end
+        if notes = ""
+            SetMessage("all " + checked + " designs chose as the table says")
+        else
+            SetMessage(notes)
+        end
+    end
+
+    private action RunChecks
+        ModelDesign oneWay
+        oneWay:AddCategoricalInput("Group")
+        oneWay:AddNumericalOutput("Score")
+        Expect(oneWay, tests:COMPARE_MEANS, "categorical input, numerical output")
+
+        ModelDesign factorial
+        factorial:AddCategoricalInput("Group")
+        factorial:AddCategoricalInput("Class")
+        factorial:AddNumericalOutput("Score")
+        Expect(factorial, tests:COMPARE_MEANS, "two categorical inputs, numerical output")
+
+        ModelDesign toValue
+        toValue:AddNumericalOutput("Score")
+        Expect(toValue, tests:COMPARE_TO_VALUE, "numerical output alone")
+
+        ModelDesign pearson
+        pearson:AddNumericalInput("Hours")
+        pearson:AddNumericalOutput("Score")
+        Expect(pearson, tests:CORRELATE, "numerical input, numerical output")
+
+        ModelDesign regression
+        regression:AddNumericalInput("Hours")
+        regression:AddNumericalInput("Sleep")
+        regression:AddNumericalOutput("Score")
+        Expect(regression, tests:REGRESSION, "two numerical inputs, numerical output")
+
+        ModelDesign spearman
+        spearman:AddRankedInput("Rating")
+        spearman:AddNumericalOutput("Score")
+        Expect(spearman, tests:CORRELATE_RANKED, "ranked input, numerical output")
+
+        ModelDesign rankedOutput
+        rankedOutput:AddNumericalInput("Hours")
+        rankedOutput:AddRankedOutput("Rating")
+        Expect(rankedOutput, tests:CORRELATE_RANKED, "numerical input, ranked output")
+
+        ModelDesign kruskal
+        kruskal:AddCategoricalInput("Group")
+        kruskal:AddRankedOutput("Rating")
+        Expect(kruskal, tests:COMPARE_RANKED_MEANS, "categorical input, ranked output")
+
+        ModelDesign chiSquared
+        chiSquared:AddCategoricalInput("Group")
+        chiSquared:AddCategoricalOutput("Passed")
+        Expect(chiSquared, tests:COMPARE_COUNTS, "categorical input, categorical output")
+
+        ModelDesign goodness
+        goodness:AddCategoricalOutput("Passed")
+        Expect(goodness, tests:COMPARE_COUNTS, "categorical output alone")
+
+        ModelDesign pairs
+        pairs:AddNumericalOutput("A")
+        pairs:AddNumericalOutput("B")
+        Expect(pairs, tests:CORRELATE, "two numerical outputs alone")
+
+        ModelDesign manova
+        manova:AddCategoricalInput("Group")
+        manova:AddNumericalOutput("A")
+        manova:AddNumericalOutput("B")
+        Expect(manova, tests:COMPARE_MEANS, "categorical input, two numerical outputs")
+
+        ModelDesign components
+        components:AddNumericalInput("A")
+        components:AddNumericalInput("B")
+        Expect(components, tests:PRINCIPAL_COMPONENTS, "two numerical inputs, no output")
+
+        ModelDesign repeatedNoSubject
+        repeatedNoSubject:AddRepeatedInput("Session")
+        repeatedNoSubject:AddNumericalOutput("Score")
+        Expect(repeatedNoSubject, tests:NO_TEST, "repeated input without a subject identifier")
+
+        ModelDesign repeated
+        repeated:SetSubjectIdentifier("Person")
+        repeated:AddRepeatedInput("Session")
+        repeated:AddNumericalOutput("Score")
+        Expect(repeated, tests:COMPARE_MEANS, "repeated input with a subject identifier")
+
+        ModelDesign mixed
+        mixed:SetSubjectIdentifier("Person")
+        mixed:AddCategoricalInput("Group")
+        mixed:AddRepeatedInput("Session")
+        mixed:AddNumericalOutput("Score")
+        Expect(mixed, tests:COMPARE_MEANS, "categorical and repeated inputs (mixed)")
+
+        ModelDesign encoding
+        encoding:AddNumericalInput("Hours")
+        encoding:AddCategoricalInput("Group")
+        encoding:AddNumericalOutput("Score")
+        Expect(encoding, tests:NO_TEST, "numerical and categorical inputs together")
+
+        ModelDesign empty
+        Expect(empty, tests:NO_TEST, "no variables")
+
+        ModelDesign numericalControl
+        numericalControl:AddCategoricalInput("Group")
+        numericalControl:AddNumericalControl("Age")
+        numericalControl:AddNumericalOutput("Score")
+        Expect(numericalControl, tests:ANCOVA, "a numerical control (ANCOVA)")
+
+        ModelDesign categoricalControl
+        categoricalControl:AddCategoricalInput("Group")
+        categoricalControl:AddCategoricalControl("Level")
+        categoricalControl:AddNumericalOutput("Score")
+        Expect(categoricalControl, tests:ANCOVA, "a categorical control (ANCOVA)")
+
+        ModelDesign repeatedControl
+        repeatedControl:SetSubjectIdentifier("Person")
+        repeatedControl:AddRepeatedInput("Session")
+        repeatedControl:AddNumericalRepeatedControl("Temperature")
+        repeatedControl:AddNumericalOutput("Score")
+        Expect(repeatedControl, tests:MIXED_MODEL, "a repeated control (mixed model)")
+
+        ModelDesign random
+        random:AddCategoricalInput("Group")
+        random:AddCategoricalRandom("Location")
+        random:AddNumericalOutput("Score")
+        Expect(random, tests:MIXED_MODEL, "a categorical random effect (mixed model)")
+
+        ModelDesign numericalRandom
+        numericalRandom:AddCategoricalInput("Group")
+        numericalRandom:AddNumericalRandom("Age")
+        numericalRandom:AddNumericalOutput("Score")
+        Expect(numericalRandom, tests:NO_TEST, "a numerical random effect")
+
+        // the reasons name the model, or what's missing
+        CheckValue(numericalControl:Choose():GetTestName():Contains("ANCOVA"), "the control's test is named ANCOVA")
+        CheckValue(random:Choose():GetTestName():Contains("Location"), "the mixed model names its groups, Location")
+        CheckValue(numericalRandom:Choose():GetReason():Contains("SetRandomSlope"), "the numerical random effect's reason points to SetRandomSlope")
+    end
+
+    private action Expect(ModelDesign design, integer test, text what)
+        TestChoice choice = design:Choose()
+        checked = checked + 1
+        boolean right = choice:GetTest() = test
+        Check(right, true)
+        if not right
+            Note(what + ": expected test " + test + ", got " + choice:GetTest() + " (" + choice:ToText() + ")")
+        end
+        // a supported choice names its test; an unsupported one says why
+        if choice:IsSupported()
+            CheckValue(choice:GetTestName() not= "", what + ": the test has a name")
+        else
+            CheckValue(choice:GetReason() not= "", what + ": no test, with a reason")
+        end
+    end
+
+    private action CheckValue(boolean value, text what)
+        Check(value, true)
+        if not value
+            Note(what)
+        end
+    end
+
+    private action Note(text line)
+        if notes = ""
+            notes = "failed: " + line
+        else
+            notes = notes + "; " + line
+        end
+    end
+end

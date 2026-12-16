@@ -1,0 +1,129 @@
+package ModelDesign.Tests
+
+use Libraries.Testing.Test
+use Libraries.Containers.Array
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Variables.ModelVariable
+use Libraries.Compute.Statistics.Decisions.Variables.InteractionTerm
+use Libraries.Compute.Statistics.Decisions.TestChoice
+
+/*
+    Checks AddInputInteraction: the interaction is kept with its variables
+    and whether lower terms are included; variables not yet in the design
+    are added once; between categorical inputs it still chooses compare
+    means, and an interaction-only request says the full factorial test
+    runs (the standard library can't leave the lower terms out); an
+    interaction with a numerical input has no test yet.
+*/
+class InteractionTest is Test
+    text notes = ""
+
+    on create
+        SetName("Interactions between inputs")
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            Note("stopped with an error: " + problem:GetErrorMessage())
+            SetPassed(false)
+        end
+        if notes = ""
+            SetMessage("every interaction check matched")
+        else
+            SetMessage(notes)
+        end
+    end
+
+    private action RunChecks
+        TestChoice tests
+
+        // variables made outside the design are added by the interaction
+        ModelDesign full
+        ModelDesign maker
+        ModelVariable group = maker:AddCategoricalInput("Group")
+        ModelVariable classes = maker:AddCategoricalInput("Class")
+        full:AddInputInteraction(group, classes)
+        full:AddNumericalOutput("Score")
+        CheckValue(full:GetVariables():GetSize() = 3, "the interaction added its two variables: got " + full:GetVariables():GetSize() + " variables")
+        CheckValue(full:GetInteractions():GetSize() = 1, "one interaction kept")
+        if full:GetInteractions():GetSize() = 1
+            InteractionTerm interaction = full:GetInteractions():Get(0)
+            CheckValue(interaction:IncludesLowerTerms(), "lower terms included by default")
+            CheckValue(interaction:ToText() = "Group * Class", "written Group * Class: got [" + interaction:ToText() + "]")
+        end
+        TestChoice fullChoice = full:Choose()
+        CheckValue(fullChoice:GetTest() = tests:COMPARE_MEANS, "Group * Class chooses compare means: got " + fullChoice:ToText())
+        CheckValue(not fullChoice:GetReason():Contains("full factorial"), "no note when the lower terms are included")
+
+        // variables already in the design aren't added twice
+        ModelDesign only
+        ModelVariable first = only:AddCategoricalInput("Group")
+        ModelVariable second = only:AddCategoricalInput("Class")
+        only:AddNumericalOutput("Score")
+        only:AddInputInteraction(first, second, false)
+        CheckValue(only:GetVariables():GetSize() = 3, "no variable added twice: got " + only:GetVariables():GetSize())
+        if only:GetInteractions():GetSize() = 1
+            CheckValue(only:GetInteractions():Get(0):ToText() = "Group : Class", "written Group : Class: got [" + only:GetInteractions():Get(0):ToText() + "]")
+        end
+        TestChoice onlyChoice = only:Choose()
+        CheckValue(onlyChoice:GetTest() = tests:COMPARE_MEANS, "Group : Class still chooses compare means: got " + onlyChoice:ToText())
+        CheckValue(onlyChoice:GetReason():Contains("were added as inputs on their own"), "the reason says the inputs keep their main effects: got " + onlyChoice:GetReason())
+
+        // three inputs, and the array form
+        ModelDesign three
+        ModelVariable a = three:AddCategoricalInput("A")
+        ModelVariable b = three:AddCategoricalInput("B")
+        ModelVariable c = three:AddCategoricalInput("C")
+        three:AddNumericalOutput("Score")
+        three:AddInputInteraction(a, b, c)
+        Array<ModelVariable> terms
+        terms:Add(a)
+        terms:Add(c)
+        three:AddInputInteraction(terms, false)
+        CheckValue(three:GetInteractions():GetSize() = 2, "two interactions kept")
+        if three:GetInteractions():GetSize() = 2
+            CheckValue(three:GetInteractions():Get(0):ToText() = "A * B * C", "written A * B * C: got [" + three:GetInteractions():Get(0):ToText() + "]")
+            CheckValue(three:GetInteractions():Get(1):ToText() = "A : C", "written A : C: got [" + three:GetInteractions():Get(1):ToText() + "]")
+        end
+
+        // an interaction with a numerical input has no test yet
+        ModelDesign numerical
+        ModelVariable hours = numerical:AddNumericalInput("Hours")
+        ModelVariable kind = numerical:AddCategoricalInput("Group")
+        numerical:AddNumericalOutput("Score")
+        numerical:AddInputInteraction(hours, kind)
+        TestChoice numericalChoice = numerical:Choose()
+        CheckValue(numericalChoice:GetTest() = tests:NO_TEST, "Hours * Group has no test: got " + numericalChoice:ToText())
+        CheckValue(numericalChoice:GetReason():Contains("interaction"), "the reason names the interaction")
+
+        // fewer than two variables stops with a message
+        boolean stopped = false
+        check
+            Array<ModelVariable> one
+            one:Add(a)
+            three:AddInputInteraction(one, true)
+        detect problem
+            stopped = true
+        end
+        CheckValue(stopped, "an interaction of one variable stops with a message")
+
+        CheckValue(full:Describe():Contains("Interaction: Group * Class"), "Describe lists the interaction")
+    end
+
+    private action CheckValue(boolean value, text what)
+        Check(value, true)
+        if not value
+            Note(what)
+        end
+    end
+
+    private action Note(text line)
+        if notes = ""
+            notes = "failed: " + line
+        else
+            notes = notes + "; " + line
+        end
+    end
+end

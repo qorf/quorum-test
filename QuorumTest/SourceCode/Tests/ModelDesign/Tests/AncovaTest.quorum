@@ -1,0 +1,289 @@
+package ModelDesign.Tests
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.TestChoice
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use Libraries.Compute.Statistics.Decisions.Results.Models.CompareMeansWithControlResult
+use Libraries.Compute.Statistics.Decisions.Results.Parts.EffectTest
+use Libraries.Compute.Statistics.Decisions.Results.Parts.AdjustedMean
+use Libraries.Compute.Statistics.Decisions.Results.Parts.AdjustedMeanDifference
+use Libraries.Compute.Statistics.Decisions.Results.Parts.Descriptives
+
+/*
+    Checks step 5, the ANCOVA, against R and Python on made-up data
+    (Data/ModelDesign/Ancova, whose README says how each file was generated and
+    what it is built to show; no published data set is used). Each route
+    runs one design through ModelDesign and compares the result with the
+    numbers reference.R there computes (reference.py, in pingouin, agrees
+    on the PINGOUIN routes), to one part in a million:
+        - ANXIETY: posttest by group with pretest held constant (car's
+          Anova, Type II): F, p, partial eta squared, the adjusted means
+          (emmeans) and the Bonferroni pairwise comparisons; and what the
+          Journal Article Reporting Standards ask for: each group's size,
+          unadjusted mean and standard deviation, pretest's mean and
+          standard deviation, the rows left out, and the 95% intervals on
+          partial eta squared by Steiger's method (base R's pf with ncp);
+        - ANXIETY_SLOPES: its check of equal slopes (group:pretest);
+        - STRESS: score by treatment and exercise with age held constant
+          (two-way, Type II);
+        - STRESS_SLOPES: its check of equal slopes;
+        - PINGOUIN: Scores by Method with Income held constant (the file
+          has the layout of pingouin's ancova example): sums of squares,
+          F, p and partial eta squared;
+        - PINGOUIN_TWO: the same with BMI held constant as well.
+*/
+class AncovaTest is ReferenceTest
+    public constant integer ANXIETY = 1
+    public constant integer ANXIETY_SLOPES = 2
+    public constant integer STRESS = 3
+    public constant integer STRESS_SLOPES = 4
+    public constant integer PINGOUIN = 5
+    public constant integer PINGOUIN_TWO = 6
+
+    // one part in a million, for values computed in R to 15 figures
+    private constant number SIX_FIGURES = 0.000001
+
+    integer route = 0
+
+    on create
+        SetName("ANCOVA")
+    end
+
+    /*
+        Picks the route to check.
+
+        Attribute: Parameter value One of the route constants.
+    */
+    action SetRoute(integer value)
+        route = value
+        SetName("ANCOVA: " + GetRouteName())
+    end
+
+    action GetRouteName returns text
+        if route = ANXIETY
+            return "anxiety (one-way, adjusted means, pairwise)"
+        elseif route = ANXIETY_SLOPES
+            return "anxiety, equal slopes"
+        elseif route = STRESS
+            return "stress (two-way)"
+        elseif route = STRESS_SLOPES
+            return "stress, equal slopes"
+        elseif route = PINGOUIN
+            return "pingouin (Income)"
+        elseif route = PINGOUIN_TWO
+            return "pingouin (Income and BMI)"
+        end
+        return "route " + route
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            Note("stopped with an error: " + problem:GetErrorMessage())
+            SetPassed(false)
+        end
+        Finish("matches R")
+    end
+
+    private action RunChecks
+        TestChoice choices
+        if route = ANXIETY or route = ANXIETY_SLOPES
+            DataFrame anxiety
+            anxiety:Load("Data/ModelDesign/Ancova/anxiety.csv")
+            ModelDesign design
+            design:AddCategoricalInput("group")
+            design:AddNumericalControl("pretest")
+            design:AddNumericalOutput("posttest")
+            if route = ANXIETY
+                TestResult result = design:Run(anxiety)
+                CheckValue(result:GetChoice():GetTest() = choices:ANCOVA, "the choice is ANCOVA: " + result:GetChoice():ToText())
+                CompareMeansWithControlResult analysis = cast(CompareMeansWithControlResult, result)
+                CheckValue(analysis:GetObservations() = 45, "45 rows")
+                Term(analysis, "pretest", 341.36358003720, 1, 41, 0.892772214351557)
+                Term(analysis, "group", 87.1765710704223, 2, 41, 0.809615036992656)
+                NearRelative(analysis:GetTest("pretest"):GetProbability(), 1.72832417394899e-21, SIX_FIGURES, "pretest p")
+                NearRelative(analysis:GetTest("group"):GetProbability(), 1.70792659321288e-15, SIX_FIGURES, "group p")
+                Mean(analysis, "grp1", 20.073303949242, 0.132760975739189, 19.8051877194609, 20.3414201790231)
+                Mean(analysis, "grp2", 19.1628231872682, 0.132451921907676, 18.895331104362, 19.4303152701745)
+                Mean(analysis, "grp3", 17.6505395301564, 0.130275881529546, 17.3874420499472, 17.9136370103657)
+                Difference(analysis, "grp1", "grp2", 4.77240611952367, 2.32517395989861e-05, 6.97552187969582e-05)
+                Difference(analysis, "grp1", "grp3", 13.0094594006072, 3.83476678706083e-16, 1.15043003611825e-15)
+                Difference(analysis, "grp2", "grp3", 8.14941396921493, 4.13689427890292e-10, 1.24106828367088e-09)
+                // the JARS-Quant descriptives and intervals, against R (Data/ModelDesign/Ancova/reference.R)
+                CheckValue(analysis:GetLeftOut() = 0, "no rows left out: got " + analysis:GetLeftOut())
+                Group(analysis, "grp1", 15, 20.5466666666667, 1.87915887972201)
+                Group(analysis, "grp2", 15, 18.72, 1.10207596315836)
+                Group(analysis, "grp3", 15, 17.62, 1.48526091983867)
+                CheckValue(analysis:GetCovariateSummaries():GetSize() = 1, "one covariate summary")
+                if analysis:GetCovariateSummaries():GetSize() = 1
+                    Descriptives pretest = analysis:GetCovariateSummaries():Get(0)
+                    CheckValue(pretest:GetName() = "pretest", "the covariate summary is pretest's: got " + pretest:GetName())
+                    NearRelative(pretest:GetMean(), 20.2222222222222, SIX_FIGURES, "pretest mean")
+                    NearRelative(pretest:GetStandardDeviation(), 1.69449494874229, SIX_FIGURES, "pretest standard deviation")
+                end
+                Interval(analysis, "pretest", 0.820309245472138, 0.92416268111176)
+                Interval(analysis, "group", 0.680040400669921, 0.862347003032529)
+                // the APA-style formal summary: the numbers above, as APA writes them
+                text formal = analysis:GetFormalSummary()
+                Says(formal, "analysis of covariance (ANCOVA) with Type II sums of squares using the Quorum programming language (N = 45)")
+                Says(formal, "one numerical output (posttest), one categorical input (group) and one control variable (pretest)")
+                Says(formal, "No data were missing.")
+                Says(formal, "M = 20.55 (SD = 1.88, n = 15) for grp1")
+                Says(formal, "The covariate pretest had M = 20.22 (SD = 1.69).")
+                Says(formal, "We tested this with the pretest × group interaction. The added terms were not significant, F(2, 39) = 1.42, p = .254")
+                Says(formal, "the covariate, pretest, was significantly related to posttest, F(1, 41) = 341.36, MSE = 0.25, p < .001, ηp² = .89, 95% CI [.82, .92].")
+                Says(formal, "After adjustment for pretest, posttest differed significantly across group, F(2, 41) = 87.18, MSE = 0.25, p < .001, ηp² = .81, 95% CI [.68, .86].")
+                Says(formal, "M = 20.07, 95% CI [19.81, 20.34], for grp1")
+                Says(formal, "grp1 was significantly higher than grp2 (difference = 0.91, SE = 0.19, t(41) = 4.77, p < .001)")
+            else
+                TestResult slopes = design:GetSlopesCheck(anxiety):Run()
+                CheckValue(slopes:GetChoice():GetTest() = choices:CHECK_SLOPES, "the choice is the slopes check: " + slopes:GetChoice():ToText())
+                CompareMeansWithControlResult slopesAnalysis = cast(CompareMeansWithControlResult, slopes)
+                F(slopesAnalysis, "group", 88.9531836422034, 39)
+                F(slopesAnalysis, "pretest", 348.3203898818, 39)
+                F(slopesAnalysis, "pretest:group", 1.41777919542199, 39)
+            end
+        elseif route = STRESS or route = STRESS_SLOPES
+            DataFrame stress
+            stress:Load("Data/ModelDesign/Ancova/stress.csv")
+            ModelDesign design
+            design:AddCategoricalInput("treatment")
+            design:AddCategoricalInput("exercise")
+            design:AddNumericalControl("age")
+            design:AddNumericalOutput("score")
+            if route = STRESS
+                TestResult result = design:Run(stress)
+                CompareMeansWithControlResult analysis = cast(CompareMeansWithControlResult, result)
+                F(analysis, "age", 86.2176873568, 53)
+                F(analysis, "treatment", 41.7212479388742, 53)
+                F(analysis, "exercise", 79.6098141117414, 53)
+                F(analysis, "treatment:exercise", 7.68531972116438, 53)
+                NearRelative(analysis:GetTest("age"):GetProbability(), 1.05312753813945e-12, SIX_FIGURES, "age p")
+                NearRelative(analysis:GetTest("treatment"):GetProbability(), 3.33983998296717e-08, SIX_FIGURES, "treatment p")
+                NearRelative(analysis:GetTest("exercise"):GetProbability(), 1.08017341874885e-16, SIX_FIGURES, "exercise p")
+                NearRelative(analysis:GetTest("treatment:exercise"):GetProbability(), 0.00117291094652981, SIX_FIGURES, "treatment:exercise p")
+            else
+                TestResult slopes = design:GetSlopesCheck(stress):Run()
+                CompareMeansWithControlResult slopesAnalysis = cast(CompareMeansWithControlResult, slopes)
+                F(slopesAnalysis, "age", 96.0618397842922, 48)
+                F(slopesAnalysis, "treatment", 49.945737985565, 48)
+                F(slopesAnalysis, "exercise", 86.1078168562508, 48)
+                F(slopesAnalysis, "treatment:exercise", 6.7714116468, 48)
+                F(slopesAnalysis, "age:treatment", 0.713188811308039, 48)
+                F(slopesAnalysis, "age:exercise", 3.14845048204828, 48)
+                F(slopesAnalysis, "age:treatment:exercise", 1.86982221177753, 48)
+            end
+        elseif route = PINGOUIN or route = PINGOUIN_TWO
+            DataFrame scores
+            scores:Load("Data/ModelDesign/Ancova/pingouin_ancova.csv")
+            ModelDesign design
+            design:AddCategoricalInput("Method")
+            design:AddNumericalControl("Income")
+            if route = PINGOUIN_TWO
+                design:AddNumericalControl("BMI")
+            end
+            design:AddNumericalOutput("Scores")
+            TestResult result = design:Run(scores)
+            CompareMeansWithControlResult analysis = cast(CompareMeansWithControlResult, result)
+            if route = PINGOUIN
+                Squares(analysis, "Method", 769.474144956115, 3, 7.7714470159944)
+                NearRelative(analysis:GetTest("Method"):GetProbability(), 0.000519718678348363, SIX_FIGURES, "Method p")
+                NearRelative(analysis:GetTest("Method"):GetPartialEtaSquared(), 0.429248345798516, SIX_FIGURES, "Method partial eta squared")
+                Squares(analysis, "Income", 949.740850741982, 1, 28.7762522581745)
+                NearRelative(analysis:GetTest("Income"):GetPartialEtaSquared(), 0.481399404798572, SIX_FIGURES, "Income partial eta squared")
+                NearRelative(analysis:GetResidualSumOfSquares(), 1023.13414925802, SIX_FIGURES, "residual sum of squares")
+                CheckValue(analysis:GetResidualDegreesOfFreedom() = 31, "31 residual degrees of freedom: got " + analysis:GetResidualDegreesOfFreedom())
+            else
+                Squares(analysis, "Method", 689.571915730177, 3, 6.75175427373523)
+                Squares(analysis, "Income", 887.703615837228, 1, 26.075119412423)
+                Squares(analysis, "BMI", 1.81155993829543, 1, 0.0532121767570636)
+                NearRelative(analysis:GetResidualSumOfSquares(), 1021.32258931972, SIX_FIGURES, "residual sum of squares")
+                CheckValue(analysis:GetResidualDegreesOfFreedom() = 30, "30 residual degrees of freedom: got " + analysis:GetResidualDegreesOfFreedom())
+            end
+        end
+    end
+
+    // The formal summary holds a phrase, word for word.
+    private action Says(text summary, text phrase)
+        CheckValue(summary:Contains(phrase), "the formal summary should say [" + phrase + "]; it is: " + summary)
+    end
+
+    // A group's size, unadjusted mean and standard deviation, against R.
+    private action Group(CompareMeansWithControlResult analysis, text level, integer size, number mean, number sd)
+        Descriptives group = analysis:GetGroupSummary("group", level)
+        CheckValue(group not= undefined, "a group summary for " + level)
+        if group not= undefined
+            CheckValue(group:GetSize() = size, level + " size " + group:GetSize() + ", R " + size)
+            NearRelative(group:GetMean(), mean, SIX_FIGURES, level + " unadjusted mean")
+            NearRelative(group:GetStandardDeviation(), sd, SIX_FIGURES, level + " standard deviation")
+        end
+    end
+
+    // A term's 95% interval on partial eta squared, against R.
+    private action Interval(CompareMeansWithControlResult analysis, text name, number lower, number upper)
+        EffectTest test = analysis:GetTest(name)
+        if test not= undefined
+            NearRelative(test:GetPartialEtaSquaredLower(), lower, SIX_FIGURES, name + " partial eta squared, 95% lower bound")
+            NearRelative(test:GetPartialEtaSquaredUpper(), upper, SIX_FIGURES, name + " partial eta squared, 95% upper bound")
+        end
+    end
+
+    // A term's F, its degrees of freedom and partial eta squared, against R.
+    private action Term(CompareMeansWithControlResult analysis, text name, number f, integer df, integer residualDf, number eta)
+        EffectTest test = analysis:GetTest(name)
+        CheckValue(test not= undefined, "a term named " + name)
+        if test not= undefined
+            NearRelative(test:GetF(), f, SIX_FIGURES, name + " F")
+            CheckValue(test:GetDegreesOfFreedom() = df, name + " degrees of freedom " + test:GetDegreesOfFreedom() + ", R " + df)
+            CheckValue(test:GetResidualDegreesOfFreedom() = residualDf, name + " residual degrees of freedom " + test:GetResidualDegreesOfFreedom() + ", R " + residualDf)
+            NearRelative(test:GetPartialEtaSquared(), eta, SIX_FIGURES, name + " partial eta squared")
+        end
+    end
+
+    // A term's F and its residual degrees of freedom, against R.
+    private action F(CompareMeansWithControlResult analysis, text name, number f, integer residualDf)
+        EffectTest test = analysis:GetTest(name)
+        CheckValue(test not= undefined, "a term named " + name)
+        if test not= undefined
+            NearRelative(test:GetF(), f, SIX_FIGURES, name + " F")
+            CheckValue(test:GetResidualDegreesOfFreedom() = residualDf, name + " residual degrees of freedom " + test:GetResidualDegreesOfFreedom() + ", R " + residualDf)
+        end
+    end
+
+    // A term's sum of squares, F and degrees of freedom, against R.
+    private action Squares(CompareMeansWithControlResult analysis, text name, number ss, integer df, number f)
+        EffectTest test = analysis:GetTest(name)
+        CheckValue(test not= undefined, "a term named " + name)
+        if test not= undefined
+            NearRelative(test:GetSumOfSquares(), ss, SIX_FIGURES, name + " sum of squares")
+            NearRelative(test:GetF(), f, SIX_FIGURES, name + " F")
+            CheckValue(test:GetDegreesOfFreedom() = df, name + " degrees of freedom " + test:GetDegreesOfFreedom() + ", R " + df)
+        end
+    end
+
+    // An adjusted mean, its standard error and its 95% interval, against R's emmeans.
+    private action Mean(CompareMeansWithControlResult analysis, text level, number mean, number se, number low, number high)
+        AdjustedMean adjusted = analysis:GetAdjustedMean("group", level)
+        CheckValue(adjusted not= undefined, "an adjusted mean for " + level)
+        if adjusted not= undefined
+            NearRelative(adjusted:GetMean(), mean, SIX_FIGURES, level + " adjusted mean")
+            NearRelative(adjusted:GetStandardError(), se, SIX_FIGURES, level + " standard error")
+            NearRelative(adjusted:GetLower(), low, SIX_FIGURES, level + " lower limit")
+            NearRelative(adjusted:GetUpper(), high, SIX_FIGURES, level + " upper limit")
+        end
+    end
+
+    // A pairwise comparison's t and its p-values, unadjusted and Bonferroni, against R's emmeans.
+    private action Difference(CompareMeansWithControlResult analysis, text first, text second, number t, number p, number adjusted)
+        AdjustedMeanDifference difference = analysis:GetDifference("group", first, second)
+        text pair = first + " - " + second
+        CheckValue(difference not= undefined, "a comparison of " + pair)
+        if difference not= undefined
+            NearRelative(difference:GetT(), t, SIX_FIGURES, pair + " t")
+            NearRelative(difference:GetProbability(), p, SIX_FIGURES, pair + " p")
+            NearRelative(difference:GetAdjustedProbability(), adjusted, SIX_FIGURES, pair + " Bonferroni p")
+        end
+    end
+end

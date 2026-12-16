@@ -1,0 +1,8 @@
+R 4.6.2: CompareMeansForChosenPairsExample
+estimated marginal means, Bonferroni
+    pair Discussion - Lecture: difference = 7.4499999999999957, t = 2.8375554799750837, adjusted.p = 0.034955713403159359
+    pair Discussion - Online: difference = 9.2200000000000006, t = 3.5117129564255389, adjusted.p = 0.0045167319992934531
+    pair Discussion - Project: difference = -1.9650000000000003, t = -0.74842906283906585, adjusted.p = 1
+    pair Lecture - Online: difference = 1.7700000000000053, t = 0.67415747645045832, adjusted.p = 1
+    pair Lecture - Project: difference = -9.4149999999999956, t = -3.585984542814149, adjusted.p = 0.003547186869019287
+    pair Online - Project: difference = -11.185000000000002, t = -4.2601420192646051, adjusted.p = 0.00034740864773681005

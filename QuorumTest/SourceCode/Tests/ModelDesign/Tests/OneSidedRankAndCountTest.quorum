@@ -1,0 +1,148 @@
+package ModelDesign.Tests
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Variables.CategoricalVariable
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use Libraries.Compute.Statistics.Decisions.Results.Ranks.CompareSignedRanksResult
+
+/*
+    One-sided rank tests and McNemar's test (RedesignAdoption.md, item 3,
+    finished 2026-12-10 with the values the standard library now exposes),
+    against R 4.6.2 on the imaginary StudentChoices data. The rank tests
+    use the normal approximation with the continuity correction, as
+    wilcox.test(..., exact = FALSE, correct = TRUE):
+        - one-sample Wilcoxon, WaitTimes against 6: less p =
+          0.021556115694553506, greater p = 0.97893711709501663 (V = 427.5);
+        - one-sample Wilcoxon with ties, SatisfactionRatings' rating (a
+          ranked output) against 3, greater: p = 0.28845322707390164;
+        - paired Wilcoxon, PrePostStress, After minus Before (Before the
+          reference level), less: p = 0.0008840946887825156;
+        - Mann-Whitney, TutoringScores, Tutored minus Untutored, greater:
+          W = U = 679.5, p = 0.00035482753625194855; with Tutored as the
+          reference (Untutored first), greater: W = 220.5,
+          p = 0.99966381770696811;
+        - Mann-Whitney, TinySample, Treatment minus Control (Control the
+          reference), greater: W = 30, p = 0.032776080582751277;
+        - McNemar, SkillsCheck's result, Pass (Fail the reference) at After
+          against Before (Before the reference): 17 went from Fail to Pass
+          and 3 from Pass to Fail; binom.test(17, 20, alternative =
+          "greater") p = 0.0012884140014648451, "less" p =
+          0.99979877471923828.
+    Each result's formal summary names the one-sided hypothesis.
+*/
+class OneSidedRankAndCountTest is ReferenceTest
+    on create
+        SetName("ModelDesign: one-sided rank tests and McNemar's test")
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            Note("stopped with an error: " + problem:GetErrorMessage())
+            SetPassed(false)
+        end
+        Finish("every one-sided rank and McNemar test matched R")
+    end
+
+    private action RunChecks
+        DataFrame waits
+        waits:Load("Data/ModelDesign/StudentChoices/WaitTimes.csv")
+        ModelDesign waitDesign
+        waitDesign:AddNumericalOutput("minutes")
+        waitDesign:SetComparisonValue(6)
+        PreparedTest less = waitDesign:GetPreparedTest(waits)
+        less:Nonparametric(true)
+        less:ExpectLessThan()
+        TestResult lessResult = less:Run()
+        CheckP(lessResult, 0.021556115694553506, "one-sample Wilcoxon against 6, less")
+        CheckValue(lessResult is CompareSignedRanksResult, "a signed-rank result: " + lessResult:GetTestName())
+        if lessResult is CompareSignedRanksResult
+            CompareSignedRanksResult signed = cast(CompareSignedRanksResult, lessResult)
+            Near(signed:GetPositiveRankSum(), 427.5, 0.0000001, "V, the positive rank sum")
+        end
+        CheckValue(lessResult:GetFormalSummary():Contains("one-sided"), "the summary names the one-sided test: " + lessResult:GetFormalSummary())
+        PreparedTest greater = waitDesign:GetPreparedTest(waits)
+        greater:Nonparametric(true)
+        greater:ExpectGreaterThan()
+        CheckP(greater:Run(), 0.97893711709501663, "one-sample Wilcoxon against 6, greater")
+
+        DataFrame ratings
+        ratings:Load("Data/ModelDesign/StudentChoices/SatisfactionRatings.csv")
+        ModelDesign ratingDesign
+        ratingDesign:AddRankedOutput("rating")
+        ratingDesign:SetComparisonValue(3)
+        PreparedTest above = ratingDesign:GetPreparedTest(ratings)
+        above:ExpectGreaterThan()
+        CheckP(above:Run(), 0.28845322707390164, "one-sample Wilcoxon with ties against 3, greater")
+
+        DataFrame stress
+        stress:Load("Data/ModelDesign/StudentChoices/PrePostStress.csv")
+        ModelDesign pairedDesign
+        pairedDesign:SetSubjectIdentifier("person")
+        CategoricalVariable time = pairedDesign:AddRepeatedInput("time")
+        time:SetReferenceLevel("Before")
+        pairedDesign:AddNumericalOutput("stress")
+        PreparedTest pairedLess = pairedDesign:GetPreparedTest(stress)
+        pairedLess:Nonparametric(true)
+        pairedLess:ExpectLessThan()
+        CheckP(pairedLess:Run(), 0.0008840946887825156, "paired Wilcoxon, After minus Before, less")
+
+        DataFrame tutoring
+        tutoring:Load("Data/ModelDesign/StudentChoices/TutoringScores.csv")
+        TestResult tutoredFirst = RankSums(tutoring, "tutoring", "score", "Untutored")
+        CheckP(tutoredFirst, 0.00035482753625194855, "Mann-Whitney, Tutored minus Untutored, greater")
+        Near(tutoredFirst:GetStatistic(), 679.5, 0.0000001, "Mann-Whitney: U is Tutored's")
+        TestResult untutoredFirst = RankSums(tutoring, "tutoring", "score", "Tutored")
+        CheckP(untutoredFirst, 0.99966381770696811, "Mann-Whitney, Untutored minus Tutored, greater")
+        Near(untutoredFirst:GetStatistic(), 220.5, 0.0000001, "Mann-Whitney: U is Untutored's")
+
+        DataFrame tiny
+        tiny:Load("Data/ModelDesign/StudentChoices/TinySample.csv")
+        TestResult tinyResult = RankSums(tiny, "group", "score", "Control")
+        CheckP(tinyResult, 0.032776080582751277, "Mann-Whitney, Treatment minus Control, greater")
+        Near(tinyResult:GetStatistic(), 30, 0.0000001, "Mann-Whitney: U is Treatment's")
+
+        DataFrame skills
+        skills:Load("Data/ModelDesign/StudentChoices/SkillsCheck.csv")
+        TestResult moreCommon = Changes(skills, true)
+        CheckP(moreCommon, 0.0012884140014648451, "McNemar, Pass more common After than Before")
+        CheckValue(moreCommon:GetFormalSummary():Contains("exact binomial probability over the 20 subjects who changed"), "the summary names the exact test: " + moreCommon:GetFormalSummary())
+        CheckP(Changes(skills, false), 0.99979877471923828, "McNemar, Pass less common After than Before")
+    end
+
+    // A one-sided Mann-Whitney test, greater: the reference level second.
+    private action RankSums(DataFrame frame, text group, text outcome, text reference) returns TestResult
+        ModelDesign design
+        CategoricalVariable groups = design:AddCategoricalInput(group)
+        groups:SetReferenceLevel(reference)
+        design:AddNumericalOutput(outcome)
+        PreparedTest test = design:GetPreparedTest(frame)
+        test:Nonparametric(true)
+        test:ExpectGreaterThan()
+        return test:Run()
+    end
+
+    // A one-sided McNemar test of Pass at After against Before.
+    private action Changes(DataFrame frame, boolean greater) returns TestResult
+        ModelDesign design
+        design:SetSubjectIdentifier("person")
+        CategoricalVariable time = design:AddRepeatedInput("time")
+        time:SetReferenceLevel("Before")
+        CategoricalVariable result = design:AddCategoricalOutput("result")
+        result:SetReferenceLevel("Fail")
+        PreparedTest test = design:GetPreparedTest(frame)
+        if greater
+            test:ExpectGreaterThan()
+        else
+            test:ExpectLessThan()
+        end
+        return test:Run()
+    end
+
+    private action CheckP(TestResult result, number p, text what)
+        NearRelative(result:GetModelSignificance(), p, 0.000001, what + ": p (" + result:GetTestName() + "; notes: " + result:GetNotes() + ")")
+    end
+end

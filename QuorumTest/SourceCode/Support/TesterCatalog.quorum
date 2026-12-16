@@ -75,6 +75,8 @@ class TesterCatalog
         Add("DataFormats", "Data formats", FILES_AND_DATA, 8)
         Add("Fabrication", "Fabrication", FILES_AND_DATA, 23)
         Add("Science", "Science", SCIENCE, 80)
+        // the Decisions package (2026-12-10/11): 104 ModelDesign tests and 86 StudentChoices examples, in process
+        Add("ModelDesign", "Model design", SCIENCE, 190)
 
         // Added with NewTests.md (2026-11-22). Weights are the test counts:
         // scripts times the back ends each runs on, or the in-process test

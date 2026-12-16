@@ -1,0 +1,2 @@
+Test: Levene's Test for Homogeneity of Variances with median as center
+KEY Levene's Test for Homogeneity of Variances with median as center: F = 7.774410068294252, df = 2.0, df2 = 74.0, p = 8.617047955081201E-4

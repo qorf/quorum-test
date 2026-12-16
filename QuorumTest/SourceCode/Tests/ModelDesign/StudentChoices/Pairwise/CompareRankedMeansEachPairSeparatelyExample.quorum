@@ -1,0 +1,37 @@
+package ModelDesign.StudentChoices.Pairwise
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Which clinics differ, testing each pair on its own?
+
+    The test the system should choose: pairwise Mann-Whitney U tests
+    with Bonferroni's correction.
+
+    The data: Data/ModelDesign/StudentChoices/SatisfactionRatings.csv (imaginary;
+    see the README there).
+*/
+class CompareRankedMeansEachPairSeparatelyExample is ChoiceExample
+    on create
+        SetName("CompareRankedMeansEachPairSeparatelyExample")
+        SetFamily("Pairwise")
+        SetDataSet("SatisfactionRatings")
+        SetQuestion("Which clinics differ, testing each pair on its own?")
+        SetExpected("pairwise Mann-Whitney U tests with Bonferroni's correction")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/SatisfactionRatings.csv")
+        ModelDesign design
+        design:AddCategoricalInput("clinic")
+        design:AddRankedOutput("rating")
+        PreparedTest test = design:GetPairwiseTest(frame)
+        test:TestEachPairSeparately(true)
+        return test:Run()
+    end
+end

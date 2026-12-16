@@ -1,0 +1,8 @@
+Test: Pairwise Paired t-test with Bonferroni Correction
+KEY Pairwise Paired t-test with Bonferroni Correction
+    pair Week1 - Week2: difference = 0.8839999999999968, statistic = 3.7348260247223064, p = NaN, adjusted p = 0.006160975376646458
+    pair Week1 - Week3: difference = 3.3519999999999968, statistic = 5.43120559777193, p = NaN, adjusted p = 8.404138482274781E-5
+    pair Week1 - Week4: difference = 7.419999999999995, statistic = 5.3707516250786265, p = NaN, adjusted p = 9.781893697246017E-5
+    pair Week2 - Week3: difference = 2.468, statistic = 4.696986291335136, p = NaN, adjusted p = 5.383803434504321E-4
+    pair Week2 - Week4: difference = 6.535999999999998, statistic = 4.979029559516481, p = NaN, adjusted p = 2.630269071189901E-4
+    pair Week3 - Week4: difference = 4.067999999999998, statistic = 4.622158292048772, p = NaN, adjusted p = 6.512549988755529E-4

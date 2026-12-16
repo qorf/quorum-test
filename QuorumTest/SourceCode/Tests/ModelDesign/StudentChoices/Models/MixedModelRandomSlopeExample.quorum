@@ -1,0 +1,41 @@
+package ModelDesign.StudentChoices.Models
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Does practice help more in some classrooms than others?
+
+    The test the system should choose: a linear mixed model with random
+    intercepts and random slopes for hours.
+
+    The data: Data/ModelDesign/StudentChoices/ClassroomScores.csv (imaginary; see
+    the README there).
+
+    To notice: SetRandomSlope gives each classroom its own slope for
+    hours.
+*/
+class MixedModelRandomSlopeExample is ChoiceExample
+    on create
+        SetName("MixedModelRandomSlopeExample")
+        SetFamily("Models")
+        SetDataSet("ClassroomScores")
+        SetQuestion("Does practice help more in some classrooms than others?")
+        SetExpected("a linear mixed model with random intercepts and random slopes for hours")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/ClassroomScores.csv")
+        ModelDesign design
+        design:AddNumericalInput("hours")
+        design:AddCategoricalRandom("classroom")
+        design:AddNumericalOutput("score")
+        PreparedTest test = design:GetPreparedTest(frame)
+        test:SetRandomSlope("hours")
+        return test:Run()
+    end
+end

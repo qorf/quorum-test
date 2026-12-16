@@ -1,0 +1,39 @@
+package ModelDesign.StudentChoices.Pairwise
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.PreparedTest
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Which sections differ, testing each pair on its own without equal
+    variances?
+
+    The test the system should choose: pairwise Welch's t-tests with
+    Bonferroni's correction.
+
+    The data: Data/ModelDesign/StudentChoices/UnevenSpread.csv (imaginary; see the
+    README there).
+*/
+class CompareMeansEachPairSeparatelyUnequalVariancesExample is ChoiceExample
+    on create
+        SetName("CompareMeansEachPairSeparatelyUnequalVariancesExample")
+        SetFamily("Pairwise")
+        SetDataSet("UnevenSpread")
+        SetQuestion("Which sections differ, testing each pair on its own without equal variances?")
+        SetExpected("pairwise Welch's t-tests with Bonferroni's correction")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/UnevenSpread.csv")
+        ModelDesign design
+        design:AddCategoricalInput("section")
+        design:AddNumericalOutput("score")
+        PreparedTest test = design:GetPairwiseTest(frame)
+        test:TestEachPairSeparately(true)
+        test:AssumeEqualVariances(false)
+        return test:Run()
+    end
+end

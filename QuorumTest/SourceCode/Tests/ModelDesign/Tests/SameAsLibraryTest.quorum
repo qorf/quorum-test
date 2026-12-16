@@ -1,0 +1,282 @@
+package ModelDesign.Tests
+
+use Libraries.Testing.Test
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Tests.ExperimentalDesign
+use Libraries.Compute.Statistics.Tests.CompareMeans
+use Libraries.Compute.Statistics.Tests.CompareCounts
+use Libraries.Compute.Statistics.Tests.CorrelateGroups
+use Libraries.Compute.Statistics.Tests.Regression
+use Libraries.Compute.Statistics.Tests.PrincipalComponentAnalysis
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.TestChoice
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use Libraries.Compute.Statistics.Decisions.Results.Correlation.RegressionResult
+use Libraries.Compute.Statistics.Decisions.Results.Parts.RegressionCoefficient
+use Libraries.Compute.Vector
+use Libraries.Compute.Math
+use Libraries.Containers.Array
+
+/*
+    Checks that a design runs the same test the standard library runs when
+    called the documented way, on the same data: each route of
+    ModelDesign:Run must give exactly the library's summary and formal
+    summary. The regression route is the exception: the design fits a
+    regression with the Models package's GeneralLinearModel (from the QR
+    decomposition), the library's Regression with the inverse of X'X, so
+    their numbers must agree to NUMBER_FRACTION (the F, its degrees of
+    freedom and p-value, R squared, adjusted R squared, the residual
+    standard error, and each coefficient's estimate, standard error, t
+    and p-value), and their plain summaries are written differently. The
+    library's answer comes from a frame loaded separately,
+    through the frame's own actions (its selection, or an
+    ExperimentalDesign built here by hand), so the design's own code isn't
+    used for the expected answer. Both summaries must also be non-empty,
+    and the design must have chosen the expected test.
+
+    SetRoute picks the route, one of TestChoice's test constants; the
+    name says which. The data are the made-up example files:
+    Data/ImaginaryStudy.csv and Data/ImaginarySessions.csv.
+*/
+class SameAsLibraryTest is Test
+    // The route for repeated measures, which runs as COMPARE_MEANS, so it
+    // needs a number of its own, past TestChoice's test constants.
+    public constant integer REPEATED_MEASURES_ROUTE = 100
+
+    // The values the single-output tests compare to.
+    constant number SCORE_TO_COMPARE = 75
+    constant number RATING_TO_COMPARE = 3
+    // how far the regression's numbers may differ from the library's, as a fraction of the library's
+    constant number NUMBER_FRACTION = 0.000000001
+    // below this size, numbers are compared absolutely: within NUMBER_FRACTION of this
+    constant number SMALLEST_SIZE = 0.001
+
+    integer route = 0
+    text notes = ""
+    TestChoice tests
+
+    on create
+        SetName("Same as the library")
+    end
+
+    /*
+        Picks the route to check, as a TestChoice test constant, or
+        REPEATED_MEASURES_ROUTE for repeated measures, which runs as
+        COMPARE_MEANS.
+    */
+    action SetRoute(integer value)
+        route = value
+        SetName("Same as the library: " + GetRouteName())
+    end
+
+    action Run
+        check
+            RunChecks()
+        detect problem
+            Note("stopped with an error: " + problem:GetErrorMessage())
+            SetPassed(false)
+        end
+        if notes = ""
+            SetMessage("the design's summaries equal the library's")
+        else
+            SetMessage(notes)
+        end
+    end
+
+    private action RunChecks
+        DataFrame forDesign
+        DataFrame forLibrary
+        ModelDesign design
+        text summary = ""
+        text formal = ""
+        integer expected = route
+        Regression regression = undefined
+
+        if route = REPEATED_MEASURES_ROUTE
+            forDesign:Load("Data/Imaginary/ImaginarySessions.csv")
+            forLibrary:Load("Data/Imaginary/ImaginarySessions.csv")
+        else
+            forDesign:Load("Data/Imaginary/ImaginaryStudy.csv")
+            forLibrary:Load("Data/Imaginary/ImaginaryStudy.csv")
+        end
+
+        if route = tests:COMPARE_TO_VALUE
+            design:AddNumericalOutput("Score")
+            design:SetComparisonValue(SCORE_TO_COMPARE)
+            forLibrary:AddSelectedColumns("Score")
+            CompareMeans toValue = forLibrary:CompareMeans(SCORE_TO_COMPARE)
+            summary = toValue:GetSummary()
+            formal = toValue:GetFormalSummary()
+        elseif route = tests:COMPARE_RANKED_TO_VALUE
+            design:AddRankedOutput("Rating")
+            design:SetComparisonValue(RATING_TO_COMPARE)
+            forLibrary:AddSelectedColumns("Rating")
+            CompareMeans rankedToValue = forLibrary:CompareRankedMeans(RATING_TO_COMPARE)
+            summary = rankedToValue:GetSummary()
+            formal = rankedToValue:GetFormalSummary()
+        elseif route = tests:COMPARE_MEANS
+            design:AddCategoricalInput("Group")
+            design:AddNumericalOutput("Score")
+            ExperimentalDesign oneWay
+            oneWay:AddBetweenSubjectsFactor("Group")
+            oneWay:AddDependentVariable("Score")
+            CompareMeans means = forLibrary:CompareMeans(oneWay)
+            summary = means:GetSummary()
+            formal = means:GetFormalSummary()
+        elseif route = REPEATED_MEASURES_ROUTE
+            expected = tests:COMPARE_MEANS
+            design:SetSubjectIdentifier("Person")
+            design:AddRepeatedInput("Session")
+            design:AddNumericalOutput("Score")
+            ExperimentalDesign sessions
+            sessions:AddSubjectIdentifier("Person")
+            sessions:AddWithinSubjectsFactor("Session")
+            sessions:AddDependentVariable("Score")
+            CompareMeans repeatedMeans = forLibrary:CompareMeans(sessions)
+            summary = repeatedMeans:GetSummary()
+            formal = repeatedMeans:GetFormalSummary()
+        elseif route = tests:COMPARE_RANKED_MEANS
+            design:AddCategoricalInput("Group")
+            design:AddRankedOutput("Rating")
+            forLibrary:AddSelectedColumns("Rating")
+            forLibrary:AddSelectedFactors("Group")
+            CompareMeans ranked = forLibrary:CompareRankedMeans()
+            summary = ranked:GetSummary()
+            formal = ranked:GetFormalSummary()
+        elseif route = tests:CORRELATE
+            design:AddNumericalInput("Hours")
+            design:AddNumericalOutput("Score")
+            forLibrary:AddSelectedColumns("Score,Hours")
+            CorrelateGroups correlation = forLibrary:CorrelateSelectedColumns()
+            summary = correlation:GetSummary()
+            formal = correlation:GetFormalSummary()
+        elseif route = tests:CORRELATE_RANKED
+            design:AddRankedInput("Rating")
+            design:AddNumericalOutput("Score")
+            forLibrary:AddSelectedColumns("Score,Rating")
+            CorrelateGroups rankedCorrelation = forLibrary:CorrelateSelectedRankedColumns()
+            summary = rankedCorrelation:GetSummary()
+            formal = rankedCorrelation:GetFormalSummary()
+        elseif route = tests:REGRESSION
+            design:AddNumericalInput("Hours")
+            design:AddNumericalInput("Rating")
+            design:AddNumericalOutput("Score")
+            forLibrary:AddSelectedColumns("Score")
+            forLibrary:AddSelectedFactors("Hours,Rating")
+            regression = forLibrary:RegressionOnSelected()
+            summary = regression:GetSummary()
+            formal = regression:GetFormalSummary()
+        elseif route = tests:COMPARE_COUNTS
+            // goodness of fit, which ModelDesign runs with the library; a test of independence
+            // is crossed by ModelDesign's CountTable (DesignAgainstReferencesTest checks it)
+            design:AddCategoricalOutput("Passed")
+            forLibrary:AddSelectedColumns("Passed")
+            CompareCounts counts = forLibrary:CompareCounts()
+            summary = counts:GetSummary()
+            formal = counts:GetFormalSummary()
+        elseif route = tests:PRINCIPAL_COMPONENTS
+            design:AddNumericalInput("Hours")
+            design:AddNumericalInput("Score")
+            design:AddNumericalInput("Rating")
+            forLibrary:AddSelectedColumns("Hours,Score,Rating")
+            PrincipalComponentAnalysis components = forLibrary:PrincipalComponentAnalysis()
+            summary = components:GetSummary()
+            formal = components:GetFormalSummary()
+        else
+            Note("no such route: " + route)
+            SetPassed(false)
+            return now
+        end
+
+        TestChoice choice = design:Choose()
+        CheckValue(choice:GetTest() = expected, "the design chose " + choice:ToText())
+        TestResult result = design:Run(forDesign)
+        CheckValue(result:GetTestName() not= "", "the design ran a test: " + result:GetChoice():ToText())
+        CheckValue(summary not= "" and formal not= "", "the library's summaries aren't empty")
+        if regression not= undefined
+            RegressionResult fitted = cast(RegressionResult, result)
+            CheckRegression(fitted, regression)
+        else
+            CheckValue(result:GetSummary() = summary, "summaries differ. Design: [" + result:GetSummary() + "] Library: [" + summary + "]")
+        end
+        CheckValue(result:GetFormalSummary() not= result:GetSummary(), "the formal summary is written in APA style, not the library's: " + result:GetFormalSummary())
+    end
+
+    private action GetRouteName returns text
+        if route = tests:COMPARE_TO_VALUE
+            return "compare to a value"
+        elseif route = tests:COMPARE_RANKED_TO_VALUE
+            return "compare ranks to a value"
+        elseif route = tests:COMPARE_MEANS
+            return "compare means (one-way)"
+        elseif route = REPEATED_MEASURES_ROUTE
+            return "compare means (repeated measures)"
+        elseif route = tests:COMPARE_RANKED_MEANS
+            return "compare ranked means"
+        elseif route = tests:CORRELATE
+            return "correlate"
+        elseif route = tests:CORRELATE_RANKED
+            return "ranked correlation"
+        elseif route = tests:REGRESSION
+            return "regression"
+        elseif route = tests:COMPARE_COUNTS
+            return "compare counts (goodness of fit)"
+        elseif route = tests:PRINCIPAL_COMPONENTS
+            return "principal components"
+        end
+        return "route " + route
+    end
+
+    /* Checks a regression's numbers against the library's Regression on the same data. */
+    private action CheckRegression(RegressionResult fitted, Regression regression)
+        Close(fitted:GetStatistic(), regression:GetTestStatistic(), "F")
+        Close(fitted:GetDegreesOfFreedom(), regression:GetNumeratorDegreesOfFreedom(), "numerator degrees of freedom")
+        Close(fitted:GetDenominatorDegreesOfFreedom(), regression:GetDenominatorDegreesOfFreedom(), "denominator degrees of freedom")
+        Close(fitted:GetModelSignificance(), regression:GetProbabilityValue(), "p")
+        Close(fitted:GetRSquared(), regression:GetEffectSize(), "R squared")
+        Close(fitted:GetAdjustedRSquared(), regression:GetAdjustedEffectSize(), "adjusted R squared")
+        Close(fitted:GetResidualStandardError(), regression:GetResidualStandardError(), "residual standard error")
+        Array<RegressionCoefficient> coefficients = fitted:GetCoefficients()
+        Vector estimates = regression:GetCoefficients()
+        Vector errors = regression:GetCoefficientStandardErrors()
+        Vector statistics = regression:GetCoefficientTestStatistics()
+        Vector probabilities = regression:GetCoefficientProbabilityValues()
+        CheckValue(coefficients:GetSize() = estimates:GetSize(), "the design has " + coefficients:GetSize() + " coefficients, the library " + estimates:GetSize())
+        integer i = 0
+        repeat while i < coefficients:GetSize() and i < estimates:GetSize()
+            RegressionCoefficient coefficient = coefficients:Get(i)
+            text name = coefficient:GetName()
+            Close(coefficient:GetEstimate(), estimates:Get(i), name + "'s estimate")
+            Close(coefficient:GetStandardError(), errors:Get(i), name + "'s standard error")
+            Close(coefficient:GetStatistic(), statistics:Get(i), name + "'s t")
+            Close(coefficient:GetProbability(), probabilities:Get(i), name + "'s p")
+            i = i + 1
+        end
+        CheckValue(coefficients:GetSize() > 0 and coefficients:Get(0):GetName() = "Intercept", "the first coefficient is the intercept")
+    end
+
+    /* Checks that a number is within NUMBER_FRACTION of the library's, as a fraction of its size (at least SMALLEST_SIZE). */
+    private action Close(number value, number expected, text what)
+        Math math
+        number size = math:AbsoluteValue(expected)
+        if size < SMALLEST_SIZE
+            size = SMALLEST_SIZE
+        end
+        CheckValue(math:AbsoluteValue(value - expected) <= NUMBER_FRACTION * size, what + ": the design gives " + value + ", the library " + expected)
+    end
+
+    private action CheckValue(boolean value, text what)
+        Check(value, true)
+        if not value
+            Note(what)
+        end
+    end
+
+    private action Note(text line)
+        if notes = ""
+            notes = "failed: " + line
+        else
+            notes = notes + "; " + line
+        end
+    end
+end

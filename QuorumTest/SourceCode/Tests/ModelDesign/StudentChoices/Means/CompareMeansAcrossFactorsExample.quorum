@@ -1,0 +1,40 @@
+package ModelDesign.StudentChoices.Means
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Variables.ModelVariable
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Do feedback type and timing affect scores, and does the effect of
+    one depend on the other?
+
+    The test the system should choose: a two-way (factorial) ANOVA.
+
+    The data: Data/ModelDesign/StudentChoices/FeedbackStudy.csv (imaginary; see the
+    README there).
+
+    To notice: AddInputInteraction asks for the interaction of the two
+    inputs as well as each one's own effect.
+*/
+class CompareMeansAcrossFactorsExample is ChoiceExample
+    on create
+        SetName("CompareMeansAcrossFactorsExample")
+        SetFamily("Means")
+        SetDataSet("FeedbackStudy")
+        SetQuestion("Do feedback type and timing affect scores, and does the effect of one depend on the other?")
+        SetExpected("a two-way (factorial) ANOVA")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/FeedbackStudy.csv")
+        ModelDesign design
+        ModelVariable feedback = design:AddCategoricalInput("feedback")
+        ModelVariable timing = design:AddCategoricalInput("timing")
+        design:AddInputInteraction(feedback, timing)
+        design:AddNumericalOutput("score")
+        return design:Run(frame)
+    end
+end

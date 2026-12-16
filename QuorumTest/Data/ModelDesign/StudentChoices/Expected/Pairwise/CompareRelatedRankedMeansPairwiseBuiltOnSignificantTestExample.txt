@@ -1,0 +1,8 @@
+Test: Conover-Iman Multiple Comparisons Test with Bonferroni Correction
+KEY Conover-Iman Multiple Comparisons Test with Bonferroni Correction
+    pair Week1 - Week2: difference = 12.5, statistic = 1.8674289176710976, p = NaN, adjusted p = 0.39547303031478254
+    pair Week1 - Week3: difference = 33.5, statistic = 5.004709499358541, p = NaN, adjusted p = 2.2967294984025066E-5
+    pair Week1 - Week4: difference = 50.0, statistic = 7.469715670684391, p = NaN, adjusted p = 8.950859468616544E-10
+    pair Week2 - Week3: difference = 21.0, statistic = 3.137280581687444, p = NaN, adjusted p = 0.01482337252365309
+    pair Week2 - Week4: difference = 37.5, statistic = 5.602286753013293, p = NaN, adjusted p = 2.1858102418334826E-6
+    pair Week3 - Week4: difference = 16.5, statistic = 2.465006171325849, p = NaN, adjusted p = 0.09652223832945148

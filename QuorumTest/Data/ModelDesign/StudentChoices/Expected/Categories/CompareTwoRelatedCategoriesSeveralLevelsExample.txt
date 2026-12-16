@@ -1,0 +1,2 @@
+Test: McNemar-Bowker's Test Of Symmetry
+KEY McNemar-Bowker's Test Of Symmetry: chi-squared = 9.0, df = 3.0, df2 = NaN, p = 0.029290886534888406; Cohen's g = 0.3666666666666667

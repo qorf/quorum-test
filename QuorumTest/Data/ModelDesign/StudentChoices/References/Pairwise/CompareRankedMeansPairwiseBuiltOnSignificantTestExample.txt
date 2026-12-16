@@ -1,0 +1,2 @@
+R 4.6.2: CompareRankedMeansPairwiseBuiltOnSignificantTestExample
+Conover-Iman, Bonferroni (p values):              East      North | North 0.001538825         NA | West  1.000000000 0.02257203

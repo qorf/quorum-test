@@ -1,0 +1,2 @@
+R 4.6.2: CorrelateRankedExample
+Spearman rating - returns (t approximation, as cor.test without exact): coefficient = 0.68097103997329578, statistic = 38757.233208844162, p = 1.5243882747363594e-13

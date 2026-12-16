@@ -1,0 +1,40 @@
+package ModelDesign.StudentChoices.Means
+
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Compute.Statistics.Decisions.ModelDesign
+use Libraries.Compute.Statistics.Decisions.Results.TestResult
+use ModelDesign.StudentChoices.ChoiceExample
+
+/*
+    Do task and lighting affect errors, when everyone does every
+    combination?
+
+    The test the system should choose: a two-way (factorial) repeated
+    measures ANOVA.
+
+    The data: Data/ModelDesign/StudentChoices/TaskAndLighting.csv (imaginary; see
+    the README there).
+
+    To notice: Both inputs are repeated: every person is measured under
+    all four combinations.
+*/
+class CompareRelatedMeansAcrossFactorsExample is ChoiceExample
+    on create
+        SetName("CompareRelatedMeansAcrossFactorsExample")
+        SetFamily("Means")
+        SetDataSet("TaskAndLighting")
+        SetQuestion("Do task and lighting affect errors, when everyone does every combination?")
+        SetExpected("a two-way (factorial) repeated measures ANOVA")
+    end
+
+    action Run returns TestResult
+        DataFrame frame
+        frame:Load("Data/ModelDesign/StudentChoices/TaskAndLighting.csv")
+        ModelDesign design
+        design:SetSubjectIdentifier("person")
+        design:AddRepeatedInput("task")
+        design:AddRepeatedInput("lighting")
+        design:AddNumericalOutput("errors")
+        return design:Run(frame)
+    end
+end

@@ -1,0 +1,5 @@
+Test: One Sample t-test
+KEY Shapiro-Wilk normality test: W = 0.9631741208592081, df = NaN, df2 = NaN, p = 0.21473262716191793
+    group hours: W = 0.9631741208592081, p = 0.21473262716191793
+KEY One Sample t-test: t = -3.7804320319649083, df = 39.0, df2 = NaN, p = 5.247835475619195E-4; Cohen's d = -0.5977387880233791
+    t = -3.7804320319649083, p = 5.247835475619195E-4, mean difference = -0.5474999999999977, d = -0.5977387880233791

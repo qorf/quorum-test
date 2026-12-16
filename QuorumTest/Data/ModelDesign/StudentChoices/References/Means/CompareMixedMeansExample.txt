@@ -1,0 +1,9 @@
+R 4.6.2: CompareMixedMeansExample
+mixed ANOVA (afex, uncorrected; partial eta squared)
+    row group: F = 11.013233317388508, df = 1, df error = 28, p = 0.0025176368001205655, partial eta squared = 0.28229481078359692
+    row session: F = 71.730268117061499, df = 2, df error = 56, p = 3.574944077275218e-16, partial eta squared = 0.71924270806999013
+    row group:session: F = 12.239971236000379, df = 2, df error = 56, p = 3.890544189943393e-05, partial eta squared = 0.30417445291436945
+    Mauchly session: W = 0.90261897385237988, p = 0.25078998543987896
+    Mauchly group:session: W = 0.90261897385237988, p = 0.25078998543987896
+    Greenhouse-Geisser session: epsilon = 0.91126051587616852, corrected p = 6.1014767538531861e-15; Huynh-Feldt epsilon = 0.97131412047930132
+    Greenhouse-Geisser group:session: epsilon = 0.91126051587616852, corrected p = 7.4719033839430987e-05; Huynh-Feldt epsilon = 0.97131412047930132
