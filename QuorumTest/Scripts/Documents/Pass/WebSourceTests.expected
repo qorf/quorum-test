@@ -1,0 +1,405 @@
+== Markdown to Quorum web page source
+SampleWebPage: recording the source leaves the page the same = [<!DOCTYPE html><html lang= "en"><head><title>Rich Text in Quorum</title><meta charset= "UTF-8"><meta content= "width=device-width, initial-scale=1" name= "viewport"></head><body><header><h1>Rich Text in Quorum</h1></header><p>Quorum reads <strong>three</strong> kinds of files: <em>Markdown</em>, Word and Pages. Code such as <code>output "hi"</code> stays code, and <a title= "Quorum" href= "https://quorumlanguage.com">links</a> stay links.</p><section><h2>Lists</h2><ul><li>Markdown</li><li>Word, with <strong>bold <em>and italic</em> words</strong><ol><li>Headings</li><li>Lists</li></ol></li><li>Pages</li></ul><ol start= "3"><li>Starts at three</li><li>Goes on</li></ol><ul><li><input type= "checkbox" checked= "checked" disabled= "disabled"/> Read the plan</li><li><input type= "checkbox" disabled= "disabled"/> Build it</li></ul></section><section><h2>Quotes, code and pictures</h2><blockquote><p>Quoted text on two lines.</p></blockquote><pre class= "language-quorum"><code class= "language-quorum">output "Hello"</code></pre><p><img src= "chart.png" alt= "A chart of sales rising each month"></p><hr><table><tr><th scope= "col" style= "text-align: left">Format</th><th scope= "col" style= "text-align: center">Reads</th><th scope= "col" style= "text-align: right">Writes</th></tr><tr><td style= "text-align: left">Markdown</td><td style= "text-align: center">yes</td><td style= "text-align: right">yes</td></tr><tr><td style= "text-align: left">Word</td><td style= "text-align: center">yes</td><td style= "text-align: right">yes</td></tr></table><p>A footnote reference<sup><a id= "footnote-reference-1" aria-describedby= "footnotes-label" href= "#footnote-1">1</a></sup> and H<s>2</s>O <s>old</s> text.</p><p>Signs: a &lt; b &amp; c &gt; d, and "quotes" in <a title= "Say &quot;hi&quot;" href= "page.html?a=1&amp;b=2">a link</a>.</p><div><section class= "footnotes"><h2 id= "footnotes-label">Footnotes</h2><ol><li id= "footnote-1"><p>The footnote's text.</p></li></ol></section></div></section></body></html>]
+SampleWebPage: the source is a class of the page type = true
+SampleWebPage: the source has a Setup action = true
+SampleWebPage: every tag class was known = true
+SampleWebPage: the same document gives the same source = [use Libraries.Web.Page.WebPage
+use Libraries.Web.Page.Paragraph
+use Libraries.Web.Page.StrongText
+use Libraries.Web.Page.Emphasize
+use Libraries.Web.Page.CodeBlock
+use Libraries.Web.Page.Link
+use Libraries.Web.Page.UnorderedList
+use Libraries.Web.Page.ListItem
+use Libraries.Web.Page.OrderedList
+use Libraries.Web.Page.Input
+use Libraries.Web.Page.BlockQuote
+use Libraries.Web.Page.Image
+use Libraries.Web.Page.HorizontalRule
+use Libraries.Web.Page.WebTable
+use Libraries.Web.Page.TableRow
+use Libraries.Web.Page.TableHeaderCell
+use Libraries.Web.Page.TableData
+use Libraries.Web.Page.SuperscriptText
+use Libraries.Web.Page.StrikeThrough
+use Libraries.Web.Page.Division
+use Libraries.Web.Page.Section
+use Libraries.Web.Page.Heading
+
+/*
+    SampleWebPage is a web page written from a document by
+    QuorumPageSourceWriter.
+*/
+class SampleWebPage is WebPage
+    text dq = ""
+
+    action Setup
+        dq = dq:GetDoubleQuote()
+        Part1()
+        Part2()
+        Part3()
+        Part4()
+    end
+
+    private action Part1
+        SetWebPageTitle("Rich Text in Quorum")
+    end
+
+    private action Part2
+        Title():Text("Rich Text in Quorum")
+        Paragraph paragraph1
+        paragraph1:AddText("Quorum reads ")
+        StrongText strongText2
+        strongText2:AddText("three")
+        paragraph1:AddNestedTag(strongText2)
+        paragraph1:AddText(" kinds of files: ")
+        Emphasize emphasize3
+        emphasize3:AddText("Markdown")
+        paragraph1:AddNestedTag(emphasize3)
+        paragraph1:AddText(", Word and Pages. Code such as ")
+        CodeBlock codeBlock4
+        codeBlock4:AddText("output " + dq + "hi" + dq)
+        paragraph1:AddNestedTag(codeBlock4)
+        paragraph1:AddText(" stays code, and ")
+        Link link5
+        link5:AddAttribute("title", "Quorum")
+        link5:AddAttribute("href", "https://quorumlanguage.com")
+        link5:AddText("links")
+        paragraph1:AddNestedTag(link5)
+        paragraph1:AddText(" stay links.")
+        Include(paragraph1)
+    end
+
+    private action Part3
+        Section():Text("Lists")
+        UnorderedList unorderedList6
+        ListItem listItem7
+        listItem7:AddText("Markdown")
+        unorderedList6:AddNestedTag(listItem7)
+        ListItem listItem8
+        listItem8:AddText("Word, with ")
+        StrongText strongText9
+        strongText9:AddText("bold ")
+        Emphasize emphasize10
+        emphasize10:AddText("and italic")
+        strongText9:AddNestedTag(emphasize10)
+        strongText9:AddText(" words")
+        listItem8:AddNestedTag(strongText9)
+        OrderedList orderedList11
+        ListItem listItem12
+        listItem12:AddText("Headings")
+        orderedList11:AddNestedTag(listItem12)
+        ListItem listItem13
+        listItem13:AddText("Lists")
+        orderedList11:AddNestedTag(listItem13)
+        listItem8:AddNestedTag(orderedList11)
+        unorderedList6:AddNestedTag(listItem8)
+        ListItem listItem14
+        listItem14:AddText("Pages")
+        unorderedList6:AddNestedTag(listItem14)
+        Include(unorderedList6)
+        OrderedList orderedList15
+        orderedList15:AddAttribute("start", "3")
+        ListItem listItem16
+        listItem16:AddText("Starts at three")
+        orderedList15:AddNestedTag(listItem16)
+        ListItem listItem17
+        listItem17:AddText("Goes on")
+        orderedList15:AddNestedTag(listItem17)
+        Include(orderedList15)
+        UnorderedList unorderedList18
+        ListItem listItem19
+        Input input20
+        input20:AddAttribute("type", "checkbox")
+        input20:AddAttribute("checked", "checked")
+        input20:AddAttribute("disabled", "disabled")
+        listItem19:AddNestedTag(input20)
+        listItem19:AddText(" ")
+        listItem19:AddText("Read the plan")
+        unorderedList18:AddNestedTag(listItem19)
+        ListItem listItem21
+        Input input22
+        input22:AddAttribute("type", "checkbox")
+        input22:AddAttribute("disabled", "disabled")
+        listItem21:AddNestedTag(input22)
+        listItem21:AddText(" ")
+        listItem21:AddText("Build it")
+        unorderedList18:AddNestedTag(listItem21)
+        Include(unorderedList18)
+    end
+
+    private action Part4
+        Section():Text("Quotes, code and pictures")
+        BlockQuote blockQuote23
+        Paragraph paragraph24
+        paragraph24:AddText("Quoted text on two lines.")
+        blockQuote23:AddNestedTag(paragraph24)
+        Include(blockQuote23)
+        CodeExample("output " + dq + "Hello" + dq, "quorum")
+        Paragraph paragraph25
+        Image image26
+        image26:AddAttribute("src", "chart.png")
+        image26:AddAttribute("alt", "A chart of sales rising each month")
+        paragraph25:AddNestedTag(image26)
+        Include(paragraph25)
+        HorizontalRule horizontalRule27
+        Include(horizontalRule27)
+        WebTable webTable28
+        TableRow tableRow29
+        TableHeaderCell tableHeaderCell30
+        tableHeaderCell30:AddAttribute("scope", "col")
+        tableHeaderCell30:AddAttribute("style", "text-align: left")
+        tableHeaderCell30:AddText("Format")
+        tableRow29:AddNestedTag(tableHeaderCell30)
+        TableHeaderCell tableHeaderCell31
+        tableHeaderCell31:AddAttribute("scope", "col")
+        tableHeaderCell31:AddAttribute("style", "text-align: center")
+        tableHeaderCell31:AddText("Reads")
+        tableRow29:AddNestedTag(tableHeaderCell31)
+        TableHeaderCell tableHeaderCell32
+        tableHeaderCell32:AddAttribute("scope", "col")
+        tableHeaderCell32:AddAttribute("style", "text-align: right")
+        tableHeaderCell32:AddText("Writes")
+        tableRow29:AddNestedTag(tableHeaderCell32)
+        webTable28:AddNestedTag(tableRow29)
+        TableRow tableRow33
+        TableData tableData34
+        tableData34:AddAttribute("style", "text-align: left")
+        tableData34:AddText("Markdown")
+        tableRow33:AddNestedTag(tableData34)
+        TableData tableData35
+        tableData35:AddAttribute("style", "text-align: center")
+        tableData35:AddText("yes")
+        tableRow33:AddNestedTag(tableData35)
+        TableData tableData36
+        tableData36:AddAttribute("style", "text-align: right")
+        tableData36:AddText("yes")
+        tableRow33:AddNestedTag(tableData36)
+        webTable28:AddNestedTag(tableRow33)
+        TableRow tableRow37
+        TableData tableData38
+        tableData38:AddAttribute("style", "text-align: left")
+        tableData38:AddText("Word")
+        tableRow37:AddNestedTag(tableData38)
+        TableData tableData39
+        tableData39:AddAttribute("style", "text-align: center")
+        tableData39:AddText("yes")
+        tableRow37:AddNestedTag(tableData39)
+        TableData tableData40
+        tableData40:AddAttribute("style", "text-align: right")
+        tableData40:AddText("yes")
+        tableRow37:AddNestedTag(tableData40)
+        webTable28:AddNestedTag(tableRow37)
+        Include(webTable28)
+        Paragraph paragraph41
+        paragraph41:AddText("A footnote reference")
+        SuperscriptText superscriptText42
+        Link link43
+        link43:AddAttribute("id", "footnote-reference-1")
+        link43:AddAttribute("aria-describedby", "footnotes-label")
+        link43:AddAttribute("href", "#footnote-1")
+        link43:AddText("1")
+        superscriptText42:AddNestedTag(link43)
+        paragraph41:AddNestedTag(superscriptText42)
+        paragraph41:AddText(" and H")
+        StrikeThrough strikeThrough44
+        strikeThrough44:AddText("2")
+        paragraph41:AddNestedTag(strikeThrough44)
+        paragraph41:AddText("O ")
+        StrikeThrough strikeThrough45
+        strikeThrough45:AddText("old")
+        paragraph41:AddNestedTag(strikeThrough45)
+        paragraph41:AddText(" text.")
+        Include(paragraph41)
+        Paragraph paragraph46
+        paragraph46:AddText("Signs: a &lt; b &amp; c &gt; d, and " + dq + "quotes" + dq + " in ")
+        Link link47
+        link47:AddAttribute("title", "Say &quot;hi&quot;")
+        link47:AddAttribute("href", "page.html?a=1&amp;b=2")
+        link47:AddText("a link")
+        paragraph46:AddNestedTag(link47)
+        paragraph46:AddText(".")
+        Include(paragraph46)
+        Division division48
+        Section section49
+        section49:AddAttribute("class", "footnotes")
+        Heading heading50
+        heading50:SetScale(2)
+        heading50:AddAttribute("id", "footnotes-label")
+        heading50:AddText("Footnotes")
+        section49:AddNestedTag(heading50)
+        OrderedList orderedList51
+        ListItem listItem52
+        listItem52:AddAttribute("id", "footnote-1")
+        Paragraph paragraph53
+        paragraph53:AddText("The footnote's text.")
+        listItem52:AddNestedTag(paragraph53)
+        orderedList51:AddNestedTag(listItem52)
+        section49:AddNestedTag(orderedList51)
+        division48:AddNestedTag(section49)
+        Include(division48)
+    end
+end
+]
+QuotesWebPage: recording the source leaves the page the same = [<!DOCTYPE html><html lang= "en"><head><title>Quotes "and" code</title><meta charset= "UTF-8"><meta content= "width=device-width, initial-scale=1" name= "viewport"></head><body><header><h1>Quotes "and" code</h1></header><p>A "quoted" word, <code>code</code>, <strong>strong</strong> and a <a href= "https://quorumlanguage.com">link</a>.</p><section><h2>Lists</h2><ul><li><p>one</p></li><li><p>two</p><ol><li>nested</li><li>again</li></ol></li><li><p>three</p></li><li><input type= "checkbox" checked= "checked" disabled= "disabled"/> <p>a task</p></li><li><input type= "checkbox" disabled= "disabled"/> <p>another</p></li></ul><pre class= "language-quorum"><code class= "language-quorum">output "hi"
+output 1</code></pre><table><tr><th scope= "col">A</th><th scope= "col" style= "text-align: center">B</th></tr><tr><td>1</td><td style= "text-align: center"><em>two</em></td></tr></table><blockquote><p>Quoted <em>block</em>.</p></blockquote><p>Words with a note.<sup><a id= "footnote-reference-1" aria-describedby= "footnotes-label" href= "#footnote-1">1</a></sup></p><div><section class= "footnotes"><h2 id= "footnotes-label">Footnotes</h2><ol><li id= "footnote-1"><p>The note.</p></li></ol></section></div></section></body></html>]
+QuotesWebPage: the source is a class of the page type = true
+QuotesWebPage: the source has a Setup action = true
+QuotesWebPage: every tag class was known = true
+QuotesWebPage: the same document gives the same source = [use Libraries.Web.Page.WebPage
+use Libraries.Web.Page.UnorderedList
+use Libraries.Web.Page.ListItem
+use Libraries.Web.Page.Paragraph
+use Libraries.Web.Page.OrderedList
+use Libraries.Web.Page.Input
+use Libraries.Web.Page.WebTable
+use Libraries.Web.Page.TableRow
+use Libraries.Web.Page.TableHeaderCell
+use Libraries.Web.Page.TableData
+use Libraries.Web.Page.Emphasize
+use Libraries.Web.Page.BlockQuote
+use Libraries.Web.Page.SuperscriptText
+use Libraries.Web.Page.Link
+use Libraries.Web.Page.Division
+use Libraries.Web.Page.Section
+use Libraries.Web.Page.Heading
+
+/*
+    QuotesWebPage is a web page written from a document by
+    QuorumPageSourceWriter.
+*/
+class QuotesWebPage is WebPage
+    text dq = ""
+    text lf = ""
+
+    action Setup
+        dq = dq:GetDoubleQuote()
+        lf = lf:GetLineFeed()
+        Part1()
+        Part2()
+        Part3()
+    end
+
+    private action Part1
+        SetWebPageTitle("Quotes " + dq + "and" + dq + " code")
+    end
+
+    private action Part2
+        Title():Text("Quotes " + dq + "and" + dq + " code")
+        Paragraph("A " + dq + "quoted" + dq + " word, "):Code("code"):Text(", "):Strong("strong"):Text(" and a "):Link("link", "https://quorumlanguage.com"):Text(".")
+    end
+
+    private action Part3
+        Section():Text("Lists")
+        UnorderedList unorderedList1
+        ListItem listItem2
+        Paragraph paragraph3
+        paragraph3:AddText("one")
+        listItem2:AddNestedTag(paragraph3)
+        unorderedList1:AddNestedTag(listItem2)
+        ListItem listItem4
+        Paragraph paragraph5
+        paragraph5:AddText("two")
+        listItem4:AddNestedTag(paragraph5)
+        OrderedList orderedList6
+        ListItem listItem7
+        listItem7:AddText("nested")
+        orderedList6:AddNestedTag(listItem7)
+        ListItem listItem8
+        listItem8:AddText("again")
+        orderedList6:AddNestedTag(listItem8)
+        listItem4:AddNestedTag(orderedList6)
+        unorderedList1:AddNestedTag(listItem4)
+        ListItem listItem9
+        Paragraph paragraph10
+        paragraph10:AddText("three")
+        listItem9:AddNestedTag(paragraph10)
+        unorderedList1:AddNestedTag(listItem9)
+        ListItem listItem11
+        Input input12
+        input12:AddAttribute("type", "checkbox")
+        input12:AddAttribute("checked", "checked")
+        input12:AddAttribute("disabled", "disabled")
+        listItem11:AddNestedTag(input12)
+        listItem11:AddText(" ")
+        Paragraph paragraph13
+        paragraph13:AddText("a task")
+        listItem11:AddNestedTag(paragraph13)
+        unorderedList1:AddNestedTag(listItem11)
+        ListItem listItem14
+        Input input15
+        input15:AddAttribute("type", "checkbox")
+        input15:AddAttribute("disabled", "disabled")
+        listItem14:AddNestedTag(input15)
+        listItem14:AddText(" ")
+        Paragraph paragraph16
+        paragraph16:AddText("another")
+        listItem14:AddNestedTag(paragraph16)
+        unorderedList1:AddNestedTag(listItem14)
+        Include(unorderedList1)
+        CodeExample("output " + dq + "hi" + dq + lf + "output 1", "quorum")
+        WebTable webTable17
+        TableRow tableRow18
+        TableHeaderCell tableHeaderCell19
+        tableHeaderCell19:AddAttribute("scope", "col")
+        tableHeaderCell19:AddText("A")
+        tableRow18:AddNestedTag(tableHeaderCell19)
+        TableHeaderCell tableHeaderCell20
+        tableHeaderCell20:AddAttribute("scope", "col")
+        tableHeaderCell20:AddAttribute("style", "text-align: center")
+        tableHeaderCell20:AddText("B")
+        tableRow18:AddNestedTag(tableHeaderCell20)
+        webTable17:AddNestedTag(tableRow18)
+        TableRow tableRow21
+        TableData tableData22
+        tableData22:AddText("1")
+        tableRow21:AddNestedTag(tableData22)
+        TableData tableData23
+        tableData23:AddAttribute("style", "text-align: center")
+        Emphasize emphasize24
+        emphasize24:AddText("two")
+        tableData23:AddNestedTag(emphasize24)
+        tableRow21:AddNestedTag(tableData23)
+        webTable17:AddNestedTag(tableRow21)
+        Include(webTable17)
+        BlockQuote blockQuote25
+        Paragraph paragraph26
+        paragraph26:AddText("Quoted ")
+        Emphasize emphasize27
+        emphasize27:AddText("block")
+        paragraph26:AddNestedTag(emphasize27)
+        paragraph26:AddText(".")
+        blockQuote25:AddNestedTag(paragraph26)
+        Include(blockQuote25)
+        Paragraph paragraph28
+        paragraph28:AddText("Words with a note.")
+        SuperscriptText superscriptText29
+        Link link30
+        link30:AddAttribute("id", "footnote-reference-1")
+        link30:AddAttribute("aria-describedby", "footnotes-label")
+        link30:AddAttribute("href", "#footnote-1")
+        link30:AddText("1")
+        superscriptText29:AddNestedTag(link30)
+        paragraph28:AddNestedTag(superscriptText29)
+        Include(paragraph28)
+        Division division31
+        Section section32
+        section32:AddAttribute("class", "footnotes")
+        Heading heading33
+        heading33:SetScale(2)
+        heading33:AddAttribute("id", "footnotes-label")
+        heading33:AddText("Footnotes")
+        section32:AddNestedTag(heading33)
+        OrderedList orderedList34
+        ListItem listItem35
+        listItem35:AddAttribute("id", "footnote-1")
+        Paragraph paragraph36
+        paragraph36:AddText("The note.")
+        listItem35:AddNestedTag(paragraph36)
+        orderedList34:AddNestedTag(listItem35)
+        section32:AddNestedTag(orderedList34)
+        division31:AddNestedTag(section32)
+        Include(division31)
+    end
+end
+]

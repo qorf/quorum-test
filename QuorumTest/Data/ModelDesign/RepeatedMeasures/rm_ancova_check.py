@@ -1,5 +1,5 @@
 """An independent check of the COVARIATE route (the repeated measures ANCOVA
-on the made-up obk_long.csv here, age held constant): the multivariate
+on the made-up two_between_two_within_long.csv here, age held constant): the multivariate
 approach to repeated measures written out in NumPy, sharing no code with
 afex or car. Adapted from ComputeShaders' Compute/References/RepeatedMeasures/rm_ancova_check.py.
 Each subject's 15 scores (3 phases x 5 hours) are transformed by orthonormal
@@ -13,7 +13,7 @@ RepeatedAncovaTest checks, last. Run from this folder:
 """
 import itertools, numpy as np, pandas as pd
 from scipy import stats
-d = pd.read_csv("obk_long.csv")
+d = pd.read_csv("two_between_two_within_long.csv")
 d["cell"] = d["phase"] + "_" + d["hour"].astype(str)
 phases = ["pre", "post", "fup"]; hours = [1, 2, 3, 4, 5]
 order = [f"{p}_{h}" for p in phases for h in hours]

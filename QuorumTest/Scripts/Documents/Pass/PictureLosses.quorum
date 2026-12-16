@@ -1,0 +1,136 @@
+use Libraries.Containers.Array
+use Libraries.Containers.ByteArray
+use Libraries.System.File
+use Libraries.System.BinaryFileReader
+use Libraries.Data.Compression.ZipArchiveReader
+use Libraries.Data.Formats.Markdown.MarkdownWriter
+use Libraries.Data.Formats.WebDocument.WebDocumentWriter
+use Libraries.Data.Formats.WordDocument.WordDocumentWriter
+use Libraries.Data.Documents.Document
+use Libraries.Data.Documents.DocumentNode
+use Libraries.Data.Documents.Image
+use Libraries.Web.Page.Division
+
+/*
+    Known losses for pictures that exist only as bytes, as every picture
+    embedded in a Word or Pages file does (SaveAndLoad.md). The pictures are
+    the fake PNG and JPEG in Data/Documents/Fixtures/Loss. This test fails until each
+    loss is fixed.
+
+    Don't change the fixtures or PictureLosses.expected to make it pass.
+*/
+class Main
+    text folder = "../../Data/Documents/Fixtures/Loss/"
+    text written = ""
+    text quote = ""
+
+    action Main
+        quote = quote:GetDoubleQuote()
+        WebPage()
+        Markdown()
+        Word()
+    end
+
+    action WebPage
+        text call = "Web page(picture.png bytes)"
+        check
+            Document document = DocumentWithPicture("picture.png", "image/png")
+            WebDocumentWriter web
+            Division division = web:Write(document)
+            text html = division:Generate()
+            // The web library writes attributes as src= "value".
+            if not html:Contains("<img")
+                output call + ": no img"
+            elseif html:Contains("src=" + quote + quote) or html:Contains("src= " + quote + quote)
+                output call + ": the img has an empty src"
+            else
+                output call + ": the img has a src"
+            end
+        detect error
+            output call + " unexpected error: " + error:GetErrorMessage()
+        end
+    end
+
+    action Markdown
+        text call = "Markdown(picture.png bytes)"
+        check
+            Document document = DocumentWithPicture("picture.png", "image/png")
+            MarkdownWriter markdown
+            text result = markdown:Write(document)
+            if not result:Contains("![A fake red square](")
+                output call + ": no picture"
+            elseif result:Contains("![A fake red square]()") or result:Contains("![A fake red square](<>)")
+                output call + ": the picture has an empty address"
+            else
+                output call + ": the picture has an address"
+            end
+        detect error
+            output call + " unexpected error: " + error:GetErrorMessage()
+        end
+    end
+
+    action Word
+        text call = "Word(picture.jpeg bytes)"
+        check
+            Document document = DocumentWithPicture("picture.jpeg", "image/jpeg")
+            File target
+            target:SetPath(written + "jpeg-from-bytes.docx")
+            WordDocumentWriter word
+            word:Write(document, target)
+            ZipArchiveReader zip
+            if not zip:Read(target)
+                output call + " can't be opened: " + zip:GetProblem()
+                return now
+            end
+            boolean hasMedia = false
+            Array<text> names = zip:GetEntryNames()
+            integer i = 0
+            repeat while i < names:GetSize()
+                if names:Get(i):StartsWith("word/media/")
+                    hasMedia = true
+                end
+                i = i + 1
+            end
+            if hasMedia
+                output call + ": the picture is in word/media/"
+            else
+                output call + ": no picture in word/media/"
+            end
+        detect error
+            output call + " unexpected error: " + error:GetErrorMessage()
+        end
+    end
+
+    // A document with one picture whose bytes are set and whose source isn't.
+    action DocumentWithPicture(text fileName, text mediaType) returns Document
+        File file
+        file:SetPath(folder + fileName)
+        BinaryFileReader reader
+        reader:OpenForRead(file)
+        ByteArray bytes = reader:ReadBytes()
+        Document document
+        document:Paragraph("Before the picture.")
+        document:Image("", "A fake red square")
+        Image picture = FirstPicture(document)
+        picture:SetData(bytes)
+        picture:SetMediaType(mediaType)
+        picture:SetWidth(4)
+        picture:SetHeight(4)
+        return document
+    end
+
+    action FirstPicture(DocumentNode node) returns Image
+        if node is Image
+            return cast(Image, node)
+        end
+        integer i = 0
+        repeat while i < node:GetChildCount()
+            Image found = FirstPicture(node:GetChild(i))
+            if found not= undefined
+                return found
+            end
+            i = i + 1
+        end
+        return undefined
+    end
+end

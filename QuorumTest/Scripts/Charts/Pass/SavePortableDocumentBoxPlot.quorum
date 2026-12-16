@@ -1,0 +1,37 @@
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Interface.Controls.Charts.BoxPlot
+
+/*
+    Saves a box plot as a tagged PDF with ChartPortableDocumentWriter,
+    reads it back and prints the file's page, language and structure
+    tree, through Scripts/Charts/Support/ChartPortableDocumentCheck.quorum.
+    A window shows the chart while it is laid out and closes by itself.
+
+    The data is imaginary: rain and sun for four months.
+    One box for rain and one for sun.
+
+    Known bug, found 2026-12-15: ChartDrawingReader tags no boxes, only the
+    title, summary, axes and legend, so a screen reader can't reach the
+    statistics in the PDF (the violin plot lists each plot's minimum,
+    quartiles, median and maximum). The "lists the chart's items" line
+    fails until it does. When it is fixed, check the new lines and add them
+    to the .expected file; don't change it to make this pass.
+*/
+class Main
+    action Main
+        check
+            text lf = ""
+            lf = lf:GetLineFeed()
+            DataFrame frame
+            frame:LoadFromCommaSeparatedValue("Month,Rain,Sun" + lf + "April,3,6" + lf + "May,5,4" + lf + "June,2,8" + lf + "July,4,7" + lf)
+            frame:AddSelectedColumns("Rain")
+            frame:AddSelectedColumns("Sun")
+            BoxPlot chart = frame:BoxPlot()
+            chart:SetTitle("Rainfall")
+            ChartPortableDocumentCheck pdf
+            pdf:Check(chart, "BoxPlot")
+        detect e
+            output "BoxPlot unexpected error: " + e:GetErrorMessage()
+        end
+    end
+end

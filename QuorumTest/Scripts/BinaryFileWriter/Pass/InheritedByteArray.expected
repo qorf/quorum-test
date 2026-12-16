@@ -1,0 +1,1 @@
+WriteBytes(a ByteBox holding [5 6 -1 -128]): file = [5 6 -1 -128]

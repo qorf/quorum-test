@@ -1,0 +1,104 @@
+use Libraries.System.File
+use Libraries.System.BinaryFileWriter
+use Libraries.System.BinaryFileReader
+use Libraries.Containers.ByteArray
+
+/*
+Tests that BinaryFileWriter's OpenForWrite replaces a file's contents and
+OpenForWriteAppend adds to them, or creates the file. Works in a scratch
+folder (FileTestsWork/ReplaceAndAppend), deleted at the end.
+*/
+class Main
+    text folder = "FileTestsWork/ReplaceAndAppend/"
+
+    action Main
+        File work
+        work:SetPath("FileTestsWork/ReplaceAndAppend")
+        work:Delete(true)
+        boolean made = work:CreateDirectories()
+
+        BinaryFileWriter writer
+        check
+            writer:OpenForWrite(Target("data.bin"))
+            writer:WriteBytes(Make(1, 5))
+            writer:Close()
+            output "OpenForWrite, WriteBytes([1 2 3 4 5]): file = " + Contents("data.bin")
+        detect e
+            output "OpenForWrite of a new file unexpected error: " + e:GetErrorMessage()
+        end
+        check
+            writer:OpenForWrite(Target("data.bin"))
+            writer:WriteBytes(Make(6, 2))
+            writer:Close()
+            output "OpenForWrite again, WriteBytes([6 7]): file = " + Contents("data.bin")
+        detect e
+            output "OpenForWrite of a file that exists unexpected error: " + e:GetErrorMessage()
+        end
+        check
+            writer:OpenForWriteAppend(Target("data.bin"))
+            writer:WriteBytes(Make(8, 3))
+            writer:Close()
+            output "OpenForWriteAppend, WriteBytes([8 9 10]): file = " + Contents("data.bin")
+        detect e
+            output "OpenForWriteAppend unexpected error: " + e:GetErrorMessage()
+        end
+        check
+            writer:OpenForWriteAppend(Target("new.bin"))
+            writer:WriteBytes(Make(11, 1))
+            writer:Close()
+            output "OpenForWriteAppend of a missing file, WriteBytes([11]): file = " + Contents("new.bin")
+        detect e
+            output "OpenForWriteAppend of a missing file unexpected error: " + e:GetErrorMessage()
+        end
+        CleanUp()
+    end
+
+    // count bytes, start, start + 1, and so on.
+    action Make(integer start, integer count) returns ByteArray
+        ByteArray bytes
+        bytes:SetSize(count)
+        integer i = 0
+        repeat while i < count
+            bytes:Set(i, start + i)
+            i = i + 1
+        end
+        return bytes
+    end
+
+    // The bytes in a file, read back with BinaryFileReader, as [1 2 3].
+    action Contents(text name) returns text
+        File file
+        file:SetPath(folder + name)
+        if not file:Exists()
+            return "no file"
+        end
+        BinaryFileReader reader
+        reader:OpenForRead(file)
+        ByteArray bytes = reader:ReadBytes()
+        text result = "["
+        integer i = 0
+        repeat while i < bytes:GetSize()
+            if i > 0
+                result = result + " "
+            end
+            result = result + bytes:Get(i)
+            i = i + 1
+        end
+        return result + "]"
+    end
+
+    action Target(text name) returns File
+        File file
+        file:SetPath(folder + name)
+        return file
+    end
+
+    action CleanUp
+        File work
+        work:SetPath("FileTestsWork/ReplaceAndAppend")
+        work:Delete(true)
+        File top
+        top:SetPath("FileTestsWork")
+        boolean removed = top:Delete()
+    end
+end

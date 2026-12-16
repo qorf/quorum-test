@@ -1,0 +1,256 @@
+/*
+    Copied from RichText's Tests/ChartStructureTests.quorum on 2026-12-15 for the
+    Documents testers. TestResults prints every check (see
+    Scripts/Documents/Support/TestResults.quorum), and fixture paths point
+    to Data/Documents.
+*/
+use Libraries.Containers.Array
+use Libraries.Containers.ByteArray
+use Libraries.Data.Documents.all
+use Libraries.Data.Formats.Markdown.MarkdownReader
+use Libraries.Data.Formats.PortableDocument.PortableDocumentWriter
+use Libraries.Data.Formats.PortableDocument.PortableDocumentFigureEditor
+use Libraries.Data.Formats.PortableDocument.PortableDocumentStructureDocumentBuilder
+use Libraries.Data.Formats.Vector.all
+
+/*
+    Checks that a chart's structure, written to a PDF file, comes back with
+    its drawing when the file is read without its tags shown: the same
+    elements in the same order, with their tags, titles and boxes; each
+    item in the element it was written in; an element with no box given the
+    region its children cover; and the chart's words left out of the
+    document's own blocks, since other PDF readers don't show them either.
+
+    The drawing is shaped as ChartDrawingReader shapes a bar chart: a Sect
+    holding a title (H1), a summary (P) and a list of bars, each an LI with
+    a label (Lbl) and a body (LBody) holding the bar.
+*/
+class Main
+    TestResults results
+    // Coordinates may move this much through the file's rounding.
+    constant number CLOSE = 0.5
+    constant number WIDTH = 200
+    constant number HEIGHT = 100
+
+    action Main
+        results:Begin("Reading a chart's structure back")
+        text lf = ""
+        lf = lf:GetLineFeed()
+        MarkdownReader markdown
+        Document document = markdown:Read("# Charts" + lf + lf + "![Rainfall](drawn.png)" + lf)
+        Array<Image> written = Pictures(document)
+        results:CheckInteger("the document has one picture", 1, written:GetSize())
+        if written:GetSize() < 1
+            results:Report()
+            return now
+        end
+        Image drawnPicture = written:Get(0)
+        drawnPicture:SetWidth(WIDTH)
+        drawnPicture:SetHeight(HEIGHT)
+        PortableDocumentWriter writer
+        writer:SetLanguage("en")
+        writer:SetDrawing(drawnPicture, MakeDrawing())
+        ByteArray bytes = writer:GetBytes(document)
+
+        PortableDocumentFigureEditor editor
+        editor:SetContentRead(true)
+        results:Check("the file can be read", editor:Read(bytes))
+        PortableDocumentStructureDocumentBuilder builder
+        builder:SetTagsShown(false)
+        Document read = builder:Build(editor:GetTree(), editor:GetReader())
+        Array<Image> pictures = Pictures(read)
+        results:CheckInteger("the picture comes back", 1, pictures:GetSize())
+        if pictures:GetSize() < 1
+            results:Report()
+            return now
+        end
+        VectorDrawing drawing = builder:GetDrawing(pictures:Get(0))
+        results:Check("the picture has a drawing", drawing not= undefined)
+        if drawing = undefined
+            results:Report()
+            return now
+        end
+
+        VectorStructureElement root = drawing:GetStructure()
+        results:CheckText("the root is the Sect", "Sect", root:GetTag())
+        results:CheckText("with its title", "Rainfall chart", root:GetTitle())
+        results:CheckText("the root holds the title, summary and list", "H1 P L", ChildTags(root))
+        if root:GetChildCount() < 3
+            results:Report()
+            return now
+        end
+        VectorStructureElement heading = root:GetChild(0)
+        VectorStructureElement summary = root:GetChild(1)
+        VectorStructureElement list = root:GetChild(2)
+        results:Check("the summary keeps its box", HasBox(summary, 30, 30, 160, 60))
+        results:CheckText("the list holds two bars", "LI LI", ChildTags(list))
+        if list:GetChildCount() < 2
+            results:Report()
+            return now
+        end
+        VectorStructureElement first = list:GetChild(0)
+        results:CheckText("a bar holds a label and a body", "Lbl LBody", ChildTags(first))
+        if first:GetChildCount() < 2
+            results:Report()
+            return now
+        end
+        VectorStructureElement label = first:GetChild(0)
+        VectorStructureElement body = first:GetChild(1)
+        results:Check("the label keeps its box", HasBox(label, 40, 40, 20, 25))
+        results:Check("the body keeps its box", HasBox(body, 40, 65, 20, 25))
+        results:Check("the bar, with no box, covers its label and body", HasBox(first, 40, 40, 20, 50))
+        results:Check("the list, with no box, covers both bars", HasBox(list, 40, 40, 60, 50))
+
+        VectorText title = FindText(drawing, "Rainfall")
+        results:Check("the title is in the heading", title not= undefined and title:GetElement() = heading)
+        VectorText name = FindText(drawing, "April Rainfall bar")
+        results:Check("the bar's name is in its label", name not= undefined and name:GetElement() = label)
+        VectorText description = FindText(drawing, "28, 1 of 2 bars.")
+        results:Check("the bar's description is in its body", description not= undefined and description:GetElement() = body)
+        VectorPath bar = FindFilled(drawing, 0.2, 0.4, 0.8)
+        results:Check("the bar's shape is in its body", bar not= undefined and bar:GetElement() = body)
+        VectorPath background = FindFilled(drawing, 1, 1, 1)
+        results:Check("the background stays decoration", background not= undefined and background:GetElement() = undefined)
+
+        text documentText = read:GetText()
+        results:Check("the bar's words aren't blocks of the document", not documentText:Contains("April Rainfall bar"))
+        results:Check("nor is the summary", not documentText:Contains("Rainfall by Month with 2 bars"))
+        results:Report()
+    end
+
+    // A drawing shaped as ChartDrawingReader shapes a bar chart.
+    action MakeDrawing returns VectorDrawing
+        VectorDrawing drawing
+        drawing:SetSize(WIDTH, HEIGHT)
+        VectorStructureElement root = drawing:GetStructure()
+        root:SetTag("Sect")
+        root:SetTitle("Rainfall chart")
+        root:SetBox(0, 0, WIDTH, HEIGHT)
+        VectorStructureElement heading = root:AddElement("H1")
+        VectorStructureElement summary = root:AddElement("P")
+        summary:SetBox(30, 30, 160, 60)
+        VectorStructureElement list = root:AddElement("L")
+
+        VectorPath background
+        background:MoveTo(0, 0)
+        background:LineTo(WIDTH, 0)
+        background:LineTo(WIDTH, HEIGHT)
+        background:LineTo(0, HEIGHT)
+        background:Close()
+        background:SetFill(1, 1, 1)
+        drawing:Add(background)
+
+        VectorText title
+        title:SetValue("Rainfall")
+        title:SetPosition(20, 20)
+        title:SetSize(12)
+        title:SetBold(true)
+        title:SetElement(heading)
+        drawing:Add(title)
+
+        AddHidden(drawing, summary, "Rainfall by Month with 2 bars", 30, 30, 160, 60)
+        AddBar(drawing, list, "April Rainfall bar", "28, 1 of 2 bars.", 40, 0.2, 0.4, 0.8)
+        AddBar(drawing, list, "May Rainfall bar", "35, 2 of 2 bars.", 80, 0.8, 0.4, 0.2)
+        return drawing
+    end
+
+    // A bar 20 wide and 50 tall from y 40, its name over its upper half and its description over its lower half.
+    action AddBar(VectorDrawing drawing, VectorStructureElement list, text name, text description, number left, number red, number green, number blue)
+        VectorStructureElement listItem = list:AddElement("LI")
+        VectorStructureElement label = listItem:AddElement("Lbl")
+        VectorStructureElement body = listItem:AddElement("LBody")
+        label:SetBox(left, 40, 20, 25)
+        body:SetBox(left, 65, 20, 25)
+        AddHidden(drawing, label, name, left, 40, 20, 25)
+        VectorPath bar
+        bar:MoveTo(left, 90)
+        bar:LineTo(left + 20, 90)
+        bar:LineTo(left + 20, 40)
+        bar:LineTo(left, 40)
+        bar:Close()
+        bar:SetFill(red, green, blue)
+        bar:SetElement(body)
+        drawing:Add(bar)
+        AddHidden(drawing, body, description, left, 65, 20, 25)
+    end
+
+    // Hidden words fitted to a box, as ChartDrawingReader places them.
+    action AddHidden(VectorDrawing drawing, VectorStructureElement element, text value, number left, number top, number width, number height)
+        VectorText words
+        words:SetValue(value)
+        words:SetPosition(left, top + height * 0.8)
+        words:SetSize(height)
+        words:SetFit(width, height)
+        words:SetHidden(true)
+        words:SetElement(element)
+        drawing:Add(words)
+    end
+
+    action ChildTags(VectorStructureElement element) returns text
+        text result = ""
+        integer i = 0
+        repeat while i < element:GetChildCount()
+            if i > 0
+                result = result + " "
+            end
+            result = result + element:GetChild(i):GetTag()
+            i = i + 1
+        end
+        return result
+    end
+
+    action HasBox(VectorStructureElement element, number left, number top, number width, number height) returns boolean
+        return element:HasBox() and Near(left, element:GetBoxLeft()) and Near(top, element:GetBoxTop()) and Near(width, element:GetBoxWidth()) and Near(height, element:GetBoxHeight())
+    end
+
+    action Near(number expected, number actual) returns boolean
+        number difference = expected - actual
+        return difference <= CLOSE and difference >= -CLOSE
+    end
+
+    action Pictures(DocumentNode node) returns Array<Image>
+        Array<Image> found
+        AddPictures(node, found)
+        return found
+    end
+
+    action AddPictures(DocumentNode node, Array<Image> found)
+        if node is Image
+            Image picture = cast(Image, node)
+            found:Add(picture)
+        end
+        integer i = 0
+        repeat while i < node:GetChildCount()
+            AddPictures(node:GetChild(i), found)
+            i = i + 1
+        end
+    end
+
+    action FindText(VectorDrawing drawing, text value) returns VectorText
+        integer i = 0
+        repeat while i < drawing:GetItemCount()
+            VectorItem item = drawing:GetItem(i)
+            if item is VectorText
+                VectorText words = cast(VectorText, item)
+                if words:GetValue() = value
+                    return words
+                end
+            end
+            i = i + 1
+        end
+        return undefined
+    end
+
+    action FindFilled(VectorDrawing drawing, number red, number green, number blue) returns VectorPath
+        integer i = 0
+        repeat while i < drawing:GetItemCount()
+            VectorItem item = drawing:GetItem(i)
+            if item is VectorPath and item:IsFilled() and Near(red, item:GetFillRed()) and Near(green, item:GetFillGreen()) and Near(blue, item:GetFillBlue())
+                VectorPath path = cast(VectorPath, item)
+                return path
+            end
+            i = i + 1
+        end
+        return undefined
+    end
+end

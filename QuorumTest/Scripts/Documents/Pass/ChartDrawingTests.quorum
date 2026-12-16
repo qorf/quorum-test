@@ -1,0 +1,290 @@
+/*
+    Copied from RichText's Tests/ChartDrawingTests.quorum on 2026-12-15 for the
+    Documents testers. TestResults prints every check (see
+    Scripts/Documents/Support/TestResults.quorum), and fixture paths point
+    to Data/Documents.
+*/
+use Libraries.Containers.Array
+use Libraries.Containers.ByteArray
+use Libraries.Data.Documents.all
+use Libraries.Data.Formats.Markdown.MarkdownReader
+use Libraries.Data.Formats.PortableDocument.PortableDocumentWriter
+use Libraries.Data.Formats.PortableDocument.PortableDocumentFigureEditor
+use Libraries.Data.Formats.PortableDocument.PortableDocumentStructureDocumentBuilder
+use Libraries.Data.Formats.Vector.all
+use Libraries.System.File
+
+/*
+    Checks that a drawing written to a PDF file, as a chart is, comes back
+    as a drawing when the file's tags are read with their content: a
+    picture at the drawing's size, holding its shapes and text where they
+    were drawn, after the tags of the element that stands for it. A
+    picture with an image keeps its image and gets no drawing.
+
+    The drawing stands in for a chart: a Sect with a heading, a bar with
+    words for screen readers, a turned axis title and a dashed grid line.
+*/
+class Main
+    TestResults results
+    text fixtures = "../../Data/Documents/Fixtures/"
+    PortableDocumentStructureDocumentBuilder builder
+    // Coordinates may move this much through the file's rounding.
+    constant number CLOSE = 0.5
+    constant number WIDTH = 200
+    constant number HEIGHT = 100
+
+    action Main
+        results:Begin("Reading a drawing back")
+        text lf = ""
+        lf = lf:GetLineFeed()
+        MarkdownReader markdown
+        Document document = markdown:Read("# Charts" + lf + lf + "![A photo](chart.png)" + lf + lf + "![Rainfall](drawn.png)" + lf)
+        Array<Image> written = Pictures(document)
+        results:CheckInteger("the document has two pictures", 2, written:GetSize())
+        if written:GetSize() < 2
+            results:Report()
+            return now
+        end
+        Image drawnPicture = written:Get(1)
+        drawnPicture:SetWidth(WIDTH)
+        drawnPicture:SetHeight(HEIGHT)
+        File folder
+        folder:SetPath(fixtures + "Markdown")
+        PortableDocumentWriter writer
+        writer:SetLanguage("en")
+        writer:SetSourceFolder(folder)
+        writer:SetDrawing(drawnPicture, MakeDrawing())
+        ByteArray bytes = writer:GetBytes(document)
+
+        PortableDocumentFigureEditor editor
+        editor:SetContentRead(true)
+        results:Check("the file can be read", editor:Read(bytes))
+        Document read = builder:Build(editor:GetTree(), editor:GetReader())
+        Array<Image> pictures = Pictures(read)
+        results:CheckInteger("both pictures come back", 2, pictures:GetSize())
+        if pictures:GetSize() < 2
+            results:Report()
+            return now
+        end
+        Image photo = pictures:Get(0)
+        results:Check("the photo keeps its image", photo:GetData() not= undefined)
+        results:Check("the photo has no drawing", builder:GetDrawing(photo) = undefined)
+
+        Image chart = pictures:Get(1)
+        VectorDrawing drawing = builder:GetDrawing(chart)
+        results:Check("the drawn element has a drawing", drawing not= undefined)
+        if drawing = undefined
+            results:Report()
+            return now
+        end
+        results:Check("the drawing is the element's size", Near(WIDTH, drawing:GetWidth()) and Near(HEIGHT, drawing:GetHeight()))
+        results:Check("the picture is the drawing's size", Near(drawing:GetWidth(), chart:GetWidth()) and Near(drawing:GetHeight(), chart:GetHeight()))
+        results:CheckText("the picture is described by the element's title", "Rainfall chart", chart:GetDescription())
+        results:CheckText("the picture's block begins with the element's tags", "Sect", FirstLabel(chart))
+
+        VectorText title = FindText(drawing, "Rainfall")
+        results:Check("the heading's text comes back", title not= undefined)
+        if title not= undefined
+            results:Check("where it was drawn", Near(20, title:GetX()) and Near(20, title:GetY()))
+            results:Check("at its size", Near(12, title:GetSize()))
+            results:Check("not turned", Near(0, title:GetAngle()))
+            results:Check("in bold", title:IsBold())
+        end
+        VectorText axis = FindText(drawing, "Amount")
+        results:Check("the axis title comes back", axis not= undefined)
+        if axis not= undefined
+            results:Check("turned as it was", Near(-90, axis:GetAngle()))
+            results:Check("where it was drawn", Near(12, axis:GetX()) and Near(80, axis:GetY()))
+        end
+        VectorText hidden = FindText(drawing, "Bar, 50")
+        results:Check("the bar's words come back hidden", hidden not= undefined and hidden:IsHidden())
+
+        VectorPath bar = FindFilled(drawing, 0.2, 0.4, 0.8)
+        results:Check("the bar comes back filled in its color", bar not= undefined)
+        if bar not= undefined
+            Array<number> box = Bounds(bar)
+            results:Check("over the same area", Near(40, box:Get(0)) and Near(40, box:Get(1)) and Near(60, box:Get(2)) and Near(90, box:Get(3)))
+        end
+        VectorPath grid = FindStroked(drawing)
+        results:Check("the grid line comes back stroked", grid not= undefined)
+        if grid not= undefined
+            results:Check("with its width", Near(0.5, grid:GetStrokeWidth()))
+            results:Check("and its dashes", grid:GetDashes():GetSize() = 2 and Near(4, grid:GetDashes():Get(0)))
+        end
+        results:Report()
+    end
+
+    // A drawing standing in for a chart.
+    action MakeDrawing returns VectorDrawing
+        VectorDrawing drawing
+        drawing:SetSize(WIDTH, HEIGHT)
+        VectorStructureElement root = drawing:GetStructure()
+        root:SetTag("Sect")
+        root:SetTitle("Rainfall chart")
+        root:SetBox(0, 0, WIDTH, HEIGHT)
+        VectorStructureElement heading = root:AddElement("H1")
+        VectorStructureElement barElement = root:AddElement("P")
+        VectorStructureElement axisElement = root:AddElement("P")
+
+        VectorPath background
+        background:MoveTo(0, 0)
+        background:LineTo(WIDTH, 0)
+        background:LineTo(WIDTH, HEIGHT)
+        background:LineTo(0, HEIGHT)
+        background:Close()
+        background:SetFill(1, 1, 1)
+        drawing:Add(background)
+
+        VectorPath grid
+        grid:MoveTo(30, 50)
+        grid:LineTo(190, 50)
+        grid:SetStroke(0.5, 0.5, 0.5, 0.5)
+        Array<number> dashes
+        dashes:Add(4)
+        dashes:Add(2)
+        grid:SetDashes(dashes)
+        drawing:Add(grid)
+
+        VectorText title
+        title:SetValue("Rainfall")
+        title:SetPosition(20, 20)
+        title:SetSize(12)
+        title:SetBold(true)
+        title:SetElement(heading)
+        drawing:Add(title)
+
+        VectorPath bar
+        bar:MoveTo(40, 90)
+        bar:LineTo(60, 90)
+        bar:LineTo(60, 40)
+        bar:LineTo(40, 40)
+        bar:Close()
+        bar:SetFill(0.2, 0.4, 0.8)
+        bar:SetElement(barElement)
+        drawing:Add(bar)
+
+        VectorText words
+        words:SetValue("Bar, 50")
+        words:SetPosition(42, 60)
+        words:SetSize(8)
+        words:SetHidden(true)
+        words:SetElement(barElement)
+        drawing:Add(words)
+
+        VectorText axis
+        axis:SetValue("Amount")
+        axis:SetPosition(12, 80)
+        axis:SetSize(9)
+        axis:SetAngle(-90)
+        axis:SetElement(axisElement)
+        drawing:Add(axis)
+        return drawing
+    end
+
+    action Near(number expected, number actual) returns boolean
+        number difference = expected - actual
+        return difference <= CLOSE and difference >= -CLOSE
+    end
+
+    action Pictures(DocumentNode node) returns Array<Image>
+        Array<Image> found
+        AddPictures(node, found)
+        return found
+    end
+
+    action AddPictures(DocumentNode node, Array<Image> found)
+        if node is Image
+            found:Add(cast(Image, node))
+        end
+        integer i = 0
+        repeat while i < node:GetChildCount()
+            AddPictures(node:GetChild(i), found)
+            i = i + 1
+        end
+    end
+
+    // The text of the first tag label in the picture's block.
+    action FirstLabel(Image picture) returns text
+        DocumentNode block = picture:GetParentNode()
+        if block = undefined
+            return ""
+        end
+        integer i = 0
+        repeat while i < block:GetChildCount()
+            if block:GetChild(i) is Code
+                return block:GetChild(i):GetText()
+            end
+            i = i + 1
+        end
+        return ""
+    end
+
+    action FindText(VectorDrawing drawing, text value) returns VectorText
+        integer i = 0
+        repeat while i < drawing:GetItemCount()
+            VectorItem item = drawing:GetItem(i)
+            if item is VectorText
+                VectorText found = cast(VectorText, item)
+                if found:GetValue() = value
+                    return found
+                end
+            end
+            i = i + 1
+        end
+        return undefined
+    end
+
+    action FindFilled(VectorDrawing drawing, number red, number green, number blue) returns VectorPath
+        integer i = 0
+        repeat while i < drawing:GetItemCount()
+            VectorItem item = drawing:GetItem(i)
+            if item is VectorPath and item:IsFilled() and Near(red, item:GetFillRed()) and Near(green, item:GetFillGreen()) and Near(blue, item:GetFillBlue())
+                return cast(VectorPath, item)
+            end
+            i = i + 1
+        end
+        return undefined
+    end
+
+    action FindStroked(VectorDrawing drawing) returns VectorPath
+        integer i = 0
+        repeat while i < drawing:GetItemCount()
+            VectorItem item = drawing:GetItem(i)
+            if item is VectorPath
+                VectorPath path = cast(VectorPath, item)
+                if path:IsStroked()
+                    return path
+                end
+            end
+            i = i + 1
+        end
+        return undefined
+    end
+
+    // The path's left, top, right and bottom.
+    action Bounds(VectorPath path) returns Array<number>
+        Array<number> points = path:GetPoints()
+        Array<number> box
+        box:Add(points:Get(0))
+        box:Add(points:Get(1))
+        box:Add(points:Get(0))
+        box:Add(points:Get(1))
+        integer i = 0
+        repeat while i < points:GetSize()
+            if points:Get(i) < box:Get(0)
+                box:Set(0, points:Get(i))
+            end
+            if points:Get(i) > box:Get(2)
+                box:Set(2, points:Get(i))
+            end
+            if points:Get(i + 1) < box:Get(1)
+                box:Set(1, points:Get(i + 1))
+            end
+            if points:Get(i + 1) > box:Get(3)
+                box:Set(3, points:Get(i + 1))
+            end
+            i = i + 2
+        end
+        return box
+    end
+end

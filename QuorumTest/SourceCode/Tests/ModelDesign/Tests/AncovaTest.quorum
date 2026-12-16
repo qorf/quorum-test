@@ -91,7 +91,7 @@ class AncovaTest is ReferenceTest
         TestChoice choices
         if route = ANXIETY or route = ANXIETY_SLOPES
             DataFrame anxiety
-            anxiety:Load("Data/ModelDesign/Ancova/anxiety.csv")
+            anxiety:Load("Data/ModelDesign/Ancova/one_way_covariate.csv")
             ModelDesign design
             design:AddCategoricalInput("group")
             design:AddNumericalControl("pretest")
@@ -147,7 +147,7 @@ class AncovaTest is ReferenceTest
             end
         elseif route = STRESS or route = STRESS_SLOPES
             DataFrame stress
-            stress:Load("Data/ModelDesign/Ancova/stress.csv")
+            stress:Load("Data/ModelDesign/Ancova/two_way_covariate.csv")
             ModelDesign design
             design:AddCategoricalInput("treatment")
             design:AddCategoricalInput("exercise")
@@ -177,7 +177,7 @@ class AncovaTest is ReferenceTest
             end
         elseif route = PINGOUIN or route = PINGOUIN_TWO
             DataFrame scores
-            scores:Load("Data/ModelDesign/Ancova/pingouin_ancova.csv")
+            scores:Load("Data/ModelDesign/Ancova/two_covariates.csv")
             ModelDesign design
             design:AddCategoricalInput("Method")
             design:AddNumericalControl("Income")

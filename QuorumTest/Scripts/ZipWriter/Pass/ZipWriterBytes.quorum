@@ -1,0 +1,120 @@
+use Libraries.System.File
+use Libraries.System.BinaryFileReader
+use Libraries.Containers.ByteArray
+use Libraries.Data.Compression.ZipWriter
+use Libraries.Data.Compression.Decompresser
+use Libraries.Language.Errors.InputOutputError
+
+/*
+Tests ZipWriter:AddBytes: every byte value is stored as it is (the archive
+is unpacked with Decompresser and the entry read back with
+BinaryFileReader); letters read back as text; the bytes are copied when
+added, so changing the ByteArray afterward changes neither the entry nor an
+AddCopy of it; a ByteArray never given a size makes an empty entry; a
+ByteBox, which inherits from ByteArray
+(Scripts/BinaryFileWriter/Support/ByteBox.quorum), is stored too; and
+adding undefined, before Open, or under a name already used raises an
+InputOutputError. Works in a scratch folder (ZipWriterBytesWork), deleted
+at the end.
+*/
+class Main
+    text folder = "ZipWriterBytesWork/"
+
+    action Main
+        File work
+        work:SetPath("ZipWriterBytesWork")
+        work:Delete(true)
+        boolean made = work:CreateDirectories()
+
+        ByteArray all
+        all:SetSize(256)
+        integer i = 0
+        repeat while i < 256
+            all:Set(i, i - 128)
+            i = i + 1
+        end
+        ByteArray letters
+        letters:SetSize(6)
+        letters:Set(0, 81)
+        letters:Set(1, 117)
+        letters:Set(2, 111)
+        letters:Set(3, 114)
+        letters:Set(4, 117)
+        letters:Set(5, 109)
+        ByteArray never
+        ByteBox box
+        box:SetSize(3)
+        box:Set(0, 5)
+        box:Set(1, -1)
+        box:Set(2, -128)
+
+        File archive
+        archive:SetPath(folder + "bytes.zip")
+        ZipWriter zip
+        check
+            zip:Open(folder + "bytes.zip")
+            zip:AddBytes("all.bin", all)
+            zip:AddBytes("letters.txt", letters)
+            letters:Set(0, 90)
+            zip:AddCopy("copy.txt", "letters.txt")
+            zip:AddBytes("empty.bin", never)
+            zip:AddBytes("box.bin", box)
+            check
+                ByteArray nothing = undefined
+                zip:AddBytes("nothing.bin", nothing)
+                output "AddBytes(nothing.bin, undefined) gives no error"
+            detect e is InputOutputError
+                output "AddBytes(nothing.bin, undefined) fails, as it should"
+            end
+            check
+                zip:AddBytes("all.bin", letters)
+                output "AddBytes(all.bin) twice gives no error"
+            detect e is InputOutputError
+                output "AddBytes(all.bin) twice fails, as it should"
+            end
+            zip:Close()
+        detect e
+            output "AddBytes unexpected error: " + e:GetErrorMessage()
+        end
+
+        ZipWriter notOpen
+        check
+            notOpen:AddBytes("early.bin", all)
+            output "AddBytes before Open gives no error"
+        detect e is InputOutputError
+            output "AddBytes before Open fails, as it should"
+        end
+
+        check
+            Decompresser decompress
+            output "ReadZipEntry(letters.txt) = [" + decompress:ReadZipEntry(archive, "letters.txt") + "]"
+            output "ReadZipEntry(copy.txt) = [" + decompress:ReadZipEntry(archive, "copy.txt") + "]"
+            decompress:DecompressZip(archive)
+            ByteArray back = ReadBack("all.bin")
+            integer wrong = 0
+            i = 0
+            repeat while i < back:GetSize() and i < 256
+                if back:Get(i) not= i - 128
+                    wrong = wrong + 1
+                end
+                i = i + 1
+            end
+            output "all.bin unpacked: size = " + back:GetSize() + ", values that differ = " + wrong
+            output "empty.bin unpacked: size = " + ReadBack("empty.bin"):GetSize()
+            ByteArray boxed = ReadBack("box.bin")
+            output "box.bin unpacked: [" + boxed:Get(0) + " " + boxed:Get(1) + " " + boxed:Get(2) + "]"
+        detect e
+            output "reading the archive back unexpected error: " + e:GetErrorMessage()
+        end
+
+        work:Delete(true)
+    end
+
+    action ReadBack(text name) returns ByteArray
+        File file
+        file:SetPath(folder + name)
+        BinaryFileReader reader
+        reader:OpenForRead(file)
+        return reader:ReadBytes()
+    end
+end

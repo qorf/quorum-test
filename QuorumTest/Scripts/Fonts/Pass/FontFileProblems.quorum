@@ -1,0 +1,187 @@
+use Libraries.Game.Graphics.Fonts.FontFileReader
+use Libraries.Game.Graphics.Fonts.TrueTypeSubsetter
+use Libraries.Containers.ByteArray
+use Libraries.Containers.Integer32BitArray
+use Libraries.System.File
+
+/*
+FontFileReader and TrueTypeSubsetter with files they can't use, and with
+fonts changed in memory from DejaVu Sans (Data/Fonts/DejaVuSans.ttf): a
+missing file and bytes that aren't a font fail with a problem, not an
+error; fsType (OS/2 byte 8) set to 2, restricted license embedding, makes
+MayEmbed false, and 4 (preview and print) or 8 (editable) leaves it true
+(OpenType specification, "OS/2", fsType); the font wrapped in a one-font
+TrueType collection (a 12-byte "ttcf" header with version 1.0 and one
+offset, OpenType specification, "TrueType Collections") is read as that
+font; and the font with its glyf table renamed "CFF " has no TrueType
+outlines, so the subsetter returns undefined with a problem. The glyph
+numbers were read from the font's cmap with a separate Python program.
+*/
+class Main
+    action Main
+        check
+            File missing
+            missing:SetPath("../../Data/Fonts/NoSuchFont.ttf")
+            FontFileReader reader
+            if reader:Read(missing)
+                output "A missing file should fail but was read"
+            else
+                output "A missing file fails, as it should"
+            end
+        detect e
+            output "A missing file unexpected error: " + e:GetErrorMessage()
+        end
+        check
+            ByteArray junk
+            junk:SetSize(64)
+            integer i = 0
+            repeat while i < 64
+                junk:Set(i, i)
+                i = i + 1
+            end
+            FontFileReader reader
+            if reader:Read(junk)
+                output "Bytes that aren't a font should fail but were read"
+            else
+                output "Bytes that aren't a font fail, as they should: " + reader:GetProblem()
+            end
+        detect e
+            output "Bytes that aren't a font unexpected error: " + e:GetErrorMessage()
+        end
+        check
+            ByteArray empty
+            FontFileReader reader
+            if reader:Read(empty)
+                output "No bytes should fail but were read"
+            else
+                output "No bytes fail, as they should"
+            end
+        detect e
+            output "No bytes unexpected error: " + e:GetErrorMessage()
+        end
+
+        File file
+        file:SetPath("../../Data/Fonts/DejaVuSans.ttf")
+        FontFileReader original
+        boolean ok = original:Read(file)
+        output "Read DejaVuSans.ttf: " + ok
+        if not ok
+            return now
+        end
+        ByteArray font = original:GetBytes()
+        integer metrics = original:GetTableOffset("OS/2")
+
+        EmbeddingCase(font, metrics, 2, "restricted license")
+        EmbeddingCase(font, metrics, 4, "preview and print")
+        EmbeddingCase(font, metrics, 8, "editable")
+
+        check
+            ByteArray collection = Wrap(font)
+            FontFileReader reader
+            if reader:Read(collection)
+                output "A one-font collection: read, IsCollection " + reader:IsCollection() + ", glyph for A " + reader:GetGlyph(65) + ", PostScript name [" + reader:GetPostScriptName() + "]"
+            else
+                output "A one-font collection: not read, " + reader:GetProblem()
+            end
+        detect e
+            output "A one-font collection unexpected error: " + e:GetErrorMessage()
+        end
+
+        check
+            ByteArray postScript = Copy(font)
+            integer record = Record(postScript, "glyf")
+            postScript:Set(record, 67)
+            postScript:Set(record + 1, 70)
+            postScript:Set(record + 2, 70)
+            postScript:Set(record + 3, 32)
+            FontFileReader reader
+            if reader:Read(postScript)
+                output "With a CFF table: read, HasTrueTypeOutlines " + reader:HasTrueTypeOutlines() + ", glyph for A " + reader:GetGlyph(65)
+                Integer32BitArray glyphs
+                glyphs:SetSize(1)
+                glyphs:Set(0, 36)
+                TrueTypeSubsetter subsetter
+                ByteArray subset = subsetter:Subset(reader, glyphs)
+                if subset = undefined
+                    output "Subset with a CFF table fails, as it should: " + subsetter:GetProblem()
+                else
+                    output "Subset with a CFF table should fail but gave " + subset:GetSize() + " bytes"
+                end
+            else
+                output "With a CFF table: not read, " + reader:GetProblem()
+            end
+        detect e
+            output "With a CFF table unexpected error: " + e:GetErrorMessage()
+        end
+    end
+
+    action EmbeddingCase(ByteArray font, integer metrics, integer flags, text name)
+        check
+            ByteArray changed = Copy(font)
+            changed:SetBigEndian16(metrics + 8, flags)
+            FontFileReader reader
+            boolean ok = reader:Read(changed)
+            output "fsType " + flags + " (" + name + "): read " + ok + ", MayEmbed " + reader:MayEmbed()
+        detect e
+            output "fsType " + flags + " unexpected error: " + e:GetErrorMessage()
+        end
+    end
+
+    action Copy(ByteArray bytes) returns ByteArray
+        ByteArray result
+        result:SetSize(bytes:GetSize())
+        integer i = 0
+        repeat while i < bytes:GetSize()
+            result:Set(i, bytes:Get(i))
+            i = i + 1
+        end
+        return result
+    end
+
+    /*
+        The table record with this tag, from the font's table directory.
+    */
+    action Record(ByteArray bytes, text tag) returns integer
+        integer count = bytes:GetBigEndian16(4)
+        integer i = 0
+        repeat while i < count
+            integer record = 12 + i * 16
+            if bytes:GetAsciiText(record, 4) = tag
+                return record
+            end
+            i = i + 1
+        end
+        return -1
+    end
+
+    /*
+        The font as the only font of a TrueType collection: the header, then
+        the font, whose table offsets, counted from the file's start, move
+        by the header's 16 bytes.
+    */
+    action Wrap(ByteArray font) returns ByteArray
+        integer header = 16
+        ByteArray result
+        result:SetSize(font:GetSize() + header)
+        result:Set(0, 116)
+        result:Set(1, 116)
+        result:Set(2, 99)
+        result:Set(3, 102)
+        result:SetBigEndian32(4, 65536)
+        result:SetBigEndian32(8, 1)
+        result:SetBigEndian32(12, header)
+        integer i = 0
+        repeat while i < font:GetSize()
+            result:Set(header + i, font:Get(i))
+            i = i + 1
+        end
+        integer count = font:GetBigEndian16(4)
+        i = 0
+        repeat while i < count
+            integer offset = header + 12 + i * 16 + 8
+            result:SetBigEndian32(offset, result:GetBigEndian32(offset) + header)
+            i = i + 1
+        end
+        return result
+    end
+end

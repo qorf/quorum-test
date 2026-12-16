@@ -1,0 +1,91 @@
+/*
+    Copied from RichText's Tests/WebSourceTests.quorum on 2026-12-15 for the
+    Documents testers. TestResults prints every check (see
+    Scripts/Documents/Support/TestResults.quorum), and fixture paths point
+    to Data/Documents.
+*/
+use Libraries.Containers.Array
+use Libraries.System.File
+use Libraries.Data.Formats.Markdown.MarkdownReader
+use Libraries.Data.Formats.WebDocument.WebDocumentWriter
+use Libraries.Data.Formats.WebDocument.QuorumPageSourceWriter
+use Libraries.Data.Documents.Document
+use Libraries.Web.Page.WebPage
+
+/*
+    Tests WebDocumentWriter's Quorum source for web pages
+    (QuorumPageSourceWriter). Recording the source must not change the
+    page: the recording page's HTML is compared with WritePage's. The
+    source is checked for the calls it should hold, and written with the
+    page's HTML to Tests/Output/WebSource, where check-web-source.sh
+    compiles and runs each source and compares the HTML it makes.
+*/
+class Main
+    TestResults results
+    text folder = "../../Data/Documents/"
+    text outputFolder = "WebSource/"
+    text pageClass = "Libraries.Web.Page.WebPage"
+    text lf = ""
+    text dq = ""
+
+    action Main
+        lf = lf:GetLineFeed()
+        dq = dq:GetDoubleQuote()
+        results:Begin("Markdown to Quorum web page source")
+
+        File source
+        source:SetPath(folder + "Fixtures/Markdown/sample.md")
+        MarkdownReader reader
+        CheckDocument("SampleWebPage", reader:Read(source))
+
+        text markdown = "# Quotes " + dq + "and" + dq + " code" + lf + lf
+            + "A " + dq + "quoted" + dq + " word, `code`, **strong** and a [link](https://quorumlanguage.com)." + lf + lf
+            + "## Lists" + lf + lf
+            + "- one" + lf + "- two" + lf + "  1. nested" + lf + "  2. again" + lf + "- three" + lf + lf
+            + "- [x] a task" + lf + "- [ ] another" + lf + lf
+            + "```quorum" + lf + "output " + dq + "hi" + dq + lf + "output 1" + lf + "```" + lf + lf
+            + "| A | B |" + lf + "|---|:-:|" + lf + "| 1 | *two* |" + lf + lf
+            + "> Quoted *block*." + lf + lf
+            + "Words with a note.[^1]" + lf + lf
+            + "[^1]: The note." + lf
+        MarkdownReader secondReader
+        CheckDocument("QuotesWebPage", secondReader:Read(markdown))
+
+        results:Report()
+    end
+
+    /*
+        Writes a document as a page and as source, checks them, and saves
+        both for check-web-source.sh.
+
+        Attribute: Parameter className The generated class's name.
+        Attribute: Parameter document The document.
+    */
+    action CheckDocument(text className, Document document)
+        WebDocumentWriter plainWriter
+        text expected = plainWriter:WritePage(document):Generate()
+
+        WebDocumentWriter writer
+        QuorumPageSourceWriter page = writer:WriteSourcePage(document, pageClass)
+        results:CheckText(className + ": recording the source leaves the page the same", expected, page:Generate())
+
+        text code = page:GetSource(className)
+        results:Check(className + ": the source is a class of the page type", code:Contains("class " + className + " is WebPage"))
+        results:Check(className + ": the source has a Setup action", code:Contains("action Setup"))
+        results:Check(className + ": every tag class was known", page:GetProblems():IsEmpty())
+        WebDocumentWriter again
+        results:CheckText(className + ": the same document gives the same source", code, again:WriteQuorumSource(document, className, pageClass))
+
+        File folderFile
+        folderFile:SetPath(outputFolder)
+        if not folderFile:Exists()
+            folderFile:CreateDirectories()
+        end
+        File codeFile
+        codeFile:SetPath(outputFolder + className + ".quorum")
+        codeFile:Write(code)
+        File htmlFile
+        htmlFile:SetPath(outputFolder + className + ".html")
+        htmlFile:Write(expected)
+    end
+end

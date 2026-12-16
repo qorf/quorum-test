@@ -1,0 +1,95 @@
+/*
+    Copied from RichText's Tests/PaletteTests.quorum on 2026-12-15 for the
+    Documents testers. TestResults prints every check (see
+    Scripts/Documents/Support/TestResults.quorum), and fixture paths point
+    to Data/Documents.
+*/
+use Libraries.Game.Graphics.Color
+use Libraries.Game.Graphics.ColorGroup
+use Libraries.Interface.Options.InterfaceOptions
+use Libraries.Interface.Options.LightModeOptions
+use Libraries.Interface.Options.DarkModeOptions
+use Libraries.Data.Documents.RichTextColor
+use Libraries.Interface.Controls.Support.RichTextBoxPalette
+
+/*
+    RichTextBox's colors in light and dark mode. The palette is built from
+    the colors Quorum's LightModeOptions and DarkModeOptions give a TextBox,
+    and every text color must have a WCAG contrast of at least 4.5 with
+    each background it is drawn on, and lines at least 3.
+*/
+class Main
+    TestResults results
+    constant number TEXT_CONTRAST = 4.5
+    constant number LINE_CONTRAST = 3
+
+    action Main
+        results:Begin("RichTextBox colors")
+        RichTextColor black
+        black:Parse("#000000")
+        RichTextColor white
+        white:Parse("#FFFFFF")
+        results:Check("black and white contrast 21", Near(black:GetContrastRatio(white), 21))
+        results:Check("a color against itself contrasts 1", Near(white:GetContrastRatio(white), 1))
+        results:CheckText("halfway from black to white", "#808080", black:Mix(white, 0.5):ToWebText())
+
+        LightModeOptions light
+        RichTextBoxPalette lightPalette = PaletteFor(light)
+        results:Check("light options give a light palette", not lightPalette:IsDark())
+        CheckContrast("light", lightPalette)
+
+        DarkModeOptions dark
+        RichTextBoxPalette darkPalette = PaletteFor(dark)
+        results:Check("dark options give a dark palette", darkPalette:IsDark())
+        CheckContrast("dark", darkPalette)
+
+        // A document's own colors are kept only where they read well.
+        RichTextColor darkRed
+        darkRed:Parse("#C00000")
+        results:CheckText("dark red text is kept in light mode", "#C00000", lightPalette:GetReadableText("#C00000", lightPalette:GetBackground()):ToWebText())
+        results:CheckText("black text becomes the theme's text in dark mode", darkPalette:GetText():ToWebText(), darkPalette:GetReadableText("#000000", darkPalette:GetBackground()):ToWebText())
+        RichTextColor yellow
+        yellow:Parse("#FFFF00")
+        results:CheckText("text on a document's yellow shading is black in dark mode", "#000000", darkPalette:GetReadableText("", yellow):ToWebText())
+        results:Report()
+    end
+
+    action Near(number value, number expected) returns boolean
+        return value > expected - 0.01 and value < expected + 0.01
+    end
+
+    action FromGroup(ColorGroup group) returns RichTextColor
+        Color corner = group:GetTopLeft()
+        RichTextColor color
+        color:SetColorFromFractions(corner:GetRed(), corner:GetGreen(), corner:GetBlue())
+        return color
+    end
+
+    // The colors a TextBox gets from the options, as RichTextBox reads them.
+    action PaletteFor(InterfaceOptions options) returns RichTextBoxPalette
+        RichTextBoxPalette palette
+        palette:Choose(FromGroup(options:GetTextBoxBackgroundColor()), FromGroup(options:GetTextBoxFontColor()), FromGroup(options:GetTextBoxAccentColor()), FromGroup(options:GetSelectionColor()))
+        return palette
+    end
+
+    action CheckContrast(text mode, RichTextBoxPalette palette)
+        CheckPair(mode + ": text on the background", palette:GetText(), palette:GetBackground(), TEXT_CONTRAST)
+        CheckPair(mode + ": text on code", palette:GetText(), palette:GetCodeBackground(), TEXT_CONTRAST)
+        CheckPair(mode + ": text in header cells", palette:GetText(), palette:GetHeaderCellBackground(), TEXT_CONTRAST)
+        CheckPair(mode + ": text in the selection", palette:GetText(), palette:GetSelection(), TEXT_CONTRAST)
+        CheckPair(mode + ": picture labels", palette:GetText(), palette:GetPictureFill(), TEXT_CONTRAST)
+        CheckPair(mode + ": highlighted text", palette:GetText(), palette:GetHighlightBackground(), TEXT_CONTRAST)
+        CheckPair(mode + ": links on the background", palette:GetLinkColor(), palette:GetBackground(), TEXT_CONTRAST)
+        CheckPair(mode + ": links in code", palette:GetLinkColor(), palette:GetCodeBackground(), TEXT_CONTRAST)
+        CheckPair(mode + ": links in header cells", palette:GetLinkColor(), palette:GetHeaderCellBackground(), TEXT_CONTRAST)
+        CheckPair(mode + ": links in the selection", palette:GetLinkColor(), palette:GetSelection(), TEXT_CONTRAST)
+        CheckPair(mode + ": lines on the background", palette:GetDecoration(), palette:GetBackground(), LINE_CONTRAST)
+        CheckPair(mode + ": lines around header cells", palette:GetDecoration(), palette:GetHeaderCellBackground(), LINE_CONTRAST)
+        CheckPair(mode + ": lines around pictures", palette:GetDecoration(), palette:GetPictureFill(), LINE_CONTRAST)
+    end
+
+    action CheckPair(text name, RichTextColor front, RichTextColor back, number minimum)
+        number ratio = front:GetContrastRatio(back)
+        results:Check(name + " (" + front:ToWebText() + " on " + back:ToWebText() + ", " + cast(integer, ratio * 100) / 100.0 + ")", ratio >= minimum)
+    end
+end

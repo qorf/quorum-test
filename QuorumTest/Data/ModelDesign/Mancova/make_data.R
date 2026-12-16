@@ -9,7 +9,7 @@
 library(MASS)
 set.seed(20261210)
 
-# mvreg.csv: 600 rows, prog academic 271, general 138, vocational 191.
+# three_covariates.csv: 600 rows, prog academic 271, general 138, vocational 191.
 # Three outputs that are correlated with each other, three covariates that
 # are correlated with each other and with prog, a clear multivariate prog
 # effect, and covariates that each matter a little.
@@ -33,9 +33,9 @@ locus_of_control <- round(-1.6 + 0.012 * read + 0.010 * write + 0.006 * science 
 self_concept <- round(-0.3 + 0.002 * read + 0.009 * write - 0.004 * science + progSelf + errors[, 2], 4)
 motivation <- round(-0.7 + 0.004 * read + 0.011 * write + 0.002 * science + progMotivation + errors[, 3], 4)
 mvreg <- data.frame(locus_of_control, self_concept, motivation, read, write, science, prog)
-write.csv(mvreg, "mvreg.csv", row.names = FALSE, quote = FALSE)
+write.csv(mvreg, "three_covariates.csv", row.names = FALSE, quote = FALSE)
 
-# rohwer.csv: 69 children, group 1 = SES Lo (37 rows, first), group 2 =
+# five_covariates.csv: 69 children, group 1 = SES Lo (37 rows, first), group 2 =
 # SES Hi (32 rows), whole-number scores. Three outputs (SAT, PPVT, Raven),
 # five tasks as covariates (n, s, ns, na, ss); SES and two of the tasks
 # (ns, na) carry most of the effect, the other three little.
@@ -59,4 +59,4 @@ SAT <- whole(10 + 4 * hi + 0.3 * n + 0.2 * s - 1.0 * ns + 1.4 * na + 0.2 * ss + 
 PPVT <- whole(40 + 14 * hi + 0.2 * n + 0.4 * s - 0.3 * ns + 0.7 * na + 0.1 * ss + outputErrors[, 2], 0)
 Raven <- whole(9 + 1.5 * hi + 0.05 * n + 0.1 * s + 0.15 * ns + 0.08 * na + 0.03 * ss + outputErrors[, 3], 0)
 rohwer <- data.frame(group, SES = ses, SAT, PPVT, Raven, n, s, ns, na, ss)
-write.csv(rohwer, "rohwer.csv", row.names = FALSE, quote = FALSE)
+write.csv(rohwer, "five_covariates.csv", row.names = FALSE, quote = FALSE)

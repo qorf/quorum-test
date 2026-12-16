@@ -3,14 +3,15 @@
 Every value in both CSV files here is made up. `make_data.R` draws them
 from R's random number generator with `set.seed(20261210)` (R 4.6.2, MASS's
 `mvrnorm`); none is copied, transformed or derived from a published data
-set, and no mean, spread or correlation was taken from one. Only the layout
-matches the files `MancovaTest` read before (ComputeShaders' Compute/References/Mancova): the file
-names, column names and types, the level names and the group sizes.
+set, and no mean, spread or correlation was taken from one. The files are
+named for their designs, not after any published data set. Only the layout
+matches the files `MancovaTest` read before (ComputeShaders' Compute/References/Mancova): the
+column names and types, the level names and the group sizes.
 
 Rerun with `Rscript make_data.R` from this folder; the same seed gives the
 same files.
 
-## mvreg.csv
+## three_covariates.csv
 
 600 rows in the layout of statsmodels' `mvreg.csv`: three outputs
 (locus_of_control, self_concept, motivation), three covariates (read,
@@ -26,7 +27,7 @@ Built to show:
   effects of different sizes: write matters (p 0.00036), read and science
   less so (p 0.14 and 0.24).
 
-## rohwer.csv
+## five_covariates.csv
 
 69 children in the layout of heplots' `Rohwer`: group 1 with SES Lo (37
 rows, first), group 2 with SES Hi (32 rows), three outputs (SAT, PPVT,

@@ -1,0 +1,157 @@
+/*
+    Copied from RichText's Tests/AccessibleTextTests.quorum on 2026-12-15 for the
+    Documents testers. TestResults prints every check (see
+    Scripts/Documents/Support/TestResults.quorum), and fixture paths point
+    to Data/Documents.
+*/
+use Libraries.Containers.Array
+use Libraries.System.File
+use Libraries.Data.Documents.Document
+use Libraries.Data.Documents.RichTextConstants
+use Libraries.Data.Formats.Markdown.MarkdownReader
+use Libraries.Data.Formats.Pages.PagesDocumentReader
+use Libraries.Interface.Controls.Support.all
+use Libraries.Interface.Controls.TextRange
+use Libraries.Interface.Controls.TextStructure
+
+/*
+    Checks the structure screen readers read from a laid out document: the
+    ranges AccessibleTextBuilder makes for sample.md and kitchen-sink.pages,
+    against the files in Expected/Accessibility, and TextStructure's
+    searches on a small structure. Each range is written as its ToText and
+    the text it covers, with line feeds as [LF] and pictures as [picture].
+    The actual ranges are also written to accessibility-<name>.txt in the
+    folder the program runs in.
+*/
+class Main
+    text project = "../../Data/Documents/"
+    TestResults results
+    RichTextConstants constants
+
+    action Main
+        results:Begin("Accessible text")
+        File markdownFile
+        markdownFile:SetPath(project + "Fixtures/Markdown/sample.md")
+        MarkdownReader markdown
+        CheckDocument("sample", markdown:Read(markdownFile))
+
+        File pagesFile
+        pagesFile:SetPath(project + "Fixtures/Pages/kitchen-sink.pages")
+        PagesDocumentReader pages
+        CheckDocument("kitchen-sink", pages:Read(pagesFile))
+
+        results:Begin("Text structure")
+        CheckSearches()
+        results:Report()
+    end
+
+    /*
+        Lays out a document, builds its structure and compares the ranges to
+        the expected file.
+
+        Attribute: Parameter name The fixture's name, without extension.
+        Attribute: Parameter document The document read from it.
+    */
+    action CheckDocument(text name, Document document)
+        DocumentLayoutBuilder layout
+        layout:Build(document, 600)
+        AccessibleTextBuilder builder
+        TextStructure structure = builder:Build(layout, document)
+        text actual = Describe(structure, layout:GetText())
+
+        File outputFile
+        outputFile:SetPath("accessibility-" + name + ".txt")
+        outputFile:Write(actual)
+
+        File expectedFile
+        expectedFile:SetPath(project + "Expected/Accessibility/" + name + ".txt")
+        if expectedFile:Exists()
+            results:CheckText(name + " ranges", expectedFile:Read(), actual)
+        else
+            results:Check(name + " has an expected file", false)
+        end
+    end
+
+    /*
+        Writes each range on its own line: its ToText, a colon, and the text
+        it covers.
+
+        Attribute: Parameter structure The structure.
+        Attribute: Parameter plain The plain text the ranges index.
+        Attribute: Returns The lines.
+    */
+    action Describe(TextStructure structure, text plain) returns text
+        text lf = plain:GetLineFeed()
+        text result = ""
+        integer i = 0
+        repeat while i < structure:GetSize()
+            TextRange range = structure:Get(i)
+            result = result + range:ToText() + ": " + Visible(plain:GetSubtext(range:GetStart(), range:GetEnd())) + lf
+            i = i + 1
+        end
+        return result
+    end
+
+    /*
+        Returns a text with its line feeds and picture characters spelled
+        out, so a range's text fits on one line.
+
+        Attribute: Parameter value The text.
+        Attribute: Returns The text with [LF] and [picture] in their place.
+    */
+    action Visible(text value) returns text
+        text lf = value:GetLineFeed()
+        text picture = value:GetUnicodeValue(constants:CODE_OBJECT_REPLACEMENT)
+        text result = ""
+        integer i = 0
+        repeat while i < value:GetSize()
+            text character = value:GetCharacter(i)
+            if character = lf
+                result = result + "[LF]"
+            elseif character = picture
+                result = result + "[picture]"
+            else
+                result = result + character
+            end
+            i = i + 1
+        end
+        return result
+    end
+
+    /*
+        Checks GetRangesAt and the boundary searches on a structure with a
+        list from 0 to 10, an item from 0 to 5 and a link from 2 to 4.
+    */
+    action CheckSearches
+        TextStructure structure
+        TextRange list
+        list:SetKind(list:LIST)
+        list:SetEnd(10)
+        TextRange item
+        item:SetKind(item:LIST_ITEM)
+        item:SetEnd(5)
+        TextRange link
+        link:SetKind(link:LINK)
+        link:SetStart(2)
+        link:SetEnd(4)
+        structure:Add(list)
+        structure:Add(item)
+        structure:Add(link)
+
+        results:CheckInteger("size", 3, structure:GetSize())
+        results:CheckInteger("ranges at 3", 3, structure:GetRangesAt(3):GetSize())
+        results:Check("outermost first", structure:GetRangesAt(3):Get(0) = list)
+        results:CheckInteger("ranges at 4", 2, structure:GetRangesAt(4):GetSize())
+        results:CheckInteger("ranges at 7", 1, structure:GetRangesAt(7):GetSize())
+        results:CheckInteger("ranges at 10", 0, structure:GetRangesAt(10):GetSize())
+        results:CheckInteger("boundary after 0", 2, structure:GetBoundaryAfter(0))
+        results:CheckInteger("boundary after 4", 5, structure:GetBoundaryAfter(4))
+        results:CheckInteger("boundary after 10", -1, structure:GetBoundaryAfter(10))
+        results:CheckInteger("boundary before 5", 4, structure:GetBoundaryBefore(5))
+        results:CheckInteger("boundary before 0", -1, structure:GetBoundaryBefore(0))
+        results:CheckText("link text", "link 2 4", link:ToText())
+        results:CheckText("kind name", "list item", item:GetKindName())
+        structure:Empty()
+        results:CheckInteger("emptied", 0, structure:GetSize())
+    end
+end

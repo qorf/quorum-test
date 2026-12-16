@@ -1,0 +1,107 @@
+use Libraries.System.File
+use Libraries.System.BinaryFileWriter
+use Libraries.Containers.ByteArray
+use Libraries.Language.Errors.InputOutputError
+
+/*
+Tests BinaryFileWriter's errors: writing before opening, writing an
+undefined ByteArray, opening a file in a folder that doesn't exist, and
+writing after Close each raise an InputOutputError; closing twice, or
+without opening, does nothing. Works in a scratch folder
+(FileTestsWork/Errors), deleted at the end. Paths aren't printed, since
+they differ between computers.
+*/
+class Main
+    text folder = "FileTestsWork/Errors/"
+
+    action Main
+        File work
+        work:SetPath("FileTestsWork/Errors")
+        work:Delete(true)
+        boolean made = work:CreateDirectories()
+        ByteArray bytes
+        bytes:SetSize(1)
+        bytes:Set(0, 1)
+
+        check
+            BinaryFileWriter writer
+            writer:WriteBytes(bytes)
+            output "WriteBytes before OpenForWrite gives no error"
+        detect e is InputOutputError
+            output "WriteBytes before OpenForWrite fails, as it should: " + e:GetErrorMessage()
+        detect e
+            output "WriteBytes before OpenForWrite unexpected error: " + e:GetErrorMessage()
+        end
+
+        BinaryFileWriter undefinedWriter
+        check
+            File file
+            file:SetPath(folder + "undefined.bin")
+            undefinedWriter:OpenForWrite(file)
+            ByteArray nothing = undefined
+            undefinedWriter:WriteBytes(nothing)
+            output "WriteBytes(undefined) gives no error"
+        detect e is InputOutputError
+            output "WriteBytes(undefined) fails, as it should: " + e:GetErrorMessage()
+        detect e
+            output "WriteBytes(undefined) unexpected error: " + e:GetErrorMessage()
+        end
+        check
+            undefinedWriter:Close()
+        detect e
+            output "Close after WriteBytes(undefined) unexpected error: " + e:GetErrorMessage()
+        end
+
+        check
+            File file
+            file:SetPath(folder + "missing/folder/data.bin")
+            BinaryFileWriter writer
+            writer:OpenForWrite(file)
+            output "OpenForWrite in a folder that doesn't exist gives no error"
+        detect e is InputOutputError
+            output "OpenForWrite in a folder that doesn't exist fails, as it should"
+        detect e
+            output "OpenForWrite in a folder that doesn't exist unexpected error: " + e:GetErrorMessage()
+        end
+
+        check
+            File file
+            file:SetPath(folder + "closed.bin")
+            BinaryFileWriter writer
+            writer:OpenForWrite(file)
+            writer:Close()
+            writer:WriteBytes(bytes)
+            output "WriteBytes after Close gives no error"
+        detect e is InputOutputError
+            output "WriteBytes after Close fails, as it should"
+        detect e
+            output "WriteBytes after Close unexpected error: " + e:GetErrorMessage()
+        end
+
+        check
+            File file
+            file:SetPath(folder + "twice.bin")
+            BinaryFileWriter writer
+            writer:OpenForWrite(file)
+            writer:WriteBytes(bytes)
+            writer:Close()
+            writer:Close()
+            output "Close twice does nothing the second time"
+        detect e
+            output "Close twice unexpected error: " + e:GetErrorMessage()
+        end
+
+        check
+            BinaryFileWriter writer
+            writer:Close()
+            output "Close without opening does nothing"
+        detect e
+            output "Close without opening unexpected error: " + e:GetErrorMessage()
+        end
+
+        work:Delete(true)
+        File top
+        top:SetPath("FileTestsWork")
+        boolean removed = top:Delete()
+    end
+end

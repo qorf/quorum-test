@@ -1,0 +1,19 @@
+BoxPlot written = true
+BoxPlot read back = true
+BoxPlot pages = 1
+BoxPlot page size = 600 x 400
+BoxPlot language = [en-US]
+BoxPlot lists the chart's items = true
+StructTreeRoot
+  Document page 1
+    Sect T [Chart: Rainfall] page 1
+      H1 page 1
+        MCID 0 page 1 [Rainfall]
+      P page 1
+        MCID 1 page 1 [Rainfall, Box Plot with 2 plots.]
+      P page 1
+        MCID 2 page 1 [X axis shows Group and has values Rain, and Sun.]
+      P page 1
+        MCID 3 page 1 [Y axis shows Total and ranges from 2 to 8.]
+      P page 1
+        MCID 4 page 1 [Legend has values Rain, and Sun.]

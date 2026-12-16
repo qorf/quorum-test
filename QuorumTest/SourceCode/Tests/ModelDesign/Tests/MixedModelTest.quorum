@@ -94,7 +94,7 @@ class MixedModelTest is ReferenceTest
     private action RunChecks
         if route = BTHEB or route = BTHEB_SLOPE
             DataFrame frame
-            frame:Load("Data/ModelDesign/MixedModels/btheb_long.csv")
+            frame:Load("Data/ModelDesign/MixedModels/dropout_visits.csv")
             ModelDesign design
             design:AddNumericalControl("bdi.pre")
             design:AddNumericalRepeatedControl("time")
@@ -153,7 +153,7 @@ class MixedModelTest is ReferenceTest
             end
         else
             DataFrame pigs
-            pigs:Load("Data/ModelDesign/MixedModels/dietox.csv")
+            pigs:Load("Data/ModelDesign/MixedModels/growth_over_time.csv")
             ModelDesign design
             design:AddNumericalInput("Time")
             design:AddCategoricalRandom("Pig")

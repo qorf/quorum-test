@@ -1,0 +1,41 @@
+LineChart written = true
+LineChart read back = true
+LineChart pages = 1
+LineChart page size = 600 x 400
+LineChart language = [en-US]
+LineChart lists the chart's items = true
+StructTreeRoot
+  Document page 1
+    Sect T [Chart: Rainfall] page 1
+      H1 page 1
+        MCID 0 page 1 [Rainfall]
+      P page 1
+        MCID 1 page 1 [Rainfall with 1 line.]
+      P page 1
+        MCID 2 page 1 [X axis shows Month and has values April, July, June, and May.]
+      P page 1
+        MCID 3 page 1 [Y axis ranges from 2.0 to 5.0.]
+      P page 1
+        MCID 4 page 1 [Legend has a value of Rain.]
+      Div Alt [Rain, line has 4 points and 3 line segments, max at (May, 5), min at (June, 2).] page 1
+        L page 1
+          LI page 1
+            Lbl page 1
+              MCID 5 page 1 [(April, 3)]
+            LBody page 1
+              MCID 6 page 1 [increases to point 1, slope 1.0, 1 of 4 points.]
+          LI page 1
+            Lbl page 1
+              MCID 7 page 1 [(July, 4)]
+            LBody page 1
+              MCID 8 page 1 [decreases to point 2, slope -2.0, 2 of 4 points.]
+          LI page 1
+            Lbl page 1
+              MCID 9 page 1 [(June, 2)]
+            LBody page 1
+              MCID 10 page 1 [increases to point 3, slope 3.0, 3 of 4 points.]
+          LI page 1
+            Lbl page 1
+              MCID 11 page 1 [(May, 5)]
+            LBody page 1
+              MCID 12 page 1 [4 of 4 points.]

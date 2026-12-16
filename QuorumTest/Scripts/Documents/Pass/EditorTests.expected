@@ -1,0 +1,78 @@
+== Typing
+comma goes in plain text = [Hello, **bold** world]
+caret after comma = 6
+typing at the end of bold continues it = [Hello, **bolder** world]
+typing before bold stays plain = [Hello, x**bolder** world]
+typing at the end of a link doesn't extend it = [[link](http://a.b)s after]
+typing inside a link extends it = [[liNnk](http://a.b)s after]
+== Enter
+splits a paragraph = [First
+
+&#32;second]
+caret at new block = 6
+Enter at the end of a heading makes a paragraph = [# Title
+
+Body]
+Enter in a list item makes an item = [- one
+- and a half
+- two]
+Enter in an empty item leaves the list = [- one
+
+out
+
+- two]
+Enter in code adds a line = [```
+a
+
+b
+```]
+== Deleting
+Backspace deletes a character = [Hell world]
+caret moves back = 4
+Backspace at a block start joins blocks = [OneTwo]
+caret at the join = 3
+Delete at a block end joins and keeps styles = [# Head**Body** text]
+deleting across blocks removes the middle = [Almma]
+Backspace after a divider removes it = [Before
+
+After]
+joining list items = [- onethree]
+Backspace deletes a whole emoji = [Smile  now]
+== Formatting
+strong on a selection = [Make **this** bold]
+strong toggles off = [Make this bold]
+emphasis off in the middle = [*Make* this *bold*]
+style for the next text typed = [Type here**x**]
+the typing style continues = [Type here**xy**]
+underline across blocks = [Document
+  Paragraph
+    PlainText "O"
+    UnderlineText
+      PlainText "ne"
+  Paragraph
+    UnderlineText
+      PlainText "Tw"
+    PlainText "o"
+]
+paragraph to heading = [# Title
+
+Body]
+heading level change = [### Title
+
+Body]
+heading to paragraph = [Title
+
+Body]
+paragraphs into a bulleted list = [- One
+- Two
+
+Three]
+bullets become numbers = [1. One
+2. Two
+
+Three]
+numbers back to paragraphs = [One
+
+Two
+
+Three]

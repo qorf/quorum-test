@@ -19,7 +19,7 @@ def sf(q, k, nu):
     logc = nu / 2 * math.log(nu) - special.gammaln(nu / 2) - (nu / 2 - 1) * math.log(2)
     dens = lambda s: math.exp(logc + (nu - 1) * math.log(s) - nu * s * s / 2) if s > 0 else 0.0
     return integrate.quad(lambda s: dens(s) * inner(s), 0, 4, points=[0.5, 0.8, 1, 1.2, 1.5, 2], limit=400, epsabs=0, epsrel=1e-12)[0]
-d = pd.read_csv(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), '..', 'Datasets', 'insectsprays.csv'))
+d = pd.read_csv(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), '..', 'Datasets', 'six_count_groups.csv'))
 g = {l: d.loc[d.spray == l, 'count'].to_numpy(float) for l in sorted(d.spray.unique())}
 N = len(d); k = len(g); mse = sum(((x - x.mean())**2).sum() for x in g.values()) / (N - k)
 for a, b in [('A', 'B'), ('A', 'E'), ('B', 'C'), ('B', 'F'), ('E', 'F'), ('C', 'D')]:

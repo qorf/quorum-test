@@ -1,0 +1,30 @@
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Interface.Controls.Charts.ViolinPlot
+
+/*
+    Saves a violin plot as a tagged PDF with ChartPortableDocumentWriter,
+    reads it back and prints the file's page, language and structure
+    tree, through Scripts/Charts/Support/ChartPortableDocumentCheck.quorum.
+    A window shows the chart while it is laid out and closes by itself.
+
+    The data is imaginary: rain and sun for four months.
+    One violin for rain and one for sun.
+*/
+class Main
+    action Main
+        check
+            text lf = ""
+            lf = lf:GetLineFeed()
+            DataFrame frame
+            frame:LoadFromCommaSeparatedValue("Month,Rain,Sun" + lf + "April,3,6" + lf + "May,5,4" + lf + "June,2,8" + lf + "July,4,7" + lf)
+            frame:AddSelectedColumns("Rain")
+            frame:AddSelectedColumns("Sun")
+            ViolinPlot chart = frame:ViolinPlot()
+            chart:SetTitle("Rainfall")
+            ChartPortableDocumentCheck pdf
+            pdf:Check(chart, "ViolinPlot")
+        detect e
+            output "ViolinPlot unexpected error: " + e:GetErrorMessage()
+        end
+    end
+end

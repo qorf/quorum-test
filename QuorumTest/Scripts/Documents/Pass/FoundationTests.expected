@@ -1,0 +1,27 @@
+== TextEncoding
+utf-8 size = 14
+round trip = [café 😀 end]
+code point = 128512
+== ZipArchiveReader
+reads the zip  = true
+entry count = 3
+deflated text read  = true
+deflated size = 2408
+deflated text ends = true
+stored bytes read = true
+stored size = 5000
+short stored text = [abc]
+== Zip of a Word document
+reads the docx = true
+has document.xml = true
+document.xml inflated  = true
+document.xml has a table = true
+document.xml is complete = true
+== ProtocolBufferMessage
+reads = true
+varint = 150
+text = [hi]
+nested = true
+nested value = 5
+packed count = 2
+packed second = 300

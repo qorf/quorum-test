@@ -1,0 +1,118 @@
+use Libraries.System.File
+use Libraries.System.BinaryFileWriter
+use Libraries.System.BinaryFileReader
+use Libraries.Containers.ByteArray
+
+/*
+Tests BinaryFileWriter with several writes: WriteBytes calls add to one
+another in order; a ByteArray changed after WriteBytes doesn't change what
+was written; a writer can be used again after Close; and opening a file
+while another is open finishes the first. Works in a scratch folder
+(FileTestsWork/SeveralWrites), deleted at the end.
+*/
+class Main
+    text folder = "FileTestsWork/SeveralWrites/"
+
+    action Main
+        File work
+        work:SetPath("FileTestsWork/SeveralWrites")
+        work:Delete(true)
+        boolean made = work:CreateDirectories()
+
+        check
+            BinaryFileWriter writer
+            writer:OpenForWrite(Target("three.bin"))
+            writer:WriteBytes(Make(1, 2))
+            writer:WriteBytes(Make(3, 1))
+            writer:WriteBytes(Make(4, 3))
+            writer:Close()
+            output "WriteBytes([1 2]), WriteBytes([3]), WriteBytes([4 5 6]): file = " + Contents("three.bin")
+        detect e
+            output "three WriteBytes calls unexpected error: " + e:GetErrorMessage()
+        end
+        check
+            BinaryFileWriter writer
+            ByteArray bytes = Make(1, 3)
+            writer:OpenForWrite(Target("changed.bin"))
+            writer:WriteBytes(bytes)
+            bytes:Set(0, 99)
+            writer:Close()
+            output "WriteBytes([1 2 3]), then Set(0, 99) before Close: file = " + Contents("changed.bin")
+        detect e
+            output "changing bytes after WriteBytes unexpected error: " + e:GetErrorMessage()
+        end
+        check
+            BinaryFileWriter writer
+            writer:OpenForWrite(Target("first.bin"))
+            writer:WriteBytes(Make(1, 1))
+            writer:Close()
+            writer:OpenForWrite(Target("second.bin"))
+            writer:WriteBytes(Make(2, 1))
+            writer:Close()
+            output "one writer, two files after Close: first = " + Contents("first.bin") + ", second = " + Contents("second.bin")
+        detect e
+            output "one writer, two files unexpected error: " + e:GetErrorMessage()
+        end
+        check
+            BinaryFileWriter writer
+            writer:OpenForWrite(Target("a.bin"))
+            writer:WriteBytes(Make(7, 2))
+            writer:OpenForWrite(Target("b.bin"))
+            writer:WriteBytes(Make(9, 1))
+            writer:Close()
+            output "OpenForWrite(b.bin) while a.bin is open: a = " + Contents("a.bin") + ", b = " + Contents("b.bin")
+        detect e
+            output "opening while open unexpected error: " + e:GetErrorMessage()
+        end
+        CleanUp()
+    end
+
+    // count bytes, start, start + 1, and so on.
+    action Make(integer start, integer count) returns ByteArray
+        ByteArray bytes
+        bytes:SetSize(count)
+        integer i = 0
+        repeat while i < count
+            bytes:Set(i, start + i)
+            i = i + 1
+        end
+        return bytes
+    end
+
+    // The bytes in a file, read back with BinaryFileReader, as [1 2 3].
+    action Contents(text name) returns text
+        File file
+        file:SetPath(folder + name)
+        if not file:Exists()
+            return "no file"
+        end
+        BinaryFileReader reader
+        reader:OpenForRead(file)
+        ByteArray bytes = reader:ReadBytes()
+        text result = "["
+        integer i = 0
+        repeat while i < bytes:GetSize()
+            if i > 0
+                result = result + " "
+            end
+            result = result + bytes:Get(i)
+            i = i + 1
+        end
+        return result + "]"
+    end
+
+    action Target(text name) returns File
+        File file
+        file:SetPath(folder + name)
+        return file
+    end
+
+    action CleanUp
+        File work
+        work:SetPath("FileTestsWork/SeveralWrites")
+        work:Delete(true)
+        File top
+        top:SetPath("FileTestsWork")
+        boolean removed = top:Delete()
+    end
+end

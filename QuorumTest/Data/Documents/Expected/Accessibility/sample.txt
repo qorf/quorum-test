@@ -1,0 +1,48 @@
+heading 0 19 level 1: Rich Text in Quorum
+paragraph 20 139: Quorum reads three kinds of files: Markdown, Word and Pages. Code such as output "hi" stays code, and links stay links.
+strong 33 38: three
+emphasis 55 63: Markdown
+code 94 105: output "hi"
+link 122 127 address https://quorumlanguage.com: links
+heading 140 145 level 2: Lists
+list 146 208 level 1: Markdown[LF]Word, with bold and italic words[LF]Headings[LF]Lists[LF]Pages
+list item 146 154 level 1: Markdown
+list item 155 202 level 1: Word, with bold and italic words[LF]Headings[LF]Lists
+strong 166 187: bold and italic words
+emphasis 171 181: and italic
+list 188 202 level 2 ordered: Headings[LF]Lists
+list item 188 196 level 2 ordered: Headings
+list item 197 202 level 2 ordered: Lists
+list item 203 208 level 1: Pages
+list 209 232 level 1 ordered: Starts at three[LF]Goes on
+list item 209 224 level 1 ordered: Starts at three
+list item 225 232 level 1 ordered: Goes on
+list 233 255 level 1: Read the plan[LF]Build it
+list item 233 246 level 1: Read the plan
+list item 247 255 level 1: Build it
+heading 256 281 level 2: Quotes, code and pictures
+quote 282 307: Quoted text on two lines.
+paragraph 282 307: Quoted text on two lines.
+code block 308 322: output "Hello"
+paragraph 323 324: [picture]
+picture 323 324 description A chart of sales rising each month: [picture]
+table 326 375: Format[LF]Reads[LF]Writes[LF]Markdown[LF]yes[LF]yes[LF]Word[LF]yes[LF]yes
+row 326 345 row 0: Format[LF]Reads[LF]Writes
+header cell 326 332 row 0 column 0: Format
+header cell 333 338 row 0 column 1: Reads
+header cell 339 345 row 0 column 2: Writes
+row 346 362 row 1: Markdown[LF]yes[LF]yes
+cell 346 354 row 1 column 0: Markdown
+cell 355 358 row 1 column 1: yes
+cell 359 362 row 1 column 2: yes
+row 363 375 row 2: Word[LF]yes[LF]yes
+cell 363 367 row 2 column 0: Word
+cell 368 371 row 2 column 1: yes
+cell 372 375 row 2 column 2: yes
+paragraph 376 415: A footnote reference1 and H2O old text.
+superscript 396 397: 1
+strike through 403 404: 2
+strike through 406 409: old
+paragraph 416 461: Signs: a < b & c > d, and "quotes" in a link.
+link 454 460 address page.html?a=1&b=2: a link
+paragraph 462 482: The footnote's text.

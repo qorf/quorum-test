@@ -1,0 +1,88 @@
+/*
+    Copied from RichText's Tests/DocumentTests.quorum on 2026-12-15 for the
+    Documents testers. TestResults prints every check (see
+    Scripts/Documents/Support/TestResults.quorum), and fixture paths point
+    to Data/Documents.
+*/
+use Libraries.Containers.Array
+use Libraries.Data.Documents.all
+
+class Main
+    TestResults results
+
+    action Main
+        TestBuilder()
+        TestNesting()
+        TestRuns()
+        results:Report()
+    end
+
+    action TestBuilder
+        results:Begin("Document verbs")
+        Document document
+        document:SetLanguage("en")
+        document:Title("Rich Text")
+        document:Section("Reading files")
+        document:Paragraph("Quorum reads "):Strong("three"):Text(" kinds of files:")
+        document:BulletList()
+        document:ListItem("Markdown")
+        document:ListItem("Word"):Text(", with "):Emphasis("styles")
+        document:NestedNumberedList()
+        document:ListItem("Headings")
+        document:EndNestedList()
+        document:ListItem("Pages")
+        document:CodeBlock("quorum", "output 1")
+        text lf = ""
+        lf = lf:GetLineFeed()
+        text expected = "Document title=" + q("Rich Text") + " language=" + q("en") + lf
+            + "  Heading level=1" + lf + "    PlainText " + q("Rich Text") + lf
+            + "  Heading level=2" + lf + "    PlainText " + q("Reading files") + lf
+            + "  Paragraph" + lf + "    PlainText " + q("Quorum reads ") + lf
+            + "    StrongText" + lf + "      PlainText " + q("three") + lf
+            + "    PlainText " + q(" kinds of files:") + lf
+            + "  BulletList" + lf
+            + "    ListItem" + lf + "      Paragraph" + lf + "        PlainText " + q("Markdown") + lf
+            + "    ListItem" + lf + "      Paragraph" + lf + "        PlainText " + q("Word") + lf
+            + "        PlainText " + q(", with ") + lf + "        EmphasizedText" + lf + "          PlainText " + q("styles") + lf
+            + "      NumberedList" + lf + "        ListItem" + lf + "          Paragraph" + lf + "            PlainText " + q("Headings") + lf
+            + "    ListItem" + lf + "      Paragraph" + lf + "        PlainText " + q("Pages") + lf
+            + "  CodeBlock value=" + q("output 1") + " language=" + q("quorum") + lf
+        results:CheckText("debug text", expected, document:ToDebugText())
+        results:CheckText("plain text of paragraph", "Quorum reads three kinds of files:", document:GetChild(2):GetText())
+    end
+
+    action q(text value) returns text
+        text quote = ""
+        quote = quote:GetDoubleQuote()
+        return quote + value + quote
+    end
+
+    action TestNesting
+        results:Begin("Nested writers")
+        Document document
+        document:Paragraph("Read "):Link("https://quorumlanguage.com"):Strong("the guide"):End():Text(".")
+        RichTextConstants constants
+        DocumentNode paragraph = document:GetChild(0)
+        results:CheckInteger("children", 3, paragraph:GetChildCount())
+        DocumentNode link = paragraph:GetChild(1)
+        results:CheckInteger("link kind", constants:LINK, link:GetKind())
+        results:CheckInteger("link holds the strong text", 1, link:GetChildCount())
+    end
+
+    action TestRuns
+        results:Begin("Runs")
+        Document document
+        document:Paragraph("a "):Strong():Text("b "):Emphasis("c"):End():Text(" d"):Code("e")
+        InlineFlattener flattener
+        Array<TextRun> runs = flattener:GetRuns(document:GetChild(0))
+        results:CheckInteger("run count", 5, runs:GetSize())
+        Paragraph rebuilt
+        InlineBuilder builder
+        builder:Build(runs, rebuilt)
+        Document first
+        first:Add(document:GetChild(0):Copy())
+        Document second
+        second:Add(rebuilt)
+        results:CheckText("rebuilt tree", first:ToDebugText(), second:ToDebugText())
+    end
+end

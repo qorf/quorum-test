@@ -1,6 +1,6 @@
 # Mixed model references on the made-up data in this folder (see README.md).
 # Adapted from ComputeShaders' Compute/References/MixedModels/example.R to read the made-up
-# btheb_long.csv and dietox.csv here instead of published data, and to print
+# dropout_visits.csv and growth_over_time.csv here instead of published data, and to print
 # every number at full precision.
 # Each model is fitted twice: with lme4's default settings, to show it
 # converges with no warning and no singular fit, and again with the
@@ -41,7 +41,7 @@ show <- function(model) {
 }
 
 # Repeated measures ANCOVA, in the layout of HSAUR3's "Beat the Blues".
-btheb <- read.csv("btheb_long.csv")
+btheb <- read.csv("dropout_visits.csv")
 btheb$treatment <- factor(btheb$treatment, levels = c("TAU", "BtheB"))
 btheb$length <- factor(btheb$length, levels = c("<6m", ">6m"))
 intercepts <- fitBoth(bdi ~ bdi.pre + time + treatment + drug + length + (1 | subject), btheb, FALSE)
@@ -54,7 +54,7 @@ cat("chi-squared", format(comparison$Chisq[2], digits = 15),
     " p", format(comparison[["Pr(>Chisq)"]][2], digits = 15), "\n\n")
 
 # Linear mixed models, in the layout of geepack's dietox, by REML.
-dietox <- read.csv("dietox.csv")
+dietox <- read.csv("growth_over_time.csv")
 show(fitBoth(Weight ~ Time + (1 | Pig), dietox, TRUE))
 show(fitBoth(Weight ~ Time + (1 + Time | Pig), dietox, TRUE))
 show(fitBoth(Weight ~ Time + (1 | Pig) + (0 + Time | Pig), dietox, TRUE))

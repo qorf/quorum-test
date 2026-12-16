@@ -1,0 +1,191 @@
+== Word round trips
+sample writing: Word has no place for a code block's language, so languages such as quorum were left out.
+sample through Word = [Document title="Rich Text in Quorum"
+  Heading level=1
+    PlainText "Rich Text in Quorum"
+  Paragraph
+    PlainText "Quorum reads "
+    StrongText
+      PlainText "three"
+    PlainText " kinds of files: "
+    EmphasizedText
+      PlainText "Markdown"
+    PlainText ", Word and Pages. Code such as "
+    Code "output \"hi\""
+    PlainText " stays code, and "
+    Link address="https://quorumlanguage.com" title="Quorum"
+      PlainText "links"
+    PlainText " stay links."
+  Heading level=2
+    PlainText "Lists"
+  BulletList
+    ListItem
+      Paragraph
+        PlainText "Markdown"
+    ListItem
+      Paragraph
+        PlainText "Word, with "
+        StrongText
+          PlainText "bold "
+          EmphasizedText
+            PlainText "and italic"
+          PlainText " words"
+      NumberedList
+        ListItem
+          Paragraph
+            PlainText "Headings"
+        ListItem
+          Paragraph
+            PlainText "Lists"
+    ListItem
+      Paragraph
+        PlainText "Pages"
+  NumberedList start=3
+    ListItem
+      Paragraph
+        PlainText "Starts at three"
+    ListItem
+      Paragraph
+        PlainText "Goes on"
+  BulletList
+    ListItem taskState=2
+      Paragraph
+        PlainText "Read the plan"
+    ListItem taskState=1
+      Paragraph
+        PlainText "Build it"
+  Heading level=2
+    PlainText "Quotes, code and pictures"
+  BlockQuote
+    Paragraph
+      PlainText "Quoted text on two lines."
+  CodeBlock value="output \"Hello\"\n"
+  Paragraph
+    Image description="A chart of sales rising each month" width=48.0 height=32.0 data mediaType="image/png"
+  Divider
+  Table
+    TableRow header=true
+      TableCell header=true alignment=1
+        Paragraph
+          PlainText "Format"
+      TableCell header=true alignment=2
+        Paragraph
+          PlainText "Reads"
+      TableCell header=true alignment=3
+        Paragraph
+          PlainText "Writes"
+    TableRow
+      TableCell alignment=1
+        Paragraph
+          PlainText "Markdown"
+      TableCell alignment=2
+        Paragraph
+          PlainText "yes"
+      TableCell alignment=3
+        Paragraph
+          PlainText "yes"
+    TableRow
+      TableCell alignment=1
+        Paragraph
+          PlainText "Word"
+      TableCell alignment=2
+        Paragraph
+          PlainText "yes"
+      TableCell alignment=3
+        Paragraph
+          PlainText "yes"
+  Paragraph
+    PlainText "A footnote reference"
+    FootnoteReference label="1"
+    PlainText " and H"
+    StrikeThrough
+      PlainText "2"
+    PlainText "O "
+    StrikeThrough
+      PlainText "old"
+    PlainText " text."
+  Paragraph
+    PlainText "Signs: a < b & c > d, and \"quotes\" in "
+    Link address="page.html?a=1&b=2" title="Say \"hi\""
+      PlainText "a link"
+    PlainText "."
+  FootnoteDefinition label="1"
+    Paragraph
+      PlainText "The footnote's text."
+]
+sample picture pixels = true
+single-paragraph round trip = [Document language="en-GB" author="Michael Williamson"
+  Paragraph
+    PlainText "Walking on imported air"
+]
+simple-list round trip = [Document language="en-GB" author="Michael Williamson"
+  BulletList
+    ListItem
+      Paragraph
+        PlainText "Apple"
+    ListItem
+      Paragraph
+        PlainText "Banana"
+]
+tables round trip = [Document language="en-GB" author="Michael Williamson"
+  Paragraph
+    PlainText "Above"
+  Table
+    TableRow
+      TableCell
+        Paragraph
+          PlainText "Top left"
+      TableCell
+        Paragraph
+          PlainText "Top right"
+    TableRow
+      TableCell
+        Paragraph
+          PlainText "Bottom left"
+      TableCell
+        Paragraph
+          PlainText "Bottom right"
+  Paragraph
+    PlainText "Below"
+]
+footnotes round trip = [Document language="en-GB" author="Michael Williamson"
+  Paragraph
+    PlainText "Ouch"
+    FootnoteReference label="1"
+    PlainText "."
+    FootnoteReference label="2"
+  FootnoteDefinition label="1"
+    Paragraph
+      PlainText "A tachyon walks into a bar."
+  FootnoteDefinition label="2"
+    Paragraph
+      PlainText "Fin."
+]
+strikethrough round trip = [Document language="en-GB" author="Michael Williamson"
+  Paragraph
+    StrikeThrough
+      PlainText "Today's Special: Salmon"
+    PlainText " Sold out"
+]
+underline round trip = [Document language="en-GB" author="Michael Williamson"
+  Paragraph
+    StrongText
+      PlainText "The "
+      UnderlineText
+        PlainText "Sunset"
+      PlainText " Tree"
+]
+text-box round trip = [Document language="en-GB" author="Michael Williamson"
+  Paragraph
+    PlainText "Datum plane"
+]
+tiny-picture reading: A picture has no description, so people who can't see it won't know what it shows.
+tiny-picture round trip = [Document language="en-GB" author="Michael Williamson"
+  Paragraph
+    Image width=10.0 height=10.0 data mediaType="image/png"
+]
+tiny-picture picture pixels = true
+utf8-bom round trip = [Document
+  Paragraph
+    PlainText "This XML has a byte order mark."
+]

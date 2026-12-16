@@ -1,0 +1,63 @@
+package Libraries.Language.Compile.Test
+
+use Libraries.Containers.Array
+use Libraries.Testing.QuorumTest
+use Libraries.Testing.ScriptCheck
+
+/*
+Tests reading and writing documents: every reader and writer through bytes,
+Markdown round trips and all 652 CommonMark specification examples, web
+pages and their Quorum source, Word, Pages and PDF files, editing PDFs,
+and charts written as tagged drawings and read back.
+
+The PDF writer's default fonts are the Mac's own (Arial and others), so
+PortableDocumentTests and the PDF known bugs depend on them.
+
+Copied from RichText's Tests folder on 2026-12-15 (logged in
+plans/Plans/Testing/Removed.md). The suites print one line per check
+through Scripts/Documents/Support/TestResults.quorum, and their fixtures
+are in Data/Documents.
+
+Bytecode only: the scripts read their fixtures from files, which the
+JavaScript File plugin can't do under Node.js, and Python has no File at
+all. None has been tried on Node.js.
+*/
+class DocumentFormatsTester
+    QuorumTest suite = undefined
+    ScriptCheck scripts
+    text path = "Scripts/Documents/Pass/"
+    text support = "Scripts/Documents/Support/"
+    Array<text> helpers
+
+    action Test
+        scripts:SetSuite(suite)
+        if helpers:IsEmpty()
+            helpers:Add(support + "TestResults.quorum")
+            helpers:Add(support + "FixedTextMeasurer.quorum")
+            helpers:Add(support + "CommonMarkHtml.quorum")
+        end
+        scripts:Check(path + "FormatTests", helpers, false, false)
+        scripts:Check(path + "MarkdownWriterTests", helpers, false, false)
+        scripts:Check(path + "CommonMarkSpecTests", helpers, false, false)
+        scripts:Check(path + "WebWriterTests", helpers, false, false)
+        scripts:Check(path + "WebSourceTests", helpers, false, false)
+        scripts:Check(path + "WordTests", helpers, false, false)
+        scripts:Check(path + "PagesTests", helpers, false, false)
+        scripts:Check(path + "PortableDocumentTests", helpers, false, false)
+        scripts:Check(path + "PortableDocumentEditingTests", helpers, false, false)
+        scripts:Check(path + "ChartDrawingTests", helpers, false, false)
+        scripts:Check(path + "ChartStructureTests", helpers, false, false)
+    end
+
+    action GetName returns text
+        return "Document Formats Tests"
+    end
+
+    action GetCompilerTestSuite returns QuorumTest
+        return suite
+    end
+
+    action SetCompilerTestSuite(QuorumTest suite)
+        me:suite = suite
+    end
+end

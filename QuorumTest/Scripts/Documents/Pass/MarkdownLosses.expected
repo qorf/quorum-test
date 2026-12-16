@@ -1,0 +1,12 @@
+Write(Read(front-matter.md)) = the file's text
+Write(Read(html-block.md)) = the file's text
+Write(Read(html-comment.md)) = the file's text
+Write(Read(inline-html.md)) = the file's text
+Write(Read(soft-breaks.md)) = the file's text
+Write(Read(reference-links.md)) = the file's text
+Write(Read(emphasis-markers.md)) = the file's text
+Write(Read(bullet-markers.md)) = the file's text
+Write(Read(setext-heading.md)) = the file's text
+Write(Read(indented-code.md)) = the file's text
+Write(Read(entities.md)) = the file's text
+Write(Read(crlf.md)) = the file's text

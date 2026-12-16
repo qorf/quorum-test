@@ -108,6 +108,13 @@ class QuorumTest is ProcessListener
     integer testersFinished = 0
     TextBuilder testersJson
     boolean javascriptError = false
+    /*
+        Whether the bytecode programs being run open a window (a game, or a
+        chart laid out with Display). On a Mac, such a program's Java must
+        start with -XstartOnFirstThread, as Quorum Studio does. Set by
+        ScriptCheck:CheckWindow. Added 2026-12-15.
+    */
+    boolean showsWindow = false
     text javascriptOutput = ""
     text javascriptErrorOutput = ""
     integer javascriptExitCode = -1
@@ -158,7 +165,9 @@ class QuorumTest is ProcessListener
     GeometryTester geometryChecks
     TextSupportTester textSupportChecks
     FileTester fileChecks
+    BinaryFileWriterTester binaryFileWriterChecks
     ObjReaderTester objReaderChecks
+    FontFileTester fontFileChecks
     DateTimeTester dateTimeChecks
     SystemClassesTester systemClassesChecks
     XmlTester xmlChecks
@@ -171,6 +180,9 @@ class QuorumTest is ProcessListener
     StatisticsTester statisticsChecks
     ChartsTester chartsChecks
     AxisTicksTester axisTicksChecks
+    DocumentsTester documentsChecks
+    DocumentFormatsTester documentFormatsChecks
+    DocumentKnownBugsTester documentKnownBugsChecks
     PhysicsTester physicsChecks
     RenderTreeTester renderTreeChecks
     WorldsTester worldsChecks
@@ -219,7 +231,9 @@ class QuorumTest is ProcessListener
         geometryChecks:SetCompilerTestSuite(me)
         textSupportChecks:SetCompilerTestSuite(me)
         fileChecks:SetCompilerTestSuite(me)
+        binaryFileWriterChecks:SetCompilerTestSuite(me)
         objReaderChecks:SetCompilerTestSuite(me)
+        fontFileChecks:SetCompilerTestSuite(me)
         dateTimeChecks:SetCompilerTestSuite(me)
         systemClassesChecks:SetCompilerTestSuite(me)
         xmlChecks:SetCompilerTestSuite(me)
@@ -231,6 +245,9 @@ class QuorumTest is ProcessListener
         statisticsChecks:SetCompilerTestSuite(me)
         chartsChecks:SetCompilerTestSuite(me)
         axisTicksChecks:SetCompilerTestSuite(me)
+        documentsChecks:SetCompilerTestSuite(me)
+        documentFormatsChecks:SetCompilerTestSuite(me)
+        documentKnownBugsChecks:SetCompilerTestSuite(me)
         physicsChecks:SetTester(tester)
         graphicsCardChecks:SetTester(tester)
         renderTreeChecks:SetTester(tester)
@@ -611,6 +628,10 @@ class QuorumTest is ProcessListener
             fileChecks:Test()
             FinishTester(fileChecks:GetName())
         end
+        if StartTester("BinaryFileWriter")
+            binaryFileWriterChecks:Test()
+            FinishTester(binaryFileWriterChecks:GetName())
+        end
         if StartTester("DateTime")
             dateTimeChecks:Test()
             FinishTester(dateTimeChecks:GetName())
@@ -655,6 +676,10 @@ class QuorumTest is ProcessListener
             objReaderChecks:Test()
             FinishTester(objReaderChecks:GetName())
         end
+        if StartTester("FontFile")
+            fontFileChecks:Test()
+            FinishTester(fontFileChecks:GetName())
+        end
         if StartTester("Compute")
             computeChecks:Test()
             FinishTester(computeChecks:GetName())
@@ -674,6 +699,18 @@ class QuorumTest is ProcessListener
         if StartTester("AxisTicks")
             axisTicksChecks:Test()
             FinishTester(axisTicksChecks:GetName())
+        end
+        if StartTester("Documents")
+            documentsChecks:Test()
+            FinishTester(documentsChecks:GetName())
+        end
+        if StartTester("DocumentFormats")
+            documentFormatsChecks:Test()
+            FinishTester(documentFormatsChecks:GetName())
+        end
+        if StartTester("DocumentKnownBugs")
+            documentKnownBugsChecks:Test()
+            FinishTester(documentKnownBugsChecks:GetName())
         end
 
         text EOL = ""
@@ -1297,6 +1334,10 @@ class QuorumTest is ProcessListener
         Array<text> flags
         flags:Add("-Dstdout.encoding=UTF-8")
         flags:Add("-Dstderr.encoding=UTF-8")
+        Properties properties
+        if showsWindow and properties:IsMac()
+            flags:Add("-XstartOnFirstThread")
+        end
         flags:Add("-jar")
         flags:Add(file:GetAbsolutePath())
 
@@ -1318,6 +1359,16 @@ class QuorumTest is ProcessListener
         result:returnCode = javascriptExitCode
 
         return result
+    end
+
+    /*
+        Sets whether the bytecode programs run next open a window, so that
+        on a Mac they start on the first thread.
+
+        Attribute: Parameter value True for programs that open a window.
+    */
+    action SetShowsWindow(boolean value)
+        showsWindow = value
     end
 
     action RunPython(text script) returns CompilerTestResult

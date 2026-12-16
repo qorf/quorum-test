@@ -1,0 +1,28 @@
+== PDF writer
+sample written = true
+sample saved = true
+sample problems = 0
+the same document gives the same file = true
+the file starts as a PDF = true
+the file is tagged = true
+the picture has its description = true
+the table has header cells = true
+sample-no-language written = true
+sample-no-language saved = true
+sample-no-language problems = 1
+  sample-no-language: The document has no language, so screen readers may read it in the wrong voice, and the file doesn't meet PDF/UA. Use SetLanguage to give one.
+kitchen-sink written = true
+kitchen-sink saved = true
+kitchen-sink problems = 0
+fixture written = true
+fixture saved = true
+fixture problems = 1
+  fixture: Some characters, such as 🎉, have no glyph in the fonts and were left out.
+fixture3 written = true
+fixture3 saved = true
+fixture3 problems = 1
+  fixture3: The document has no title; PDF/UA needs one. Give it a title or a level 1 heading.
+sample-content written = true
+sample-content saved = true
+sample-content problems = 0
+an empty document still makes a page = true

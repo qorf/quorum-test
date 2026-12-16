@@ -1,0 +1,35 @@
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Interface.Controls.Charts.ScatterPlot
+
+/*
+    Saves a scatter plot as a tagged PDF with ChartPortableDocumentWriter,
+    reads it back and prints the file's page, language and structure
+    tree, through Scripts/Charts/Support/ChartPortableDocumentCheck.quorum.
+    A window shows the chart while it is laid out and closes by itself.
+
+    The data is imaginary: rain and sun for four months.
+    Each point is a month: sun across, rain up.
+
+    Known bug, found 2026-12-15: after the four points, the PDF has a fifth
+    list item with an empty label and an empty body, which a screen reader
+    would announce with nothing to say. The .expected file has only the four
+    points, so this fails until the empty item is gone.
+*/
+class Main
+    action Main
+        check
+            text lf = ""
+            lf = lf:GetLineFeed()
+            DataFrame frame
+            frame:LoadFromCommaSeparatedValue("Month,Rain,Sun" + lf + "April,3,6" + lf + "May,5,4" + lf + "June,2,8" + lf + "July,4,7" + lf)
+            frame:AddSelectedColumns("Sun")
+            frame:AddSelectedColumns("Rain")
+            ScatterPlot chart = frame:ScatterPlot()
+            chart:SetTitle("Rainfall")
+            ChartPortableDocumentCheck pdf
+            pdf:Check(chart, "ScatterPlot")
+        detect e
+            output "ScatterPlot unexpected error: " + e:GetErrorMessage()
+        end
+    end
+end

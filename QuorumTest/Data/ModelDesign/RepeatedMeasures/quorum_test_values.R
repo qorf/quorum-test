@@ -52,14 +52,14 @@ show <- function(label, fit) {
   }
 }
 
-anx <- read.csv("anxiety_long.csv"); anx$id <- factor(anx$id)
+anx <- read.csv("one_between_one_within_long.csv"); anx$id <- factor(anx$id)
 show("ANXIETY: group between, time within", aov_car(score ~ group + Error(id/time), data = anx, type = 2))
-wl <- read.csv("weightloss_long.csv"); wl$id <- factor(wl$id)
+wl <- read.csv("one_between_two_within_long.csv"); wl$id <- factor(wl$id)
 show("WEIGHTLOSS: exercises between, diet and time within", aov_car(score ~ exercises + Error(id/(diet * time)), data = wl, type = 2))
-obk <- read.csv("obk_long.csv"); obk$id <- factor(obk$id); obk$hour <- factor(obk$hour)
+obk <- read.csv("two_between_two_within_long.csv"); obk$id <- factor(obk$id); obk$hour <- factor(obk$hour)
 show("OBRIEN_KAISER, Type II: treatment and gender between, phase and hour within (unbalanced)",
      aov_car(value ~ treatment * gender + Error(id/(phase * hour)), data = obk, type = 2))
-obk_age <- read.csv("obk_long.csv"); obk_age$id <- factor(obk_age$id); obk_age$hour <- factor(obk_age$hour)
+obk_age <- read.csv("two_between_two_within_long.csv"); obk_age$id <- factor(obk_age$id); obk_age$hour <- factor(obk_age$hour)
 obk_age$treatment <- factor(obk_age$treatment); obk_age$gender <- factor(obk_age$gender); obk_age$phase <- factor(obk_age$phase)
 show("COVARIATE: the same with age held constant, Type II (repeated measures ANCOVA)",
      suppressWarnings(aov_car(value ~ treatment * gender + age + Error(id/(phase * hour)), data = obk_age, factorize = FALSE, type = 2)))

@@ -21,19 +21,19 @@ lv <- function(f) sort(levels(factor(f)), method = "radix")
 hasties <- function(x) any(duplicated(x))
 
 # ------------------------------------------------------------------ data
-sleep <- D("sleep"); mtcars <- D("mtcars"); gw <- D("genderweight")
-plant <- D("plantgrowth"); chick <- D("chickwts"); insect <- D("insectsprays")
-tooth <- D("toothgrowth"); warp <- D("warpbreaks"); job <- D("jobsatisfaction")
-a3 <- D("anova3_unbalanced"); iris <- D("iris"); multi <- D("multivariate")
-faith <- D("faithful"); airq <- D("airquality"); swiss <- D("swiss"); longley <- D("longley")
-usa <- D("usarrests"); hec <- D("haireyecolor"); survey <- D("survey"); mice2 <- D("mice2")
-selfe <- D("selfesteem"); rma <- D("rm_anova"); rmw <- D("rm_anova_wide"); rmwl <- D("rm_anova_wide_long")
-anx <- D("anxiety"); mau <- D("mixed_anova_unbalanced"); perf <- D("performance"); wl <- D("weightloss")
-chi2i <- D("chi2_independence"); mcn <- D("chi2_mcnemar"); mcp <- D("mcnemar_performance")
-coch <- D("cochran"); task <- D("taskachievment")
+sleep <- D("paired_two_conditions"); mtcars <- D("cars"); gw <- D("two_groups_far_apart")
+plant <- D("three_groups"); chick <- D("six_unequal_groups"); insect <- D("six_count_groups")
+tooth <- D("two_factors_interaction"); warp <- D("two_factors_counts"); job <- D("two_factors_unbalanced")
+a3 <- D("three_factors_unbalanced"); iris <- D("three_groups_four_measures"); multi <- D("two_groups_three_measures")
+faith <- D("bimodal_pairs"); airq <- D("skewed_with_missing"); swiss <- D("five_predictors"); longley <- D("collinear_series")
+usa <- D("one_dominant_component"); hec <- D("three_category_counts"); survey <- D("small_expected_counts"); mice2 <- D("before_after")
+selfe <- D("three_times"); rma <- D("two_within_missing"); rmw <- D("four_times_wide"); rmwl <- D("four_times")
+anx <- D("mixed_three_groups"); mau <- D("mixed_unbalanced"); perf <- D("two_between_one_within"); wl <- D("one_between_two_within")
+chi2i <- D("two_by_two_table"); mcn <- D("paired_yes_no"); mcp <- D("paired_approval")
+coch <- D("three_days_yes_no"); task <- D("three_tasks_yes_no")
 
 # ------------------------------------------------------------------ 1, 2 one sample
-one <- list(sleep = list(sleep$extra, 0), mtcars = list(mtcars$mpg, 20), genderweight = list(gw$weight, 75))
+one <- list(paired_two_conditions = list(sleep$extra, 0), cars = list(mtcars$mpg, 20), two_groups_far_apart = list(gw$weight, 75))
 for (cs in names(one)) {
   x <- one[[cs]][[1]]; mu <- one[[cs]][[2]]
   tt <- t.test(x, mu = mu)
@@ -58,8 +58,8 @@ for (cs in names(one)) {
 }
 
 # ------------------------------------------------------------------ 3, 11 two samples
-two <- list(sleep = list(sleep, "extra", "group"), mtcars = list(mtcars, "mpg", "am"),
-            genderweight = list(gw, "weight", "group"))
+two <- list(paired_two_conditions = list(sleep, "extra", "group"), cars = list(mtcars, "mpg", "am"),
+            two_groups_far_apart = list(gw, "weight", "group"))
 for (cs in names(two)) {
   df <- two[[cs]][[1]]; y <- df[[two[[cs]][[2]]]]; g <- factor(df[[two[[cs]][[3]]]])
   L <- lv(g); x1 <- y[g == L[1]]; x2 <- y[g == L[2]]
@@ -83,8 +83,8 @@ for (cs in names(two)) {
 
 # ------------------------------------------------------------------ 4, 13 paired
 sl <- sleep[order(sleep$ID), ]
-pairs <- list(sleep = list(sl$extra[sl$group == "G1"], sl$extra[sl$group == "G2"], "G1 minus G2, paired by ID"),
-              mice2 = list(mice2$before, mice2$after, "before minus after"))
+pairs <- list(paired_two_conditions = list(sl$extra[sl$group == "G1"], sl$extra[sl$group == "G2"], "G1 minus G2, paired by ID"),
+              before_after = list(mice2$before, mice2$after, "before minus after"))
 for (cs in names(pairs)) {
   a <- pairs[[cs]][[1]]; b <- pairs[[cs]][[2]]; nt <- pairs[[cs]][[3]]
   tt <- t.test(a, b, paired = TRUE)
@@ -106,8 +106,8 @@ for (cs in names(pairs)) {
 }
 
 # ------------------------------------------------------------------ 5, 6, 12, 24-25, 28-31 one factor
-ow <- list(plantgrowth = list(plant, "weight", "group"), chickwts = list(chick, "weight", "feed"),
-           insectsprays = list(insect, "count", "spray"))
+ow <- list(three_groups = list(plant, "weight", "group"), six_unequal_groups = list(chick, "weight", "feed"),
+           six_count_groups = list(insect, "count", "spray"))
 for (cs in names(ow)) {
   df <- ow[[cs]][[1]]; y <- df[[ow[[cs]][[2]]]]; g <- factor(df[[ow[[cs]][[3]]]])
   a <- anova(lm(y ~ g))
@@ -132,11 +132,11 @@ for (cs in names(ow)) {
     add("tukey", cs, paste0("diff:", pairname(p2[1], p2[2])), sgn * tk[r, "diff"], "diff:A-B = mean(A) - mean(B)")
     add("tukey", cs, paste0("p:", pairname(p2[1], p2[2])), tk[r, "p adj"])
   }
-  if (cs %in% c("plantgrowth", "insectsprays")) {
+  if (cs %in% c("three_groups", "six_count_groups")) {
     gh <- games_howell_test(data.frame(y = y, g = g), y ~ g)
     for (i in seq_len(nrow(gh))) add("games_howell", cs, paste0("p:", pairname(gh$group1[i], gh$group2[i])), gh$p.adj[i])
   }
-  if (cs %in% c("plantgrowth", "chickwts")) {
+  if (cs %in% c("three_groups", "six_unequal_groups")) {
     pp <- pairwise.t.test(y, g, p.adjust.method = "bonferroni", pool.sd = TRUE)$p.value
     pu <- pairwise.t.test(y, g, p.adjust.method = "bonferroni", pool.sd = FALSE)$p.value
     for (i in rownames(pp)) for (j in colnames(pp)) if (!is.na(pp[i, j])) {
@@ -144,7 +144,7 @@ for (cs in names(ow)) {
       add("pairwise_t_bonferroni", cs, paste0("p_unpooled:", pairname(i, j)), pu[i, j], "Welch t per pair, Bonferroni")
     }
   }
-  if (cs %in% c("insectsprays", "chickwts")) {
+  if (cs %in% c("six_count_groups", "six_unequal_groups")) {
     dn <- dunn_test(data.frame(y = y, g = g), y ~ g, p.adjust.method = "bonferroni")
     mr <- tapply(rank(y), g, mean)
     for (i in seq_len(nrow(dn))) {
@@ -158,9 +158,9 @@ for (cs in names(ow)) {
 }
 
 # ------------------------------------------------------------------ 7 factorial Type II
-fac <- list(toothgrowth = list(tooth, "len", c("supp", "dose")), warpbreaks = list(warp, "breaks", c("wool", "tension")),
-            jobsatisfaction = list(job, "score", c("gender", "education_level")),
-            anova3_unbalanced = list(a3, "Cholesterol", c("Sex", "Risk", "Drug")))
+fac <- list(two_factors_interaction = list(tooth, "len", c("supp", "dose")), two_factors_counts = list(warp, "breaks", c("wool", "tension")),
+            two_factors_unbalanced = list(job, "score", c("gender", "education_level")),
+            three_factors_unbalanced = list(a3, "Cholesterol", c("Sex", "Risk", "Drug")))
 for (cs in names(fac)) {
   df <- fac[[cs]][[1]]; dv <- fac[[cs]][[2]]; fs <- fac[[cs]][[3]]
   df <- df[complete.cases(df[, c(dv, fs)]), ]
@@ -230,17 +230,17 @@ rm_case <- function(route, cs, df, dv, id, between, within, note = "") {
 rmac <- rma[!(rma$Subject %in% rma$Subject[is.na(rma$DesireToKill)]), ]
 nrm <- sprintf("%d subjects with a missing DesireToKill dropped (%d left)", length(unique(rma$Subject)) - length(unique(rmac$Subject)), length(unique(rmac$Subject)))
 rmd <- aggregate(DesireToKill ~ Subject + Disgustingness, data = rmac, FUN = mean)
-rm_case("repeated_anova", "selfesteem", selfe, "score", "id", character(0), "time")
-rm_case("repeated_anova", "rm_anova_disgust", rmd, "DesireToKill", "Subject", character(0), "Disgustingness",
+rm_case("repeated_anova", "three_times", selfe, "score", "id", character(0), "time")
+rm_case("repeated_anova", "one_within_two_levels", rmd, "DesireToKill", "Subject", character(0), "Disgustingness",
         paste(nrm, "; mean over Frighteningness per subject"))
-rm_case("repeated_anova", "rm_anova_two_within", rmac, "DesireToKill", "Subject", character(0),
+rm_case("repeated_anova", "two_within", rmac, "DesireToKill", "Subject", character(0),
         c("Disgustingness", "Frighteningness"), nrm)
-rm_case("repeated_anova", "rm_anova_wide", rmwl, "score", "id", character(0), "time", "9 people at four times")
-rm_case("mixed_anova", "anxiety", anx, "score", "id", "group", "time")
-rm_case("mixed_anova", "mixed_anova_unbalanced", mau, "Scores", "Subject", "Group", "Time")
-rm_case("mixed_anova", "performance", perf, "score", "id", c("gender", "stress"), "time")
-obk <- D("obk_long")
-rm_case("mixed_anova", "obk_long", obk, "value", "id", c("treatment", "gender"), c("phase", "hour"))
+rm_case("repeated_anova", "four_times_wide", rmwl, "score", "id", character(0), "time", "9 people at four times")
+rm_case("mixed_anova", "mixed_three_groups", anx, "score", "id", "group", "time")
+rm_case("mixed_anova", "mixed_unbalanced", mau, "Scores", "Subject", "Group", "Time")
+rm_case("mixed_anova", "two_between_one_within", perf, "score", "id", c("gender", "stress"), "time")
+obk <- D("two_between_two_within")
+rm_case("mixed_anova", "two_between_two_within", obk, "value", "id", c("treatment", "gender"), c("phase", "hour"))
 
 mau_route <- function(cs, res, src, note) {
   r <- res[[src]]
@@ -248,21 +248,21 @@ mau_route <- function(cs, res, src, note) {
     add("mauchly", cs, q, r[q], paste0(note, sprintf("; n = error df %d", r["edf"]),
                                        if (q == "hf") "; uncapped" else ""))
 }
-mau_route("selfesteem", rm_case("tmp", "x", selfe, "score", "id", character(0), "time"), "time", "time")
-mau_route("weightloss", rm_case("tmp", "x", wl, "score", "id", "exercises", c("diet", "time")), "time",
+mau_route("three_times", rm_case("tmp", "x", selfe, "score", "id", character(0), "time"), "time", "time")
+mau_route("one_between_two_within", rm_case("tmp", "x", wl, "score", "id", "exercises", c("diet", "time")), "time",
           "time, with exercises between and diet also within (6 within cells)")
-mau_route("weightloss_diet_time", rm_case("tmp", "x", wl, "score", "id", "exercises", c("diet", "time")), "diet:time",
+mau_route("one_between_two_within_diet_time", rm_case("tmp", "x", wl, "score", "id", "exercises", c("diet", "time")), "diet:time",
           "diet:time, with exercises between (6 within cells)")
-mau_route("anxiety", rm_case("tmp", "x", anx, "score", "id", "group", "time"), "time", "time, group between")
+mau_route("mixed_three_groups", rm_case("tmp", "x", anx, "score", "id", "group", "time"), "time", "time, group between")
 obkres <- rm_case("tmp", "x", obk, "value", "id", c("treatment", "gender"), c("phase", "hour"))
-mau_route("obk_long_hour", obkres, "hour", "hour, treatment and gender between, phase also within (15 within cells)")
-mau_route("obk_long_phase_hour", obkres, "phase:hour", "phase:hour, treatment and gender between (15 within cells)")
+mau_route("two_between_two_within_hour", obkres, "hour", "hour, treatment and gender between, phase also within (15 within cells)")
+mau_route("two_between_two_within_phase_hour", obkres, "phase:hour", "phase:hour, treatment and gender between (15 within cells)")
 rows <- rows[!vapply(rows, function(r) r$route == "tmp", TRUE)]
 
 # ------------------------------------------------------------------ 10 MANOVA
-man <- list(iris = list(iris, c("Sepal.Length", "Sepal.Width", "Petal.Length", "Petal.Width"), "Species"),
-            multivariate = list(multi, c("Fever", "Pressure", "Aches"), "Condition"),
-            mtcars = list(mtcars, c("mpg", "hp"), "am"))
+man <- list(three_groups_four_measures = list(iris, c("Sepal.Length", "Sepal.Width", "Petal.Length", "Petal.Width"), "Species"),
+            two_groups_three_measures = list(multi, c("Fever", "Pressure", "Aches"), "Condition"),
+            cars = list(mtcars, c("mpg", "hp"), "am"))
 tests <- c(Pillai = "pillai", Wilks = "wilks", "Hotelling-Lawley" = "hotelling_lawley", Roy = "roy")
 for (cs in names(man)) {
   df <- man[[cs]][[1]]; Y <- as.matrix(df[, man[[cs]][[2]]]); g <- factor(df[[man[[cs]][[3]]]])
@@ -300,12 +300,12 @@ fr <- function(cs, df, dv, id, w) {
   add("friedman", cs, "chi2", f$statistic, "tie corrected"); add("friedman", cs, "df", f$parameter)
   add("friedman", cs, "p", f$p.value)
 }
-fr("selfesteem", selfe, "score", "id", "time")
-fr("rm_anova_wide", rmwl, "score", "id", "time")
+fr("three_times", selfe, "score", "id", "time")
+fr("four_times_wide", rmwl, "score", "id", "time")
 
 # ------------------------------------------------------------------ 15, 16 correlation
-cor_cases <- list(mtcars = list(mtcars$mpg, mtcars$wt), faithful = list(faith$eruptions, faith$waiting),
-                  airquality = list(airq$Ozone, airq$Temp))
+cor_cases <- list(cars = list(mtcars$mpg, mtcars$wt), bimodal_pairs = list(faith$eruptions, faith$waiting),
+                  skewed_with_missing = list(airq$Ozone, airq$Temp))
 for (cs in names(cor_cases)) {
   x <- cor_cases[[cs]][[1]]; y <- cor_cases[[cs]][[2]]; ok <- complete.cases(x, y); x <- x[ok]; y <- y[ok]
   nt <- if (!all(ok)) sprintf("complete pairs only (%d of %d)", sum(ok), length(ok)) else ""
@@ -322,9 +322,9 @@ for (cs in names(cor_cases)) {
 }
 
 # ------------------------------------------------------------------ 17 regression
-regs <- list(mtcars = list(mtcars, mpg ~ wt + hp),
-             swiss = list(swiss, Fertility ~ Agriculture + Examination + Education + Catholic + Infant.Mortality),
-             longley = list(longley, Employed ~ GNP.deflator + GNP + Unemployed + Armed.Forces + Population + Year))
+regs <- list(cars = list(mtcars, mpg ~ wt + hp),
+             five_predictors = list(swiss, Fertility ~ Agriculture + Examination + Education + Catholic + Infant.Mortality),
+             collinear_series = list(longley, Employed ~ GNP.deflator + GNP + Unemployed + Armed.Forces + Population + Year))
 for (cs in names(regs)) {
   s <- summary(lm(regs[[cs]][[2]], data = regs[[cs]][[1]]))
   f <- s$fstatistic
@@ -342,9 +342,9 @@ for (cs in names(regs)) {
 # ------------------------------------------------------------------ 18, 19, 22, 32 contingency tables
 sv <- survey[complete.cases(survey[, c("Smoke", "Exer")]), ]
 chi2i$sex <- factor(chi2i$sex); chi2i$target <- factor(chi2i$target)
-ctab <- list(survey = list(table(sv$Smoke, sv$Exer), "Smoke by Exer, complete cases"),
-             haireyecolor = list(table(hec$Hair, hec$Eye), "Hair by Eye"),
-             chi2_independence = list(table(chi2i$sex, chi2i$target), "sex by target"))
+ctab <- list(small_expected_counts = list(table(sv$Smoke, sv$Exer), "Smoke by Exer, complete cases"),
+             three_category_counts = list(table(hec$Hair, hec$Eye), "Hair by Eye"),
+             two_by_two_table = list(table(chi2i$sex, chi2i$target), "sex by target"))
 for (cs in names(ctab)) {
   tb <- ctab[[cs]][[1]]; nt <- ctab[[cs]][[2]]
   c0 <- suppressWarnings(chisq.test(tb, correct = FALSE))
@@ -356,8 +356,8 @@ for (cs in names(ctab)) {
   }
   add("chisq_independence", cs, "cramers_v", sqrt(c0$statistic / (sum(tb) * (min(dim(tb)) - 1))), "no bias correction")
 }
-gof <- list(survey = list(table(survey$Smoke), "Smoke, 1 missing dropped, equal proportions"),
-            haireyecolor = list(table(hec$Eye), "Eye, equal proportions"))
+gof <- list(small_expected_counts = list(table(survey$Smoke), "Smoke, 1 missing dropped, equal proportions"),
+            three_category_counts = list(table(hec$Eye), "Eye, equal proportions"))
 for (cs in names(gof)) {
   c0 <- chisq.test(gof[[cs]][[1]])
   add("chisq_goodness_of_fit", cs, "chi2", c0$statistic, gof[[cs]][[2]])
@@ -365,15 +365,15 @@ for (cs in names(gof)) {
   add("chisq_goodness_of_fit", cs, "p", c0$p.value, gof[[cs]][[2]])
 }
 sv2 <- survey[complete.cases(survey[, c("Sex", "Smoke")]), ]
-cv <- list(survey = list(table(sv2$Sex, sv2$Smoke), "Sex by Smoke, complete cases"),
-           haireyecolor = list(table(hec$Hair, hec$Sex), "Hair by Sex"))
+cv <- list(small_expected_counts = list(table(sv2$Sex, sv2$Smoke), "Sex by Smoke, complete cases"),
+           three_category_counts = list(table(hec$Hair, hec$Sex), "Hair by Sex"))
 for (cs in names(cv)) {
   tb <- cv[[cs]][[1]]; c0 <- suppressWarnings(chisq.test(tb, correct = FALSE))
   add("cramers_v", cs, "v", sqrt(c0$statistic / (sum(tb) * (min(dim(tb)) - 1))), paste(cv[[cs]][[2]], "; no Yates, no bias correction"))
   add("cramers_v", cs, "chi2", c0$statistic, cv[[cs]][[2]]); add("cramers_v", cs, "df", c0$parameter, cv[[cs]][[2]])
   add("cramers_v", cs, "p", c0$p.value, cv[[cs]][[2]])
 }
-pc <- list(survey = ctab$survey[[1]], haireyecolor = ctab$haireyecolor[[1]])
+pc <- list(small_expected_counts = ctab$small_expected_counts[[1]], three_category_counts = ctab$three_category_counts[[1]])
 for (cs in names(pc)) {
   tb <- pc[[cs]]; L <- rownames(tb); prs <- combn(L, 2); m <- ncol(prs)
   for (k in seq_len(m)) {
@@ -393,8 +393,8 @@ for (cs in names(pc)) {
 }
 
 # ------------------------------------------------------------------ 20 McNemar
-mc <- list(chi2_mcnemar = list(table(mcn$treatment_X, mcn$treatment_Y), "treatment_X by treatment_Y"),
-           mcnemar_performance = list(table(mcp$survey1, mcp$survey2), "survey1 by survey2"))
+mc <- list(paired_yes_no = list(table(mcn$treatment_X, mcn$treatment_Y), "treatment_X by treatment_Y"),
+           paired_approval = list(table(mcp$survey1, mcp$survey2), "survey1 by survey2"))
 for (cs in names(mc)) {
   tb <- mc[[cs]][[1]]; nt <- mc[[cs]][[2]]; b <- tb[1, 2]; cc <- tb[2, 1]
   m0 <- mcnemar.test(tb, correct = FALSE); m1 <- mcnemar.test(tb, correct = TRUE)
@@ -409,12 +409,12 @@ cq <- function(cs, df, dv, id, w, nt) {
   r <- cochran_qtest(df, as.formula(paste(dv, "~", w, "|", id)))
   add("cochran_q", cs, "Q", r$statistic, nt); add("cochran_q", cs, "df", r$df, nt); add("cochran_q", cs, "p", r$p, nt)
 }
-cq("cochran", coch, "Energetic", "Subject", "Time", "Energetic by Time")
-cq("taskachievment", task, "success", "participant", "task", "success by task")
+cq("three_days_yes_no", coch, "Energetic", "Subject", "Time", "Energetic by Time")
+cq("three_tasks_yes_no", task, "success", "participant", "task", "success by task")
 
 # ------------------------------------------------------------------ 23 PCA, KMO, Bartlett (by formula)
-pca <- list(usarrests = usa[, c("Murder", "Assault", "UrbanPop", "Rape")],
-            iris = iris[, 1:4], swiss = swiss[, -1])
+pca <- list(one_dominant_component = usa[, c("Murder", "Assault", "UrbanPop", "Rape")],
+            three_groups_four_measures = iris[, 1:4], five_predictors = swiss[, -1])
 for (cs in names(pca)) {
   X <- as.matrix(pca[[cs]]); R <- cor(X); n <- nrow(X); p <- ncol(X)
   ev <- eigen(R, symmetric = TRUE, only.values = TRUE)$values
@@ -434,8 +434,8 @@ sw <- function(cs, x, g = NULL) {
   if (is.null(g)) { s <- shapiro.test(x); add("shapiro", cs, "W", s$statistic); add("shapiro", cs, "p", s$p.value); return() }
   for (l in lv(g)) { s <- shapiro.test(x[g == l]); add("shapiro", cs, paste0("W:", l), s$statistic); add("shapiro", cs, paste0("p:", l), s$p.value) }
 }
-sw("faithful", faith$waiting); sw("mtcars", mtcars$mpg)
-sw("plantgrowth", plant$weight, plant$group); sw("toothgrowth", tooth$len, tooth$supp)
+sw("bimodal_pairs", faith$waiting); sw("cars", mtcars$mpg)
+sw("three_groups", plant$weight, plant$group); sw("two_factors_interaction", tooth$len, tooth$supp)
 
 # ------------------------------------------------------------------ 27 Box's M (by formula)
 boxm <- function(cs, Y, g) {
@@ -455,8 +455,8 @@ boxm <- function(cs, Y, g) {
   add("box_m", cs, "F", F, paste(nt, "; F approximation")); add("box_m", cs, "F_df1", df1, nt)
   add("box_m", cs, "F_df2", df2, nt); add("box_m", cs, "F_p", pf(F, df1, df2, lower.tail = FALSE), nt)
 }
-boxm("iris", iris[, 1:4], iris$Species)
-boxm("multivariate", multi[, c("Fever", "Pressure", "Aches")], multi$Condition)
+boxm("three_groups_four_measures", iris[, 1:4], iris$Species)
+boxm("two_groups_three_measures", multi[, c("Fever", "Pressure", "Aches")], multi$Condition)
 
 out <- do.call(rbind, rows)
 write.csv(out, "r_values.csv", row.names = FALSE, na = "")

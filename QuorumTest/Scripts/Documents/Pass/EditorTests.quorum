@@ -1,0 +1,163 @@
+/*
+    Copied from RichText's Tests/EditorTests.quorum on 2026-12-15 for the
+    Documents testers. TestResults prints every check (see
+    Scripts/Documents/Support/TestResults.quorum), and fixture paths point
+    to Data/Documents.
+*/
+use Libraries.Containers.Array
+use Libraries.Data.Documents.all
+use Libraries.Data.Formats.Markdown.MarkdownReader
+use Libraries.Data.Formats.Markdown.MarkdownWriter
+use Libraries.Interface.Controls.Support.DocumentLayoutBuilder
+use Libraries.Interface.Controls.Support.DocumentEditor
+
+/*
+    Edits documents through their plain text, as RichTextBox does, and
+    checks the documents by writing them as Markdown.
+*/
+class Main
+    TestResults results
+    DocumentEditor editor
+    DocumentLayoutBuilder builder
+    text lf = ""
+
+    action Main
+        lf = lf:GetLineFeed()
+        results:Begin("Typing")
+        Start("Hello **bold** world")
+        integer caret = editor:InsertText(5, ",")
+        Expect("comma goes in plain text", "Hello, **bold** world")
+        results:CheckInteger("caret after comma", 6, caret)
+        caret = editor:InsertText(11, "er")
+        Expect("typing at the end of bold continues it", "Hello, **bolder** world")
+        caret = editor:InsertText(7, "x")
+        Expect("typing before bold stays plain", "Hello, x**bolder** world")
+
+        Start("[link](http://a.b) after")
+        caret = editor:InsertText(4, "s")
+        Expect("typing at the end of a link doesn't extend it", "[link](http://a.b)s after")
+        caret = editor:InsertText(2, "N")
+        Expect("typing inside a link extends it", "[liNnk](http://a.b)s after")
+
+        results:Begin("Enter")
+        Start("First second")
+        caret = editor:SplitAt(5)
+        Expect("splits a paragraph", "First" + lf + lf + "&#32;second")
+        results:CheckInteger("caret at new block", 6, caret)
+
+        Start("# Title")
+        caret = editor:SplitAt(7)
+        caret = editor:InsertText(caret, "Body")
+        Expect("Enter at the end of a heading makes a paragraph", "# Title" + lf + lf + "Body")
+
+        Start("- one" + lf + "- two")
+        caret = editor:SplitAt(3)
+        caret = editor:InsertText(caret, "and a half")
+        Expect("Enter in a list item makes an item", "- one" + lf + "- and a half" + lf + "- two")
+
+        Start("- one" + lf + "- two")
+        caret = editor:SplitAt(3)
+        caret = editor:SplitAt(caret)
+        caret = editor:InsertText(caret, "out")
+        Expect("Enter in an empty item leaves the list", "- one" + lf + lf + "out" + lf + lf + "- two")
+
+        Start("```" + lf + "a" + lf + "b" + lf + "```")
+        caret = editor:SplitAt(1)
+        Expect("Enter in code adds a line", "```" + lf + "a" + lf + lf + "b" + lf + "```")
+
+        results:Begin("Deleting")
+        Start("Hello world")
+        caret = editor:DeleteBackward(5)
+        Expect("Backspace deletes a character", "Hell world")
+        results:CheckInteger("caret moves back", 4, caret)
+
+        Start("One" + lf + lf + "Two")
+        caret = editor:DeleteBackward(4)
+        Expect("Backspace at a block start joins blocks", "OneTwo")
+        results:CheckInteger("caret at the join", 3, caret)
+
+        Start("# Head" + lf + lf + "**Body** text")
+        caret = editor:DeleteForward(4)
+        Expect("Delete at a block end joins and keeps styles", "# Head**Body** text")
+
+        Start("Alpha" + lf + lf + "Beta" + lf + lf + "Gamma")
+        caret = editor:DeleteRange(2, 13)
+        Expect("deleting across blocks removes the middle", "Almma")
+
+        Start("Before" + lf + lf + "***" + lf + lf + "After")
+        caret = editor:DeleteBackward(8)
+        Expect("Backspace after a divider removes it", "Before" + lf + lf + "After")
+
+        Start("- one" + lf + "- two" + lf + "- three")
+        caret = editor:DeleteRange(3, 8)
+        Expect("joining list items", "- onethree")
+
+        Start("Smile 😀 now")
+        caret = editor:DeleteBackward(8)
+        Expect("Backspace deletes a whole emoji", "Smile  now")
+
+        results:Begin("Formatting")
+        Start("Make this bold")
+        boolean turned = editor:ToggleStyle(5, 9, editor:STRONG)
+        Expect("strong on a selection", "Make **this** bold")
+        turned = editor:ToggleStyle(5, 9, editor:STRONG)
+        Expect("strong toggles off", "Make this bold")
+        turned = editor:ToggleStyle(0, 14, editor:EMPHASIS)
+        turned = editor:ToggleStyle(5, 9, editor:EMPHASIS)
+        Expect("emphasis off in the middle", "*Make* this *bold*")
+
+        Start("Type here")
+        turned = editor:ToggleStyle(9, 9, editor:STRONG)
+        caret = editor:InsertText(9, "x")
+        Expect("style for the next text typed", "Type here**x**")
+        caret = editor:InsertText(caret, "y")
+        Expect("the typing style continues", "Type here**xy**")
+
+        Start("One" + lf + lf + "Two")
+        turned = editor:ToggleStyle(1, 6, editor:UNDERLINE)
+        results:CheckText("underline across blocks", "Document" + lf + "  Paragraph" + lf + "    PlainText " + Quote("O") + lf + "    UnderlineText" + lf + "      PlainText " + Quote("ne") + lf + "  Paragraph" + lf + "    UnderlineText" + lf + "      PlainText " + Quote("Tw") + lf + "    PlainText " + Quote("o") + lf, editor:GetDocument():ToDebugText())
+
+        Start("Title" + lf + lf + "Body")
+        editor:SetHeadingLevel(0, 0, 1)
+        Expect("paragraph to heading", "# Title" + lf + lf + "Body")
+        editor:SetHeadingLevel(2, 2, 3)
+        Expect("heading level change", "### Title" + lf + lf + "Body")
+        editor:SetHeadingLevel(0, 0, 0)
+        Expect("heading to paragraph", "Title" + lf + lf + "Body")
+
+        Start("One" + lf + lf + "Two" + lf + lf + "Three")
+        editor:ToggleList(0, 7, false)
+        Expect("paragraphs into a bulleted list", "- One" + lf + "- Two" + lf + lf + "Three")
+        editor:ToggleList(0, 0, true)
+        Expect("bullets become numbers", "1. One" + lf + "2. Two" + lf + lf + "Three")
+        editor:ToggleList(0, 5, true)
+        Expect("numbers back to paragraphs", "One" + lf + lf + "Two" + lf + lf + "Three")
+
+        results:Report()
+    end
+
+    action Quote(text value) returns text
+        text quote = ""
+        quote = quote:GetDoubleQuote()
+        return quote + value + quote
+    end
+
+    action Start(text markdown)
+        MarkdownReader reader
+        Document document = reader:Read(markdown)
+        DocumentLayoutBuilder fresh
+        builder = fresh
+        DocumentEditor freshEditor
+        editor = freshEditor
+        editor:SetDocument(document, builder, 600)
+    end
+
+    action Expect(text name, text markdown)
+        MarkdownWriter writer
+        text written = writer:Write(editor:GetDocument())
+        if written:EndsWith(lf)
+            written = written:GetSubtext(0, written:GetSize() - 1)
+        end
+        results:CheckText(name, markdown, written)
+    end
+end

@@ -1,0 +1,4 @@
+OpenForWrite, WriteBytes([1 2 3 4 5]): file = [1 2 3 4 5]
+OpenForWrite again, WriteBytes([6 7]): file = [6 7]
+OpenForWriteAppend, WriteBytes([8 9 10]): file = [6 7 8 9 10]
+OpenForWriteAppend of a missing file, WriteBytes([11]): file = [11]

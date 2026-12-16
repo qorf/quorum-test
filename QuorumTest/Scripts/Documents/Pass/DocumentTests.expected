@@ -1,0 +1,47 @@
+== Document verbs
+debug text = [Document title="Rich Text" language="en"
+  Heading level=1
+    PlainText "Rich Text"
+  Heading level=2
+    PlainText "Reading files"
+  Paragraph
+    PlainText "Quorum reads "
+    StrongText
+      PlainText "three"
+    PlainText " kinds of files:"
+  BulletList
+    ListItem
+      Paragraph
+        PlainText "Markdown"
+    ListItem
+      Paragraph
+        PlainText "Word"
+        PlainText ", with "
+        EmphasizedText
+          PlainText "styles"
+      NumberedList
+        ListItem
+          Paragraph
+            PlainText "Headings"
+    ListItem
+      Paragraph
+        PlainText "Pages"
+  CodeBlock value="output 1" language="quorum"
+]
+plain text of paragraph = [Quorum reads three kinds of files:]
+== Nested writers
+children = 3
+link kind = 29
+link holds the strong text = 1
+== Runs
+run count = 5
+rebuilt tree = [Document
+  Paragraph
+    PlainText "a "
+    StrongText
+      PlainText "b "
+      EmphasizedText
+        PlainText "c"
+    PlainText " d"
+    Code "e"
+]

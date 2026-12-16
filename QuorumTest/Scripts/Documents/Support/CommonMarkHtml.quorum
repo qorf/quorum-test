@@ -1,0 +1,214 @@
+use Libraries.Containers.ByteArray
+use Libraries.Language.Support.TextBuilder
+use Libraries.Data.Documents.all
+use Libraries.Data.Formats.TextEncoding
+
+/*
+    CommonMarkHtml writes a Document as HTML the way the CommonMark
+    reference renderer does, so the project's tests can compare the
+    Markdown reader against the specification's examples. It is test code,
+    not a library class.
+*/
+class CommonMarkHtml
+    TextBuilder builder
+    RichTextConstants constants
+    TextEncoding encoding
+    text lf = ""
+    text quote = ""
+
+    on create
+        lf = lf:GetLineFeed()
+        quote = quote:GetDoubleQuote()
+    end
+
+    action Render(Document document) returns text
+        TextBuilder fresh
+        builder = fresh
+        RenderBlocks(document, false)
+        return builder:ToText()
+    end
+
+    action Escape(text value) returns text
+        text result = value:Replace("&", "&amp;")
+        result = result:Replace("<", "&lt;")
+        result = result:Replace(">", "&gt;")
+        result = result:Replace(quote, "&quot;")
+        return result
+    end
+
+    action EncodeAddress(text value) returns text
+        text safe = ";/?:@&=+$,-_.!~*'()#"
+        TextBuilder result
+        ByteArray bytes = encoding:ToUtf8(value)
+        text hex = "0123456789ABCDEF"
+        integer i = 0
+        repeat while i < bytes:GetSize()
+            integer b = bytes:Get(i)
+            if b < 0
+                b = b + 256
+            end
+            text character = value:GetUnicodeValue(b)
+            boolean keep = false
+            if b < 128
+                if (b >= 48 and b <= 57) or (b >= 65 and b <= 90) or (b >= 97 and b <= 122) or safe:Contains(character)
+                    keep = true
+                elseif b = 37 and i + 2 < bytes:GetSize() and IsHex(bytes:Get(i + 1)) and IsHex(bytes:Get(i + 2))
+                    keep = true
+                end
+            end
+            if keep
+                result:Append(character)
+            else
+                result:Append("%" + hex:GetSubtext(b / 16, b / 16 + 1) + hex:GetSubtext(b mod 16, b mod 16 + 1))
+            end
+            i = i + 1
+        end
+        return Escape(result:ToText())
+    end
+
+    action IsHex(integer b) returns boolean
+        return (b >= 48 and b <= 57) or (b >= 65 and b <= 70) or (b >= 97 and b <= 102)
+    end
+
+    action RenderBlocks(DocumentNode node, boolean tight)
+        integer i = 0
+        repeat while i < node:GetChildCount()
+            RenderBlock(node:GetChild(i), tight)
+            i = i + 1
+        end
+    end
+
+    action RenderBlock(DocumentNode node, boolean tight)
+        integer kind = node:GetKind()
+        if kind = constants:PARAGRAPH
+            if tight
+                RenderInlines(node)
+            else
+                builder:Append("<p>")
+                RenderInlines(node)
+                builder:Append("</p>" + lf)
+            end
+        elseif kind = constants:HEADING
+            Heading heading = cast(Heading, node)
+            builder:Append("<h" + heading:GetLevel() + ">")
+            RenderInlines(node)
+            builder:Append("</h" + heading:GetLevel() + ">" + lf)
+        elseif kind = constants:RAW_MARKUP_BLOCK
+            // The specification passes raw HTML through. Only this test
+            // renderer does; the library's writers escape it.
+            CodeBlock markup = cast(CodeBlock, node)
+            builder:Append(markup:GetValue())
+        elseif kind = constants:CODE_BLOCK
+            CodeBlock code = cast(CodeBlock, node)
+            builder:Append("<pre><code")
+            if not code:GetLanguage():IsEmpty()
+                builder:Append(" class=" + quote + "language-" + Escape(code:GetLanguage()) + quote)
+            end
+            builder:Append(">" + Escape(code:GetValue()) + "</code></pre>" + lf)
+        elseif kind = constants:DIVIDER
+            builder:Append("<hr />" + lf)
+        elseif kind = constants:BLOCK_QUOTE
+            builder:Append("<blockquote>" + lf)
+            RenderBlocks(node, false)
+            builder:Append("</blockquote>" + lf)
+        elseif kind = constants:BULLET_LIST
+            BulletList bullets = cast(BulletList, node)
+            builder:Append("<ul>" + lf)
+            RenderItems(node, bullets:IsTight())
+            builder:Append("</ul>" + lf)
+        elseif kind = constants:NUMBERED_LIST
+            NumberedList numbered = cast(NumberedList, node)
+            if numbered:GetStart() = 1
+                builder:Append("<ol>" + lf)
+            else
+                builder:Append("<ol start=" + quote + numbered:GetStart() + quote + ">" + lf)
+            end
+            RenderItems(node, numbered:IsTight())
+            builder:Append("</ol>" + lf)
+        elseif kind = constants:TABLE
+            builder:Append("<table>" + lf)
+            RenderBlocks(node, false)
+            builder:Append("</table>" + lf)
+        elseif kind = constants:TABLE_ROW
+            builder:Append("<tr>" + lf)
+            RenderBlocks(node, false)
+            builder:Append("</tr>" + lf)
+        elseif kind = constants:TABLE_CELL
+            TableCell cell = cast(TableCell, node)
+            text tag = "td"
+            if cell:IsHeader()
+                tag = "th"
+            end
+            builder:Append("<" + tag + ">")
+            RenderBlocks(node, true)
+            builder:Append("</" + tag + ">" + lf)
+        else
+            RenderBlocks(node, false)
+        end
+    end
+
+    action RenderItems(DocumentNode list, boolean tight)
+        integer i = 0
+        repeat while i < list:GetChildCount()
+            DocumentNode item = list:GetChild(i)
+            builder:Append("<li>")
+            RenderBlocks(item, tight)
+            builder:Append("</li>" + lf)
+            i = i + 1
+        end
+    end
+
+    action RenderInlines(DocumentNode node)
+        integer i = 0
+        repeat while i < node:GetChildCount()
+            RenderInline(node:GetChild(i))
+            i = i + 1
+        end
+    end
+
+    action RenderInline(DocumentNode node)
+        integer kind = node:GetKind()
+        if kind = constants:RAW_MARKUP
+            PlainText markup = cast(PlainText, node)
+            builder:Append(markup:GetValue())
+        elseif kind = constants:PLAIN_TEXT
+            PlainText words = cast(PlainText, node)
+            builder:Append(Escape(words:GetValue()))
+        elseif kind = constants:CODE
+            Code code = cast(Code, node)
+            builder:Append("<code>" + Escape(code:GetValue()) + "</code>")
+        elseif kind = constants:STRONG_TEXT
+            builder:Append("<strong>")
+            RenderInlines(node)
+            builder:Append("</strong>")
+        elseif kind = constants:EMPHASIZED_TEXT
+            builder:Append("<em>")
+            RenderInlines(node)
+            builder:Append("</em>")
+        elseif kind = constants:STRIKE_THROUGH
+            builder:Append("<del>")
+            RenderInlines(node)
+            builder:Append("</del>")
+        elseif kind = constants:LINE_BREAK
+            builder:Append("<br />" + lf)
+        elseif kind = constants:LINK
+            Link link = cast(Link, node)
+            builder:Append("<a href=" + quote + EncodeAddress(link:GetAddress()) + quote)
+            if not link:GetTitle():IsEmpty()
+                builder:Append(" title=" + quote + Escape(link:GetTitle()) + quote)
+            end
+            builder:Append(">")
+            RenderInlines(node)
+            builder:Append("</a>")
+        elseif kind = constants:IMAGE
+            Image picture = cast(Image, node)
+            builder:Append("<img src=" + quote + EncodeAddress(picture:GetSource()) + quote + " alt=" + quote + Escape(picture:GetDescription()) + quote)
+            if not picture:GetTitle():IsEmpty()
+                builder:Append(" title=" + quote + Escape(picture:GetTitle()) + quote)
+            end
+            builder:Append(" />")
+        else
+            RenderInlines(node)
+        end
+    end
+end

@@ -1,0 +1,157 @@
+use Libraries.Containers.Array
+use Libraries.System.File
+use Libraries.Data.Compression.ZipArchiveReader
+use Libraries.Data.Formats.WordDocument.WordDocumentReader
+use Libraries.Data.Formats.WordDocument.WordDocumentWriter
+use Libraries.Data.Formats.WebDocument.WebDocumentWriter
+use Libraries.Data.Documents.Document
+use Libraries.Web.Page.Division
+
+/*
+    Known losses when a Word file is read, and when it is saved as Word
+    again (SaveAndLoad.md). Each fake file in Data/Documents/Fixtures/Loss holds one
+    feature. This test fails until each loss is fixed.
+
+    - GetProblems(file): the reader leaves the feature out, so it must say
+      so in GetProblems.
+    - Word to Word(file): the file is read and written to
+      Tests/Output/KnownLoss; a part of the written file must still have
+      the feature.
+
+    Don't change the fixtures or WordLosses.expected to make it pass.
+*/
+class Main
+    text folder = "../../Data/Documents/Fixtures/Loss/"
+    text written = ""
+    text quote = ""
+
+    action Main
+        quote = quote:GetDoubleQuote()
+
+        // Silent losses on reading.
+        Reported("tracked-changes.docx")
+        Reported("header-footer.docx")
+        Reported("chart.docx")
+        Reported("formatting.docx")
+
+        // Word to Word.
+        Survives("header-footer.docx", "word/header", "Fake Header Text")
+        Survives("header-footer.docx", "word/footer", "Fake Footer Text")
+        Survives("landscape.docx", "word/document.xml", "w:orient=" + quote + "landscape" + quote)
+        Survives("landscape.docx", "word/document.xml", "w:top=" + quote + "720" + quote)
+        Survives("chart.docx", "word/charts/", "<c:chartSpace")
+        Survives("comments.docx", "word/comments.xml", "Fake comment text.")
+        Survives("centered.docx", "word/document.xml", "<w:jc w:val=" + quote + "center" + quote + "/>")
+        Survives("highlight-green.docx", "word/document.xml", "<w:highlight w:val=" + quote + "green" + quote + "/>")
+        Survives("bookmark.docx", "word/document.xml", "w:name=" + quote + "FakeResults" + quote)
+        Survives("field.docx", "word/document.xml", "DATE")
+        Survives("floating-picture.docx", "word/document.xml", "<wp:anchor")
+        Survives("jpeg-picture.docx", "word/media/", "")
+        Survives("equation.docx", "word/document.xml", "<m:oMath")
+        Survives("text-box.docx", "word/document.xml", "w:txbxContent")
+        Survives("custom-style.docx", "word/styles.xml", "w:styleId=" + quote + "FakeCallout" + quote)
+        Survives("custom-style.docx", "word/document.xml", "<w:pStyle w:val=" + quote + "FakeCallout" + quote + "/>")
+        Survives("indent-spacing.docx", "word/document.xml", "w:left=" + quote + "720" + quote)
+        Survives("indent-spacing.docx", "word/document.xml", "w:after=" + quote + "480" + quote)
+
+        // A link to a bookmark needs a place to go on a web page too.
+        BookmarkTargetOnWebPage()
+    end
+
+    action Read(text fileName, WordDocumentReader reader) returns Document
+        File source
+        source:SetPath(folder + fileName)
+        return reader:Read(source)
+    end
+
+    action Reported(text fileName)
+        text call = "GetProblems(" + fileName + ")"
+        check
+            WordDocumentReader reader
+            Document document = Read(fileName, reader)
+            if reader:GetProblems():GetSize() > 0
+                output call + " reports what was left out"
+            else
+                output call + " is empty"
+            end
+        detect error
+            output call + " unexpected error: " + error:GetErrorMessage()
+        end
+    end
+
+    /*
+        Reads a fake file, writes it as Word, and checks that a part of the
+        written file whose name starts with partStart contains the text. An
+        empty text checks only that such a part exists.
+    */
+    action Survives(text fileName, text partStart, text expected)
+        text call = "Word to Word(" + fileName + ")"
+        text wanted = partStart
+        if not expected:IsEmpty()
+            wanted = partStart + " has [" + expected + "]"
+        end
+        check
+            WordDocumentReader reader
+            Document document = Read(fileName, reader)
+            File target
+            target:SetPath(written + fileName)
+            WordDocumentWriter writer
+            writer:Write(document, target)
+            ZipArchiveReader zip
+            if not zip:Read(target)
+                output call + " can't be opened: " + zip:GetProblem()
+                return now
+            end
+            Array<text> names = zip:GetEntryNames()
+            boolean found = false
+            integer i = 0
+            repeat while i < names:GetSize() and not found
+                text entry = names:Get(i)
+                if entry:StartsWith(partStart)
+                    if expected:IsEmpty() or zip:GetText(entry):Contains(expected)
+                        found = true
+                    end
+                end
+                i = i + 1
+            end
+            if found
+                output call + ": " + wanted
+            else
+                output call + ": no " + wanted
+            end
+        detect error
+            output call + " unexpected error: " + error:GetErrorMessage()
+        end
+    end
+
+    action BookmarkTargetOnWebPage
+        text call = "Web page(bookmark.docx)"
+        check
+            WordDocumentReader reader
+            Document document = Read("bookmark.docx", reader)
+            WebDocumentWriter writer
+            Division division = writer:Write(document)
+            // The web library writes a space after =, as in href= "#name".
+            text html = division:Generate():Replace("= " + quote, "=" + quote)
+            text start = "href=" + quote + "#"
+            integer at = html:IndexOf(start)
+            if at < 0
+                output call + ": no link to the bookmark"
+                return now
+            end
+            integer from = at + start:GetSize()
+            integer finish = from
+            repeat while finish < html:GetSize() and html:GetCharacter(finish) not= quote
+                finish = finish + 1
+            end
+            text identifier = html:GetSubtext(from, finish)
+            if html:Contains("id=" + quote + identifier + quote)
+                output call + ": the link to the bookmark has a target"
+            else
+                output call + ": the link to #" + identifier + " has no target"
+            end
+        detect error
+            output call + " unexpected error: " + error:GetErrorMessage()
+        end
+    end
+end

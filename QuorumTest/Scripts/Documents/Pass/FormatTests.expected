@@ -1,0 +1,24 @@
+== Formats
+Markdown written = true
+Markdown read without problems = 0
+Markdown blocks = 2
+Markdown heading = true
+Markdown heading text = [Garden notes]
+Markdown paragraph text = [Tomatoes need sun.]
+Word written = true
+Word read without problems = 0
+Word blocks = 2
+Word heading = true
+Word heading text = [Garden notes]
+Word paragraph text = [Tomatoes need sun.]
+PDF written = true
+PDF read without problems = 0
+PDF blocks = 2
+PDF heading = true
+PDF heading text = [Garden notes]
+PDF paragraph text = [Tomatoes need sun.]
+web page written = true
+Word junk gives an empty document = 0
+Word junk gives a serious problem = true
+PDF junk gives an empty document = 0
+PDF junk gives a serious problem = true

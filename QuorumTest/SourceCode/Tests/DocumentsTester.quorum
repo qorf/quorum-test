@@ -1,0 +1,56 @@
+package Libraries.Language.Compile.Test
+
+use Libraries.Containers.Array
+use Libraries.Testing.QuorumTest
+use Libraries.Testing.ScriptCheck
+
+/*
+Tests the document model (Libraries.Data.Documents): building documents,
+editing them through their plain text, laying them out, the light and
+dark palettes' contrast, text encoding and zip reading, and the
+structure screen readers get (AccessibleTextTests, which compares it with
+the files in Data/Documents/Expected/Accessibility).
+
+Copied from RichText's Tests folder on 2026-12-15 (logged in
+plans/Plans/Testing/Removed.md). The suites print one line per check
+through Scripts/Documents/Support/TestResults.quorum, and their fixtures
+are in Data/Documents.
+
+Bytecode only: the scripts read their fixtures from files, which the
+JavaScript File plugin can't do under Node.js, and Python has no File at
+all. None has been tried on Node.js.
+*/
+class DocumentsTester
+    QuorumTest suite = undefined
+    ScriptCheck scripts
+    text path = "Scripts/Documents/Pass/"
+    text support = "Scripts/Documents/Support/"
+    Array<text> helpers
+
+    action Test
+        scripts:SetSuite(suite)
+        if helpers:IsEmpty()
+            helpers:Add(support + "TestResults.quorum")
+            helpers:Add(support + "FixedTextMeasurer.quorum")
+            helpers:Add(support + "CommonMarkHtml.quorum")
+        end
+        scripts:Check(path + "DocumentTests", helpers, false, false)
+        scripts:Check(path + "EditorTests", helpers, false, false)
+        scripts:Check(path + "LayoutTests", helpers, false, false)
+        scripts:Check(path + "PaletteTests", helpers, false, false)
+        scripts:Check(path + "FoundationTests", helpers, false, false)
+        scripts:Check(path + "AccessibleTextTests", helpers, false, false)
+    end
+
+    action GetName returns text
+        return "Documents Tests"
+    end
+
+    action GetCompilerTestSuite returns QuorumTest
+        return suite
+    end
+
+    action SetCompilerTestSuite(QuorumTest suite)
+        me:suite = suite
+    end
+end

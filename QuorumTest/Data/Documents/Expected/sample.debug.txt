@@ -1,0 +1,112 @@
+Document title="Rich Text in Quorum"
+  Heading level=1
+    PlainText "Rich Text in Quorum"
+  Paragraph
+    PlainText "Quorum reads "
+    StrongText
+      PlainText "three"
+    PlainText " kinds of files: "
+    EmphasizedText
+      PlainText "Markdown"
+    PlainText ", Word and Pages. Code such as "
+    Code "output \"hi\""
+    PlainText " stays code, and "
+    Link address="https://quorumlanguage.com" title="Quorum"
+      PlainText "links"
+    PlainText " stay links."
+  Heading level=2
+    PlainText "Lists"
+  BulletList
+    ListItem
+      Paragraph
+        PlainText "Markdown"
+    ListItem
+      Paragraph
+        PlainText "Word, with "
+        StrongText
+          PlainText "bold "
+          EmphasizedText
+            PlainText "and italic"
+          PlainText " words"
+      NumberedList
+        ListItem
+          Paragraph
+            PlainText "Headings"
+        ListItem
+          Paragraph
+            PlainText "Lists"
+    ListItem
+      Paragraph
+        PlainText "Pages"
+  NumberedList start=3
+    ListItem
+      Paragraph
+        PlainText "Starts at three"
+    ListItem
+      Paragraph
+        PlainText "Goes on"
+  BulletList
+    ListItem taskState=2
+      Paragraph
+        PlainText "Read the plan"
+    ListItem taskState=1
+      Paragraph
+        PlainText "Build it"
+  Heading level=2
+    PlainText "Quotes, code and pictures"
+  BlockQuote
+    Paragraph
+      PlainText "Quoted text on two lines."
+  CodeBlock value="output \"Hello\"\n" language="quorum"
+  Paragraph
+    Image source="chart.png" description="A chart of sales rising each month"
+  Divider
+  Table
+    TableRow header=true
+      TableCell header=true alignment=1
+        Paragraph
+          PlainText "Format"
+      TableCell header=true alignment=2
+        Paragraph
+          PlainText "Reads"
+      TableCell header=true alignment=3
+        Paragraph
+          PlainText "Writes"
+    TableRow
+      TableCell alignment=1
+        Paragraph
+          PlainText "Markdown"
+      TableCell alignment=2
+        Paragraph
+          PlainText "yes"
+      TableCell alignment=3
+        Paragraph
+          PlainText "yes"
+    TableRow
+      TableCell alignment=1
+        Paragraph
+          PlainText "Word"
+      TableCell alignment=2
+        Paragraph
+          PlainText "yes"
+      TableCell alignment=3
+        Paragraph
+          PlainText "yes"
+  Paragraph
+    PlainText "A footnote reference"
+    FootnoteReference label="note"
+    PlainText " and H"
+    StrikeThrough
+      PlainText "2"
+    PlainText "O "
+    StrikeThrough
+      PlainText "old"
+    PlainText " text."
+  Paragraph
+    PlainText "Signs: a < b & c > d, and \"quotes\" in "
+    Link address="page.html?a=1&b=2" title="Say \"hi\""
+      PlainText "a link"
+    PlainText "."
+  FootnoteDefinition label="note"
+    Paragraph
+      PlainText "The footnote's text."

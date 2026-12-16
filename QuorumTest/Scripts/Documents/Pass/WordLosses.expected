@@ -1,0 +1,23 @@
+GetProblems(tracked-changes.docx) reports what was left out
+GetProblems(header-footer.docx) reports what was left out
+GetProblems(chart.docx) reports what was left out
+GetProblems(formatting.docx) reports what was left out
+Word to Word(header-footer.docx): word/header has [Fake Header Text]
+Word to Word(header-footer.docx): word/footer has [Fake Footer Text]
+Word to Word(landscape.docx): word/document.xml has [w:orient="landscape"]
+Word to Word(landscape.docx): word/document.xml has [w:top="720"]
+Word to Word(chart.docx): word/charts/ has [<c:chartSpace]
+Word to Word(comments.docx): word/comments.xml has [Fake comment text.]
+Word to Word(centered.docx): word/document.xml has [<w:jc w:val="center"/>]
+Word to Word(highlight-green.docx): word/document.xml has [<w:highlight w:val="green"/>]
+Word to Word(bookmark.docx): word/document.xml has [w:name="FakeResults"]
+Word to Word(field.docx): word/document.xml has [DATE]
+Word to Word(floating-picture.docx): word/document.xml has [<wp:anchor]
+Word to Word(jpeg-picture.docx): word/media/
+Word to Word(equation.docx): word/document.xml has [<m:oMath]
+Word to Word(text-box.docx): word/document.xml has [w:txbxContent]
+Word to Word(custom-style.docx): word/styles.xml has [w:styleId="FakeCallout"]
+Word to Word(custom-style.docx): word/document.xml has [<w:pStyle w:val="FakeCallout"/>]
+Word to Word(indent-spacing.docx): word/document.xml has [w:left="720"]
+Word to Word(indent-spacing.docx): word/document.xml has [w:after="480"]
+Web page(bookmark.docx): the link to the bookmark has a target

@@ -22,6 +22,8 @@ class TesterCatalog
     public constant text GAME = "Game and physics"
     public constant text COMPUTE = "Compute"
     public constant text SCIENCE = "Science"
+    // Added 2026-12-15 with the tests copied from RichText.
+    public constant text DOCUMENTS = "Documents"
 
     // The groups in the order the runner window shows them.
     Array<text> groupOrder
@@ -41,6 +43,7 @@ class TesterCatalog
         groupOrder:Add(GAME)
         groupOrder:Add(COMPUTE)
         groupOrder:Add(SCIENCE)
+        groupOrder:Add(DOCUMENTS)
 
         Add("Expressions", "Expressions", LANGUAGE, 378)
         Add("TypeCheck", "Type check", LANGUAGE, 863)
@@ -90,6 +93,7 @@ class TesterCatalog
         Add("Geometry", "Geometry", LIBRARY_EDGES, 9)
         Add("TextSupport", "Text support", LIBRARY_EDGES, 8)
         Add("File", "File", SYSTEM, 15)
+        Add("BinaryFileWriter", "Binary file writer", SYSTEM, 7)
         Add("DateTime", "Date and time", SYSTEM, 54)
         Add("SystemClasses", "System classes", SYSTEM, 10)
         Add("Xml", "XML", FILES_AND_DATA, 60)
@@ -101,11 +105,16 @@ class TesterCatalog
         Add("RenderTrees", "Render trees", GAME, 22)
         Add("Worlds", "Worlds", GAME, 22)
         Add("ObjReader", "OBJ reader", GAME, 6)
+        Add("FontFile", "Font files", GAME, 4)
         Add("Compute", "Compute", COMPUTE, 5)
         Add("GraphicsCard", "Graphics card compute", COMPUTE, 13)
         Add("Statistics", "Statistics", SCIENCE, 31)
-        Add("Charts", "Charts", SCIENCE, 2)
+        Add("Charts", "Charts", SCIENCE, 9)
         Add("AxisTicks", "Axis ticks and scales", SCIENCE, 4)
+        // Added 2026-12-15: RichText's suites, bytecode only (scripts).
+        Add("Documents", "Documents", DOCUMENTS, 6)
+        Add("DocumentFormats", "Document formats", DOCUMENTS, 11)
+        Add("DocumentKnownBugs", "Document known bugs", DOCUMENTS, 8)
     end
 
     /* How many groups the runner window shows. */

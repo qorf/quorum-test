@@ -1,0 +1,88 @@
+Document title="The Fixture Essay" language="en-TW"
+  Heading level=1
+    PlainText "The Fixture Essay"
+  Paragraph
+    PlainText "A subtitle line"
+  Heading level=1
+    PlainText "Introduction"
+  Paragraph
+    PlainText "This paragraph has "
+    StrongText
+      PlainText "bold"
+    PlainText ", "
+    EmphasizedText
+      PlainText "italic"
+    PlainText ", "
+    UnderlineText
+      PlainText "underlined"
+    PlainText ", and "
+    StrongText
+      EmphasizedText
+        PlainText "bold italic"
+    PlainText " text. It is long enough to wrap across several lines in a narrow terminal window so that word wrapping logic gets exercised properly. It is long enough to wrap across several lines in a narrow terminal window so that word wrapping logic gets exercised properly."
+  Heading level=2
+    PlainText "Lists"
+  BulletList
+    ListItem
+      Paragraph
+        PlainText "First bullet"
+    ListItem
+      Paragraph
+        PlainText "Second bullet"
+      BulletList
+        ListItem
+          Paragraph
+            PlainText "Nested bullet"
+    ListItem
+      Paragraph
+        PlainText "Third bullet"
+  NumberedList
+    ListItem
+      Paragraph
+        PlainText "Step one"
+    ListItem
+      Paragraph
+        PlainText "Step two"
+    ListItem
+      Paragraph
+        PlainText "Step three"
+  Heading level=2
+    PlainText "A Table"
+  Table
+    TableRow
+      TableCell
+        Paragraph
+          PlainText "Name"
+      TableCell
+        Paragraph
+          PlainText "Role"
+      TableCell
+        Paragraph
+          PlainText "Year"
+    TableRow
+      TableCell
+        Paragraph
+          PlainText "Ada"
+      TableCell
+        Paragraph
+          PlainText "Analyst"
+      TableCell
+        Paragraph
+          PlainText "1843"
+    TableRow
+      TableCell
+        Paragraph
+          PlainText "Grace"
+      TableCell
+        Paragraph
+          PlainText "Admiral"
+      TableCell
+        Paragraph
+          PlainText "1952"
+  Heading level=1
+    PlainText "Conclusion"
+  Paragraph
+    PlainText "Final words with ünïcödé — and emoji 🎉 to test widths."
+  BlockQuote
+    Paragraph
+      PlainText "A block quote of some wisdom."

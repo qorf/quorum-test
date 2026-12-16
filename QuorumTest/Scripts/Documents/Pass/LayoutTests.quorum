@@ -1,0 +1,105 @@
+/*
+    Copied from RichText's Tests/LayoutTests.quorum on 2026-12-15 for the
+    Documents testers. TestResults prints every check (see
+    Scripts/Documents/Support/TestResults.quorum), and fixture paths point
+    to Data/Documents.
+*/
+use Libraries.Containers.Array
+use Libraries.Data.Documents.Document
+use Libraries.Data.Formats.Markdown.MarkdownReader
+use Libraries.Interface.Controls.Support.all
+use Libraries.System.File
+
+class Main
+    TestResults results
+
+    action Main
+        results:Begin("Text layout")
+        FixedTextMeasurer measurer
+
+        // 16 point text is 8 wide a character; 80 wide fits 10 characters.
+        TextLayoutFont font
+        TextLayoutRun run
+        run:SetText("one two three four")
+        run:SetFont(font)
+        TextLayoutBlock block
+        block:AddRun(run)
+        Array<TextLayoutBlock> blocks
+        blocks:Add(block)
+        TextLayout layout
+        layout:Layout(blocks, 80, measurer)
+        Array<TextLayoutLine> lines = layout:GetLines()
+        results:CheckInteger("wrapped lines", 2, lines:GetSize())
+        results:CheckInteger("first line start", 0, lines:Get(0):GetStart())
+        results:CheckInteger("first line finish", 8, lines:Get(0):GetFinish())
+        results:CheckInteger("second line start", 8, lines:Get(1):GetStart())
+        results:CheckText("second line text", "three four", lines:Get(1):GetPieces():Get(0):GetText())
+        results:Check("line height", lines:Get(0):GetHeight() > 19.1 and lines:Get(0):GetHeight() < 19.3)
+        results:CheckInteger("index of a point", 2, layout:GetIndexAt(13, 5))
+        results:CheckInteger("index past a wrapped line", 7, layout:GetIndexAt(79, 5))
+        results:CheckInteger("index on the second line", 10, layout:GetIndexAt(17, 25))
+        results:Check("x of an index", layout:GetXOf(10) = 16)
+        results:CheckInteger("line of a wrap point", 1, layout:GetLineIndexOf(8))
+
+        // A word wider than the line breaks between characters.
+        TextLayoutRun longRun
+        longRun:SetText("abcdefghijklmnop")
+        longRun:SetFont(font)
+        TextLayoutBlock longBlock
+        longBlock:AddRun(longRun)
+        Array<TextLayoutBlock> longBlocks
+        longBlocks:Add(longBlock)
+        TextLayout longLayout
+        longLayout:Layout(longBlocks, 80, measurer)
+        results:CheckInteger("long word lines", 2, longLayout:GetLines():GetSize())
+
+        // A whole document: one plain text line per block.
+        File source
+        source:SetPath("../../Data/Documents/Fixtures/Markdown/sample.md")
+        MarkdownReader reader
+        Document document = reader:Read(source)
+        DocumentLayoutBuilder builder
+        builder:Build(document, 600)
+        text plain = builder:GetText()
+        Array<TextLayoutBlock> documentBlocks = builder:GetBlocks()
+        Array<text> plainLines = plain:Split(plain:GetLineFeed())
+        results:CheckInteger("a line per block", documentBlocks:GetSize(), plainLines:GetSize())
+        integer i = 0
+        boolean startsMatch = true
+        integer offset = 0
+        repeat while i < documentBlocks:GetSize()
+            if documentBlocks:Get(i):GetTextStart() not= offset
+                startsMatch = false
+            end
+            offset = offset + plainLines:Get(i):GetSize() + 1
+            i = i + 1
+        end
+        results:Check("block starts match the text", startsMatch)
+        TextLayout documentLayout
+        documentLayout:Layout(documentBlocks, 600, measurer)
+        results:Check("document height", documentLayout:GetHeight() > 300)
+
+        // Moving down from a table cell goes to the cell below it, not the
+        // next cell in the row, and moving up comes back.
+        text lf = ""
+        lf = lf:GetLineFeed()
+        Document tableDocument = reader:Read("Before" + lf + lf + "| k | m |" + lf + "|---|---|" + lf + "| w | z |" + lf + lf + "After")
+        DocumentLayoutBuilder tableBuilder
+        tableBuilder:Build(tableDocument, 600)
+        TextLayout tableLayout
+        tableLayout:Layout(tableBuilder:GetBlocks(), 600, measurer)
+        text tableText = tableBuilder:GetText()
+        integer cellB = tableText:IndexOf("m")
+        integer cellD = tableText:IndexOf("z")
+        integer lineB = tableLayout:GetLineIndexOf(cellB)
+        number xB = tableLayout:GetXOf(cellB)
+        integer below = tableLayout:GetLineBeside(lineB, xB, true)
+        results:CheckInteger("down from a cell reaches the cell below", tableLayout:GetLineIndexOf(cellD), below)
+        results:CheckInteger("the caret lands in that cell", cellD, tableLayout:GetIndexOnLine(below, xB))
+        results:CheckInteger("up from that cell comes back", lineB, tableLayout:GetLineBeside(below, xB, false))
+        integer afterLine = tableLayout:GetLineBeside(below, xB, true)
+        results:Check("down from the last row leaves the table", afterLine >= 0 and tableLayout:GetLines():Get(afterLine):GetStart() = tableText:IndexOf("After"))
+        results:CheckInteger("nothing above the first line", -1, tableLayout:GetLineBeside(0, 0, false))
+        results:Report()
+    end
+end

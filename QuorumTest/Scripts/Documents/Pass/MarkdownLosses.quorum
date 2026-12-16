@@ -1,0 +1,79 @@
+use Libraries.System.File
+use Libraries.Data.Formats.Markdown.MarkdownReader
+use Libraries.Data.Formats.Markdown.MarkdownWriter
+use Libraries.Data.Documents.Document
+
+/*
+    Known losses when Markdown is read and saved again (SaveAndLoad.md).
+    Each case reads one fake file from Data/Documents/Fixtures/Loss and writes it
+    again; since nothing was edited, the written text must be the file's
+    text. This test fails until each loss is fixed.
+
+    Don't change the fixtures or MarkdownLosses.expected to make it pass.
+*/
+class Main
+    text folder = "../../Data/Documents/Fixtures/Loss/"
+
+    action Main
+        // Content that is destroyed.
+        SameAfterSaving("front-matter.md")
+        SameAfterSaving("html-block.md")
+        SameAfterSaving("html-comment.md")
+        SameAfterSaving("inline-html.md")
+        // The source text is rewritten although its meaning is the same.
+        SameAfterSaving("soft-breaks.md")
+        SameAfterSaving("reference-links.md")
+        SameAfterSaving("emphasis-markers.md")
+        SameAfterSaving("bullet-markers.md")
+        SameAfterSaving("setext-heading.md")
+        SameAfterSaving("indented-code.md")
+        SameAfterSaving("entities.md")
+        SameAfterSaving("crlf.md")
+    end
+
+    action SameAfterSaving(text fileName)
+        text call = "Write(Read(" + fileName + "))"
+        check
+            File source
+            source:SetPath(folder + fileName)
+            text original = source:Read()
+            MarkdownReader reader
+            Document document = reader:Read(original)
+            MarkdownWriter writer
+            text written = writer:Write(document)
+            if written = original
+                output call + " = the file's text"
+            else
+                integer at = FirstDifference(original, written)
+                output call + " differs at character " + at + ": file has [" + Excerpt(original, at) + "], written [" + Excerpt(written, at) + "]"
+            end
+        detect error
+            output call + " unexpected error: " + error:GetErrorMessage()
+        end
+    end
+
+    action FirstDifference(text a, text b) returns integer
+        integer i = 0
+        repeat while i < a:GetSize() and i < b:GetSize() and a:GetCharacter(i) = b:GetCharacter(i)
+            i = i + 1
+        end
+        return i
+    end
+
+    // Up to 24 characters from a position, with line breaks shown as \n and \r.
+    action Excerpt(text value, integer start) returns text
+        integer finish = start + 24
+        if finish > value:GetSize()
+            finish = value:GetSize()
+        end
+        if start >= finish
+            return ""
+        end
+        text lineFeed = ""
+        lineFeed = lineFeed:GetLineFeed()
+        text carriageReturn = ""
+        carriageReturn = carriageReturn:GetCarriageReturn()
+        text piece = value:GetSubtext(start, finish)
+        return piece:Replace(carriageReturn, "\r"):Replace(lineFeed, "\n")
+    end
+end

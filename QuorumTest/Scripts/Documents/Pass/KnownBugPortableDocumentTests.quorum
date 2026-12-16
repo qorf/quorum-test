@@ -1,0 +1,306 @@
+/*
+    Copied from RichText's Tests/KnownBugPortableDocumentTests.quorum on 2026-12-15 for the
+    Documents testers. TestResults prints every check (see
+    Scripts/Documents/Support/TestResults.quorum), and fixture paths point
+    to Data/Documents.
+*/
+use Libraries.Containers.Array
+use Libraries.Containers.ByteArray
+use Libraries.System.File
+use Libraries.Data.Documents.all
+use Libraries.Data.Formats.ByteArrayBuilder
+use Libraries.Data.Formats.TextEncoding
+use Libraries.Data.Formats.Markdown.MarkdownReader
+use Libraries.Data.Formats.PortableDocument.PortableDocumentWriter
+use Libraries.Data.Formats.PortableDocument.PortableDocumentFontSet
+use Libraries.Data.Formats.PortableDocument.PortableDocumentParser
+use Libraries.Data.Formats.PortableDocument.PortableDocumentValue
+use Libraries.Data.Formats.PortableDocument.PortableDocumentReader
+use Libraries.Data.Formats.PortableDocument.PortableDocumentIncrementalWriter
+use Libraries.Data.Formats.PortableDocument.PortableDocumentContentReader
+use Libraries.Data.Formats.Vector.VectorDrawing
+use Libraries.Data.Formats.Vector.VectorText
+
+/*
+    Possible bugs in the PDF classes, found by reading the code, not fixed
+    yet. Each check states the correct, documented behavior, so a failure
+    here confirms the bug. This suite is not in all.sh until the bugs are
+    fixed.
+*/
+class Main
+    TestResults results
+    TextEncoding encoding
+    text lf = ""
+    /*
+        Where the last file made by MakeFile has its cross-reference table.
+    */
+    integer lastTableStart = 0
+
+    action Main
+        lf = lf:GetLineFeed()
+        results:Begin("PDF known bugs")
+        CheckChosenFonts()
+        CheckFreedInUpdate()
+        CheckFreedInStreamUpdate()
+        CheckNextLine()
+        CheckCompleteStreamObjectZero()
+        CheckWriteFailure()
+        results:Report()
+    end
+
+    /*
+        A PDF file of the given objects, numbered from 1, with a correct
+        cross-reference table. Object 1 must be the catalog.
+    */
+    action MakeFile(Array<text> objects) returns text
+        text body = "%PDF-1.7" + lf
+        Array<integer> offsets
+        integer i = 0
+        repeat while i < objects:GetSize()
+            offsets:Add(body:GetSize())
+            body = body + (i + 1) + " 0 obj" + lf + objects:Get(i) + lf + "endobj" + lf
+            i = i + 1
+        end
+        lastTableStart = body:GetSize()
+        body = body + "xref" + lf + "0 " + (objects:GetSize() + 1) + lf + "0000000000 65535 f " + lf
+        i = 0
+        repeat while i < offsets:GetSize()
+            body = body + Padded(offsets:Get(i), 10) + " 00000 n " + lf
+            i = i + 1
+        end
+        body = body + "trailer" + lf + "<< /Size " + (objects:GetSize() + 1) + " /Root 1 0 R >>" + lf + "startxref" + lf + lastTableStart + lf + "%%EOF" + lf
+        return body
+    end
+
+    action Padded(integer value, integer width) returns text
+        text result = "" + value
+        repeat while result:GetSize() < width
+            result = "0" + result
+        end
+        return result
+    end
+
+    action BasicObjects returns Array<text>
+        Array<text> objects
+        objects:Add("<< /Type /Catalog /Pages 2 0 R >>")
+        objects:Add("<< /Type /Pages /Kids [3 0 R] /Count 1 >>")
+        objects:Add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>")
+        return objects
+    end
+
+    action UnsignedAt(ByteArray bytes, integer index) returns integer
+        integer value = bytes:Get(index)
+        if value < 0
+            value = value + 256
+        end
+        return value
+    end
+
+    /*
+        Suspected bug: PortableDocumentWriter's Begin, called by every Write
+        and GetBytes, replaces the font set with a new
+        PortableDocumentFontSet, so fonts chosen through GetFontSet are
+        thrown away. The class comment says "see GetFontSet to choose
+        others", and GetFontSet says it "Returns the fonts the writer uses,
+        to choose other TrueType fonts".
+    */
+    action CheckChosenFonts
+        text supplemental = "/System/Library/Fonts/Supplemental/"
+        File georgia
+        georgia:SetAbsolutePath(supplemental + "Georgia.ttf")
+        if not georgia:Exists()
+            results:Check("Georgia is installed for the font checks", false)
+            return now
+        end
+        PortableDocumentWriter writer
+        writer:SetLanguage("en")
+        PortableDocumentFontSet fonts = writer:GetFontSet()
+        fonts:SetTextFonts(supplemental + "Georgia.ttf", supplemental + "Georgia Bold.ttf", supplemental + "Georgia Italic.ttf", supplemental + "Georgia Bold Italic.ttf")
+        fonts:SetCodeFonts(supplemental + "Verdana.ttf", "", "", "")
+        MarkdownReader markdown
+        Document document = markdown:Read("# Fonts" + lf + lf + "Plain words and `some code`.")
+        text written = writer:Write(document)
+        /* Suspected bug: the text fonts set with SetTextFonts are replaced by Arial. */
+        results:Check("text is drawn in the text font chosen with GetFontSet:SetTextFonts", written:Contains("+Georgia"))
+        /* Suspected bug: the code fonts set with SetCodeFonts are replaced by Courier New. */
+        results:Check("code is drawn in the code font chosen with GetFontSet:SetCodeFonts", written:Contains("+Verdana"))
+        /* Suspected bug: the default font comes back after writing. */
+        results:Check("the default text font is not used once another is chosen", not written:Contains("+ArialMT"))
+        /* Suspected bug: the font set is replaced, so a second write loses the choice too. */
+        results:Check("GetFontSet after writing is still the font set that was set up", writer:GetFontSet() = fonts)
+    end
+
+    /*
+        Suspected bug: PortableDocumentReader's ReadTable never records
+        free ('f') entries, so an object freed by a newer incremental update
+        still resolves to its copy in the older section. ISO 32000-1, 7.5.4:
+        an f entry marks the object free; 7.5.6: an update can delete an
+        object by giving it a free entry in the update's cross-reference
+        section, and the newest section's entry for an object wins.
+    */
+    action CheckFreedInUpdate
+        Array<text> objects = BasicObjects()
+        objects:Add("<< /Extra 1 >>")
+        text original = MakeFile(objects)
+        integer previous = lastTableStart
+        integer updateStart = original:GetSize()
+        text update = "xref" + lf + "0 1" + lf + "0000000000 65535 f " + lf + "4 1" + lf + "0000000000 00001 f " + lf
+        update = update + "trailer" + lf + "<< /Size 5 /Root 1 0 R /Prev " + previous + " >>" + lf + "startxref" + lf + updateStart + lf + "%%EOF" + lf
+        PortableDocumentReader reader
+        results:Check("a file with an update that frees an object is read", reader:Read(encoding:ToUtf8(original + update)))
+        results:Check("the freeing update is read as an update, not repaired", not reader:IsRepaired())
+        /* Suspected bug: the free entry in the newer table is skipped, so the older 'n' entry is used. */
+        results:Check("an object freed by a newer cross-reference table is not in the file (7.5.4, 7.5.6)", not reader:IsInFile(4))
+        results:Check("an object freed by a newer cross-reference table no longer resolves (7.5.4, 7.5.6)", reader:GetObject(4) = undefined)
+    end
+
+    /*
+        Suspected bug: PortableDocumentReader's ReadStreamSection never
+        records type 0 (free) entries. ISO 32000-1, 7.5.8.3, Table 18: a
+        type 0 entry in a cross-reference stream is a free object, like an f
+        entry in a table; 7.5.6: the newest section's entry wins.
+    */
+    action CheckFreedInStreamUpdate
+        Array<text> objects = BasicObjects()
+        objects:Add("<< /Extra 1 >>")
+        text original = MakeFile(objects)
+        integer previous = lastTableStart
+        integer streamStart = original:GetSize()
+        ByteArrayBuilder rows
+        /* Object 4: type 0, next free 0, generation 1. */
+        rows:Add(0)
+        rows:AddBigEndian(0, 4)
+        rows:AddBigEndian(1, 2)
+        /* Object 5, the stream itself: type 1 at its offset. */
+        rows:Add(1)
+        rows:AddBigEndian(streamStart, 4)
+        rows:AddBigEndian(0, 2)
+        ByteArray data = rows:ToByteArray()
+        ByteArrayBuilder out
+        out:AddBytes(encoding:ToUtf8(original))
+        out:AddByteText("5 0 obj" + lf + "<< /Type /XRef /Size 6 /Root 1 0 R /Prev " + previous + " /W [1 4 2] /Index [4 2] /Length " + data:GetSize() + " >>" + lf + "stream" + lf)
+        out:AddBytes(data)
+        out:AddByteText(lf + "endstream" + lf + "endobj" + lf + "startxref" + lf + streamStart + lf + "%%EOF" + lf)
+        PortableDocumentReader reader
+        results:Check("a file with a stream update that frees an object is read", reader:Read(out:ToByteArray()))
+        results:Check("the stream update is read as an update, not repaired", not reader:IsRepaired())
+        /* Suspected bug: the type 0 entry is skipped, so the older 'n' entry is used. */
+        results:Check("an object freed by a newer cross-reference stream no longer resolves (7.5.8.3, 7.5.6)", reader:GetObject(4) = undefined)
+    end
+
+    /*
+        Suspected bug: PortableDocumentContentReader's T*, ' and " set only
+        the moved flag and never move the text matrix to the next line, and
+        TL (the leading) isn't followed at all. ISO 32000-1, 9.4.2, Table
+        108: T* is 0 -Tl Td, moving to the start of the next line by the
+        leading set with TL (9.3.5); 9.4.3, Table 109: ' is T* then Tj, and
+        " sets the word and character spacing, then does '.
+    */
+    action CheckNextLine
+        text content = "BT 14 TL 1 0 0 1 72 700 Tm (A) Tj T* (B) Tj (C) ' 0 0 (D) " + lf:GetDoubleQuote() + " ET"
+        Array<text> objects
+        objects:Add("<< /Type /Catalog /Pages 2 0 R >>")
+        objects:Add("<< /Type /Pages /Kids [3 0 R] /Count 1 >>")
+        objects:Add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >>")
+        objects:Add("<< /Length " + content:GetSize() + " >>" + lf + "stream" + lf + content + lf + "endstream")
+        PortableDocumentReader reader
+        results:Check("a page with text on several lines is read", reader:Read(encoding:ToUtf8(MakeFile(objects))))
+        PortableDocumentContentReader page
+        page:Read(reader, reader:GetObject(3))
+        VectorDrawing drawing = page:GetDrawing(0, 0, 612, 792)
+        VectorText first = drawing:FindText("A")
+        VectorText second = drawing:FindText("B")
+        VectorText third = drawing:FindText("C")
+        VectorText fourth = drawing:FindText("D")
+        results:Check("each line's text is kept", first not= undefined and second not= undefined and third not= undefined and fourth not= undefined)
+        if first = undefined or second = undefined or third = undefined or fourth = undefined
+            return now
+        end
+        /* The drawing's y runs down from the area's top, so the next line is 14 points further down. */
+        results:CheckInteger("the first line is 92 down from the top (700 up from the bottom)", 92, cast(integer, first:GetY()))
+        /* Suspected bug: T* doesn't move to the next line. */
+        results:CheckInteger("text after T* is one leading lower (9.4.2)", 106, cast(integer, second:GetY()))
+        /* Suspected bug: ' doesn't move to the next line. */
+        results:CheckInteger("text shown with ' is one more leading lower (9.4.3)", 120, cast(integer, third:GetY()))
+        /* Suspected bug: " doesn't move to the next line. */
+        results:CheckInteger("text shown with a double quote is one more leading lower (9.4.3)", 134, cast(integer, fourth:GetY()))
+        /* T* and the quote operators start the line at the line's start, so x stays at 72. */
+        results:CheckInteger("text after T* starts at the line's start", 72, cast(integer, second:GetX()))
+    end
+
+    /*
+        Suspected bug: PortableDocumentIncrementalWriter's
+        WriteStreamSection, for a repaired file (complete mode), writes
+        object 0's free row with generation 0, while WriteTableSection
+        writes 65535. ISO 32000-1, 7.5.4: object 0 "shall always be free and
+        shall have a generation number of 65,535"; 7.5.8.3, Table 18: a type
+        0 row's third field is the generation number of the free object.
+        Complete mode with a stream is reached by a damaged file (no
+        cross-reference data) with an object stream.
+    */
+    action CheckCompleteStreamObjectZero
+        text packed = "5 0 << /Packed true >>"
+        Array<text> objects = BasicObjects()
+        objects:Add("<< /Type /ObjStm /N 1 /First 4 /Length " + packed:GetSize() + " >>" + lf + "stream" + lf + packed + lf + "endstream")
+        text whole = MakeFile(objects)
+        ByteArray damaged = encoding:ToUtf8(whole:GetSubtext(0, lastTableStart))
+        PortableDocumentReader reader
+        results:Check("a damaged file with an object stream is read", reader:Read(damaged))
+        results:Check("its cross-reference data is rebuilt", reader:IsRepaired())
+        results:Check("the packed object is found", reader:IsCompressed(5))
+        PortableDocumentIncrementalWriter updater
+        updater:SetReader(reader)
+        updater:Change(1, reader:GetObject(1))
+        ByteArray updated = updater:GetBytes()
+        results:Check("the repaired file is updated", updated not= undefined)
+        if updated = undefined
+            return now
+        end
+        PortableDocumentReader again
+        results:Check("the update is read", again:Read(updated))
+        results:Check("the update is a cross-reference stream", again:UsesCrossReferenceStream())
+        PortableDocumentParser parser
+        parser:SetSource(updated)
+        PortableDocumentValue stream = parser:ParseIndirectObject(again:GetStartCrossReference())
+        if stream = undefined or not stream:IsStream()
+            results:Check("the cross-reference stream is found", false)
+            return now
+        end
+        ByteArray rows = again:DecodeStream(stream)
+        results:Check("its first row is object 0's free row", rows not= undefined and rows:GetSize() >= 7 and UnsignedAt(rows, 0) = 0)
+        if rows = undefined or rows:GetSize() < 7
+            return now
+        end
+        integer generation = UnsignedAt(rows, 5) * 256 + UnsignedAt(rows, 6)
+        /* Suspected bug: the complete stream section writes generation 0 for object 0. */
+        results:CheckInteger("object 0's free row has generation 65535 (7.5.4)", 65535, generation)
+    end
+
+    /*
+        Suspected bug: PortableDocumentWriter's Write(document, file) has no
+        check and detect around the file write, so a file that can't be
+        written throws an error instead of returning false. Its
+        documentation says "Returns True if the file was written", and
+        PortableDocumentIncrementalWriter:Write returns false in this case.
+    */
+    action CheckWriteFailure
+        Document document
+        document:Title("Nowhere")
+        document:Paragraph("This file can't be saved.")
+        PortableDocumentWriter writer
+        writer:SetLanguage("en")
+        File impossible
+        /* /dev/null is a file, so nothing can be made inside it. */
+        impossible:SetAbsolutePath("/dev/null/impossible/out.pdf")
+        boolean written = true
+        boolean thrown = false
+        check
+            written = writer:Write(document, impossible)
+        detect failure
+            thrown = true
+        end
+        /* Suspected bug: the write's error escapes Write. */
+        results:Check("writing to an impossible place doesn't throw", not thrown)
+        results:Check("writing to an impossible place returns false", not thrown and not written)
+    end
+end

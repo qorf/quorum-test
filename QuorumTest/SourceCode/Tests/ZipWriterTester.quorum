@@ -3,6 +3,7 @@ package Libraries.Language.Compile.Test
 use Libraries.Containers.Array
 use Libraries.Testing.QuorumTest
 use Libraries.System.File
+use Libraries.Testing.ScriptCheck
 
 class ZipWriterTester
     QuorumTest suite = undefined
@@ -15,6 +16,7 @@ class ZipWriterTester
         ZipWriterImage()
         ZipWriterMd5()
         ZipWriterErrors()
+        ZipWriterBytes()
     end
 
     action GetName returns text
@@ -73,5 +75,15 @@ class ZipWriterTester
         results:Add(1, "the same entry twice")
         results:Add(2, "a copy of an entry never added")
         suite:Test(files, results)
+    end
+
+    // AddBytes, with an .expected file. The ByteBox helper is shared with
+    // the BinaryFileWriter tests.
+    action ZipWriterBytes
+        ScriptCheck scripts
+        scripts:SetSuite(suite)
+        Array<text> helpers
+        helpers:Add("Scripts/BinaryFileWriter/Support/ByteBox.quorum")
+        scripts:Check(path + "ZipWriterBytes", helpers, false, false)
     end
 end

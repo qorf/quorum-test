@@ -1,0 +1,58 @@
+use Libraries.System.File
+use Libraries.System.BinaryFileWriter
+use Libraries.System.BinaryFileReader
+use Libraries.Containers.ByteArray
+
+/*
+Tests that BinaryFileWriter writes a large ByteArray whole: one million
+bytes, each (i mod 256) - 128, read back with BinaryFileReader and compared
+byte by byte. Works in a scratch folder (FileTestsWork/LargeFile), deleted
+at the end.
+*/
+class Main
+    text folder = "FileTestsWork/LargeFile/"
+    integer size = 1000000
+
+    action Main
+        File work
+        work:SetPath("FileTestsWork/LargeFile")
+        work:Delete(true)
+        boolean made = work:CreateDirectories()
+
+        ByteArray bytes
+        bytes:SetSize(size)
+        integer i = 0
+        repeat while i < size
+            bytes:Set(i, (i mod 256) - 128)
+            i = i + 1
+        end
+        check
+            File file
+            file:SetPath(folder + "large.bin")
+            BinaryFileWriter writer
+            writer:OpenForWrite(file)
+            writer:WriteBytes(bytes)
+            writer:Close()
+            BinaryFileReader reader
+            reader:OpenForRead(file)
+            ByteArray back = reader:ReadBytes()
+            output "WriteBytes(1000000 bytes), read back size = " + back:GetSize()
+            integer wrong = 0
+            i = 0
+            repeat while i < back:GetSize() and i < size
+                if back:Get(i) not= (i mod 256) - 128
+                    wrong = wrong + 1
+                end
+                i = i + 1
+            end
+            output "read back bytes that differ = " + wrong
+        detect e
+            output "WriteBytes(1000000 bytes) unexpected error: " + e:GetErrorMessage()
+        end
+
+        work:Delete(true)
+        File top
+        top:SetPath("FileTestsWork")
+        boolean removed = top:Delete()
+    end
+end

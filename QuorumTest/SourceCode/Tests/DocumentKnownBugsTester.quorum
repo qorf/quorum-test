@@ -1,0 +1,59 @@
+package Libraries.Language.Compile.Test
+
+use Libraries.Containers.Array
+use Libraries.Testing.QuorumTest
+use Libraries.Testing.ScriptCheck
+
+/*
+Tests that state the correct behavior for known and suspected bugs in the
+document classes, and the losses in saving and loading
+(MarkdownLosses, PictureLosses, WordLosses). They fail until each bug is
+fixed; don't change the .expected files to make them pass. The editor's
+undo loss (EditorLosses) and the other tests that need a game window stay
+in RichText, since quorum-test runs no windows.
+
+Copied from RichText's Tests folder on 2026-12-15 (logged in
+plans/Plans/Testing/Removed.md). The suites print one line per check
+through Scripts/Documents/Support/TestResults.quorum, and their fixtures
+are in Data/Documents.
+
+Bytecode only: the scripts read their fixtures from files, which the
+JavaScript File plugin can't do under Node.js, and Python has no File at
+all. None has been tried on Node.js.
+*/
+class DocumentKnownBugsTester
+    QuorumTest suite = undefined
+    ScriptCheck scripts
+    text path = "Scripts/Documents/Pass/"
+    text support = "Scripts/Documents/Support/"
+    Array<text> helpers
+
+    action Test
+        scripts:SetSuite(suite)
+        if helpers:IsEmpty()
+            helpers:Add(support + "TestResults.quorum")
+            helpers:Add(support + "FixedTextMeasurer.quorum")
+            helpers:Add(support + "CommonMarkHtml.quorum")
+        end
+        scripts:Check(path + "KnownBugTests", helpers, false, false)
+        scripts:Check(path + "KnownBugEditorTests", helpers, false, false)
+        scripts:Check(path + "KnownBugFormatTests", helpers, false, false)
+        scripts:Check(path + "KnownBugPagesChartTests", helpers, false, false)
+        scripts:Check(path + "KnownBugPortableDocumentTests", helpers, false, false)
+        scripts:Check(path + "MarkdownLosses", helpers, false, false)
+        scripts:Check(path + "PictureLosses", helpers, false, false)
+        scripts:Check(path + "WordLosses", helpers, false, false)
+    end
+
+    action GetName returns text
+        return "Document Known Bugs Tests"
+    end
+
+    action GetCompilerTestSuite returns QuorumTest
+        return suite
+    end
+
+    action SetCompilerTestSuite(QuorumTest suite)
+        me:suite = suite
+    end
+end

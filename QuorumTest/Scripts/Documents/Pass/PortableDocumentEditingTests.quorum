@@ -1,0 +1,390 @@
+/*
+    Copied from RichText's Tests/PortableDocumentEditingTests.quorum on 2026-12-15 for the
+    Documents testers. TestResults prints every check (see
+    Scripts/Documents/Support/TestResults.quorum), and fixture paths point
+    to Data/Documents.
+*/
+use Libraries.Containers.Array
+use Libraries.Containers.ByteArray
+use Libraries.System.File
+use Libraries.Data.Documents.all
+use Libraries.Data.Formats.ByteArrayBuilder
+use Libraries.Data.Formats.TextEncoding
+use Libraries.Data.Formats.Markdown.MarkdownReader
+use Libraries.Data.Formats.PortableDocument.PortableDocumentWriter
+use Libraries.Data.Formats.PortableDocument.PortableDocumentParser
+use Libraries.Data.Formats.PortableDocument.PortableDocumentValue
+use Libraries.Data.Formats.PortableDocument.PortableDocumentReader
+use Libraries.Data.Formats.PortableDocument.PortableDocumentTextString
+use Libraries.Data.Formats.PortableDocument.PortableDocumentIncrementalWriter
+use Libraries.Data.Formats.PortableDocument.PortableDocumentFigureEditor
+use Libraries.Data.Formats.PortableDocument.PortableDocumentStructureReader
+use Libraries.Data.Formats.PortableDocument.PortableDocumentStructureTree
+use Libraries.Data.Formats.PortableDocument.PortableDocumentStructureElement
+use Libraries.Data.Formats.PortableDocument.PortableDocumentStructureDump
+use Libraries.Data.Formats.PortableDocument.PortableDocumentStructureDocumentBuilder
+use Libraries.Data.Formats.PortableDocument.PortableDocumentCharacterMap
+use Libraries.Data.Formats.PortableDocument.PortableDocumentOperationReader
+use Libraries.Data.Formats.Images.PortableNetworkGraphicsDecoder
+use Libraries.Data.Formats.Images.PortableNetworkGraphicsEncoder
+use Libraries.System.BinaryFileReader
+
+/*
+    Checks reading PDF files and changing a figure's alternate description
+    with an incremental update: the parser's values, text strings, the
+    reader on a written file and on one with damaged cross-reference data,
+    and that an update keeps every original byte. Also checks reading the
+    structure tree with its text, the dump, the document built from it,
+    the pieces that read text (content operations and ToUnicode maps), and
+    the figures' pictures, taken from the file as PNG.
+*/
+class Main
+    text fixtures = "../../Data/Documents/Fixtures/"
+    TestResults results
+    TextEncoding encoding
+    PortableDocumentTextString strings
+
+    action Main
+        results:Begin("PDF editing")
+        CheckParser()
+        CheckTextStrings()
+        CheckEditing()
+        CheckRefusals()
+        CheckOperations()
+        CheckCharacterMaps()
+        CheckStructure()
+        CheckPictures()
+        results:Report()
+    end
+
+    action Parse(text source) returns PortableDocumentValue
+        PortableDocumentParser parser
+        parser:SetSource(encoding:ToUtf8(source))
+        return parser:ParseValue()
+    end
+
+    action Written(PortableDocumentValue value) returns text
+        PortableDocumentIncrementalWriter writer
+        ByteArrayBuilder out
+        writer:WriteValue(out, value)
+        return encoding:FromUtf8(out:ToByteArray())
+    end
+
+    action CheckParser
+        PortableDocumentValue literal = Parse("(a\(b\)c\\ \101 (nested) end)")
+        results:CheckText("a literal string's escapes", "a(b)c\ A (nested) end", encoding:FromUtf8(literal:GetStringBytes()))
+        PortableDocumentValue hex = Parse("<48 65 6C6C 6F>")
+        results:CheckText("a hexadecimal string", "Hello", encoding:FromUtf8(hex:GetStringBytes()))
+        PortableDocumentValue odd = Parse("<414>")
+        results:CheckText("an odd last hex digit is followed by 0", "A@", encoding:FromUtf8(odd:GetStringBytes()))
+        PortableDocumentValue name = Parse("/A#20B")
+        results:CheckText("a name's #xx escape", "A B", name:GetNameText())
+        PortableDocumentValue list = Parse("[1 0 R 2 3 -.5]")
+        results:CheckInteger("an array with a reference", 4, list:GetItemCount())
+        results:Check("1 0 R is a reference", list:GetItem(0):IsReference() and list:GetItem(0):GetObjectNumber() = 1)
+        results:CheckText("a real number keeps its text", "-.5", list:GetItem(3):GetNumberText())
+        PortableDocumentValue dictionary = Parse("<< /B 1 /A (x) /C << /D null >> >>")
+        results:CheckText("a dictionary keeps its key order when written", "<</B 1/A (x)/C <</D null>>>>", Written(dictionary))
+        PortableDocumentValue special = Parse("(\(\)\\)")
+        results:CheckText("parentheses and backslashes are escaped when written", "(\(\)\\)", Written(special))
+        PortableDocumentValue spaced = Parse("/Two#20Words")
+        results:CheckText("a name with a space is written with #20", "/Two#20Words", Written(spaced))
+    end
+
+    action CheckTextStrings
+        ByteArrayBuilder utf16
+        utf16:Add(254)
+        utf16:Add(255)
+        utf16:Add(0)
+        utf16:Add(65)
+        results:CheckText("UTF-16 text strings", "A", strings:Decode(utf16:ToByteArray()))
+        ByteArrayBuilder documentEncoding
+        documentEncoding:Add(128)
+        documentEncoding:Add(233)
+        results:CheckText("PDFDocEncoding: a bullet and an e with an accent", "" + encoding:FromUtf8(encoding:ToUtf8("•é")), strings:Decode(documentEncoding:ToByteArray()))
+        ByteArray accented = strings:Encode("café")
+        results:CheckText("text that is not ASCII is encoded as UTF-16 and back", "café", strings:Decode(accented))
+        results:CheckInteger("UTF-16 starts with its byte order mark", 10, accented:GetSize())
+    end
+
+    action MakeSample returns ByteArray
+        File markdownFile
+        markdownFile:SetPath(fixtures + "Markdown/sample.md")
+        MarkdownReader markdown
+        Document sample = markdown:Read(markdownFile)
+        File folder
+        folder:SetPath(fixtures + "Markdown")
+        PortableDocumentWriter writer
+        writer:SetLanguage("en")
+        writer:SetSourceFolder(folder)
+        return writer:GetBytes(sample)
+    end
+
+    action StartsWith(ByteArray whole, ByteArray start) returns boolean
+        if whole:GetSize() < start:GetSize()
+            return false
+        end
+        integer i = 0
+        repeat while i < start:GetSize()
+            if whole:Get(i) not= start:Get(i)
+                return false
+            end
+            i = i + 1
+        end
+        return true
+    end
+
+    action CheckEditing
+        ByteArray original = MakeSample()
+        PortableDocumentFigureEditor editor
+        results:Check("the written sample can be read", editor:Read(original))
+        results:CheckInteger("it has one figure", 1, editor:GetFigureCount())
+        results:CheckText("the figure's description", "A chart of sales rising each month", editor:GetFigure(0):GetAlternateDescription())
+        results:CheckInteger("the figure is on page 1", 1, editor:GetFigure(0):GetPageNumber())
+        ByteArray unchanged = editor:GetBytes()
+        results:Check("with no change, the bytes are the original", unchanged:GetSize() = original:GetSize() and StartsWith(unchanged, original))
+
+        editor:SetAlternateDescription(0, "Sales rose every month, café (2026)")
+        ByteArray changed = editor:GetBytes()
+        results:Check("the update keeps every original byte", changed:GetSize() > original:GetSize() and StartsWith(changed, original))
+        PortableDocumentFigureEditor again
+        results:Check("the updated file can be read", again:Read(changed))
+        results:Check("the update is read as an update, not repaired", not again:GetReader():IsRepaired())
+        results:CheckText("the new description is read back", "Sales rose every month, café (2026)", again:GetFigure(0):GetAlternateDescription())
+
+        again:SetAlternateDescription(0, "A second change")
+        ByteArray twice = again:GetBytes()
+        PortableDocumentFigureEditor third
+        results:Check("a second update keeps the first", third:Read(twice) and StartsWith(twice, changed))
+        results:CheckText("the second description is read back", "A second change", third:GetFigure(0):GetAlternateDescription())
+
+        // Damaged: everything from the last cross-reference table on is cut off.
+        integer cut = LastIndexOf(original, "xref")
+        ByteArray damaged = original:GetSubArray(0, cut)
+        PortableDocumentFigureEditor repairer
+        results:Check("a file with no cross-reference data is still read", repairer:Read(damaged))
+        results:Check("its cross-reference data was rebuilt", repairer:GetReader():IsRepaired())
+        repairer:SetAlternateDescription(0, "Described after repair")
+        ByteArray repaired = repairer:GetBytes()
+        PortableDocumentFigureEditor checker
+        results:Check("its update keeps every original byte", StartsWith(repaired, damaged))
+        results:Check("its update repairs it", checker:Read(repaired) and not checker:GetReader():IsRepaired())
+        results:CheckText("its new description is read back", "Described after repair", checker:GetFigure(0):GetAlternateDescription())
+    end
+
+    action LastIndexOf(ByteArray bytes, text word) returns integer
+        PortableDocumentParser parser
+        parser:SetSource(bytes)
+        integer place = bytes:GetSize() - word:GetSize()
+        repeat while place >= 0
+            if parser:IsAtPlace(place, word)
+                return place
+            end
+            place = place - 1
+        end
+        return -1
+    end
+
+    // A small PDF file with the given catalog and trailer entries, with
+    // correct offsets.
+    action MakeFile(text catalogExtra, text trailerExtra) returns ByteArray
+        text lf = ""
+        lf = lf:GetLineFeed()
+        Array<text> objects
+        objects:Add("<< /Type /Catalog /Pages 2 0 R" + catalogExtra + " >>")
+        objects:Add("<< /Type /Pages /Kids [3 0 R] /Count 1 >>")
+        objects:Add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>")
+        text body = "%PDF-1.7" + lf
+        Array<integer> offsets
+        integer i = 0
+        repeat while i < objects:GetSize()
+            offsets:Add(body:GetSize())
+            body = body + (i + 1) + " 0 obj" + lf + objects:Get(i) + lf + "endobj" + lf
+            i = i + 1
+        end
+        integer start = body:GetSize()
+        body = body + "xref" + lf + "0 4" + lf + "0000000000 65535 f " + lf
+        i = 0
+        repeat while i < offsets:GetSize()
+            text offset = "" + offsets:Get(i)
+            repeat while offset:GetSize() < 10
+                offset = "0" + offset
+            end
+            body = body + offset + " 00000 n " + lf
+            i = i + 1
+        end
+        body = body + "trailer" + lf + "<< /Size 4 /Root 1 0 R" + trailerExtra + " >>" + lf + "startxref" + lf + start + lf + "%%EOF" + lf
+        return encoding:ToUtf8(body)
+    end
+
+    action CheckRefusals
+        PortableDocumentReader reader
+        results:Check("a small hand-made file is read", reader:Read(MakeFile("", "")))
+        results:Check("its cross-reference table is used, not rebuilt", not reader:IsRepaired())
+        PortableDocumentFigureEditor untagged
+        results:Check("an untagged file has no figures to describe", not untagged:Read(MakeFile("", "")))
+        results:Check("and says it is not tagged", untagged:GetProblem():Contains("not tagged"))
+        PortableDocumentFigureEditor locked
+        results:Check("an encrypted file is refused", not locked:Read(MakeFile(" /StructTreeRoot << /K [] >>", " /Encrypt << /Filter /Standard >>")))
+        results:Check("and says it is encrypted", locked:GetProblem():Contains("encrypted"))
+        PortableDocumentFigureEditor wrong
+        results:Check("text that is not a PDF is refused", not wrong:Read(encoding:ToUtf8("Hello")))
+        results:Check("and says it is not a PDF", wrong:GetProblem():Contains("not a PDF"))
+    end
+
+    action Bytes(text value) returns ByteArray
+        ByteArrayBuilder out
+        out:AddByteText(value)
+        return out:ToByteArray()
+    end
+
+    action CheckOperations
+        PortableDocumentOperationReader operations
+        operations:SetSource(Bytes("q 1 0 0 1 72 700 cm /P <</MCID 3>> BDC [(A) -250 (B)] TJ EMC BI /W 2 /H 1 ID xy EI Q"))
+        text seen = ""
+        repeat while operations:ReadOperation()
+            seen = seen + operations:GetOperator() + operations:GetOperandCount() + " "
+        end
+        results:CheckText("operations and their operand counts, with the inline image skipped", "q0 cm6 BDC2 TJ1 EMC0 BI0 Q0 ", seen)
+        operations:SetSource(Bytes("0 0 1 RG"))
+        operations:ReadOperation()
+        results:Check("1 RG is not read as a reference", operations:GetOperator() = "RG" and operations:GetOperandCount() = 3)
+    end
+
+    action CheckCharacterMaps
+        PortableDocumentCharacterMap twoBytes
+        twoBytes:Read(Bytes("1 begincodespacerange <0000> <FFFF> endcodespacerange 2 beginbfchar <0024> <0041> <0003> <0020> endbfchar 2 beginbfrange <0044> <0046> <0061> <0050> <0051> [<0078> <D83DDE00>] endbfrange"))
+        results:CheckText("bfchar and bfrange codes", "A ab", twoBytes:Decode(HexBytes("0024000300440045")))
+        results:CheckText("a bfrange array, with a surrogate pair", "x" + encoding:FromUtf8(encoding:ToUtf8("😀")), twoBytes:Decode(HexBytes("00500051")))
+        PortableDocumentCharacterMap simple
+        results:CheckText("a simple font with no map reads Latin-1", "Hi", simple:Decode(Bytes("Hi")))
+        PortableDocumentCharacterMap mixed
+        mixed:Read(Bytes("2 begincodespacerange <00> <80> <8140> <9FFC> endcodespacerange 2 beginbfchar <41> <0041> <8145> <3002> endbfchar"))
+        results:CheckText("one- and two-byte codes in one string", "A" + encoding:FromUtf8(encoding:ToUtf8("。")) + "A", mixed:Decode(HexBytes("41814541")))
+    end
+
+    action HexBytes(text value) returns ByteArray
+        text digits = "0123456789ABCDEF"
+        ByteArrayBuilder out
+        integer i = 0
+        repeat while i + 1 < value:GetSize()
+            out:Add(digits:IndexOf(value:GetCharacter(i)) * 16 + digits:IndexOf(value:GetCharacter(i + 1)))
+            i = i + 2
+        end
+        return out:ToByteArray()
+    end
+
+    action CheckStructure
+        PortableDocumentReader reader
+        reader:Read(MakeSample())
+        PortableDocumentStructureReader structure
+        structure:SetContentRead(true)
+        PortableDocumentStructureTree tree = structure:Read(reader)
+        results:Check("the sample's structure tree is read", tree not= undefined)
+        if tree = undefined
+            return now
+        end
+        PortableDocumentStructureDump dump
+        tree:Walk(dump)
+        text dumped = dump:GetText()
+        results:Check("the dump has the title heading and its text", dumped:Contains("    H1 page 1" + dumped:GetLineFeed() + "      MCID 0 page 1 [Rich Text in Quorum]"))
+        results:Check("the dump has the figure's description", dumped:Contains("Figure Alt [A chart of sales rising each month] page 1"))
+        results:Check("the dump has the link's annotation", dumped:Contains("OBJR Link object "))
+        results:Check("the dump has a table cell", dumped:Contains("TH page 1"))
+        PortableDocumentStructureElement documentElement = cast(PortableDocumentStructureElement, tree:GetChild(0))
+        PortableDocumentStructureElement paragraph = cast(PortableDocumentStructureElement, documentElement:GetChild(1))
+        results:CheckText("an element's text joins its pieces, with no space before a comma", "Quorum reads three kinds of files: Markdown, Word and Pages. Code such as output " + paragraph:GetText():GetDoubleQuote() + "hi" + paragraph:GetText():GetDoubleQuote() + " stays code, and links stay links.", paragraph:GetText())
+        results:Check("a paragraph is not a heading", not paragraph:IsHeading())
+
+        PortableDocumentFigureEditor editor
+        editor:SetContentRead(true)
+        editor:Read(MakeSample())
+        PortableDocumentStructureDocumentBuilder builder
+        Document document = builder:Build(editor:GetTree(), editor:GetReader())
+        DocumentNode first = document:GetChild(0)
+        results:CheckText("the first block is the heading, with its tags", "Document H1 Rich Text in Quorum", first:GetText())
+        results:Check("and it is a heading", first is Heading)
+        DocumentNode picture = FindPicture(document)
+        results:Check("the figure is a picture in the document", picture not= undefined)
+        if picture = undefined
+            return now
+        end
+        results:Check("the picture leads back to its figure", builder:GetFigure(picture) = editor:GetFigure(0))
+        editor:SetAlternateDescription(builder:GetFigure(picture), "Changed in the viewer")
+        PortableDocumentFigureEditor again
+        again:Read(editor:GetBytes())
+        results:CheckText("a description changed through the picture is saved", "Changed in the viewer", again:GetFigure(0):GetAlternateDescription())
+    end
+
+    action FindPicture(DocumentNode node) returns DocumentNode
+        if node is Image
+            return node
+        end
+        integer i = 0
+        repeat while i < node:GetChildCount()
+            DocumentNode found = FindPicture(node:GetChild(i))
+            if found not= undefined
+                return found
+            end
+            i = i + 1
+        end
+        return undefined
+    end
+
+    action CheckPictures
+        ByteArrayBuilder pixels
+        pixels:Add(255)
+        pixels:Add(0)
+        pixels:Add(0)
+        pixels:Add(255)
+        pixels:Add(0)
+        pixels:Add(128)
+        pixels:Add(255)
+        pixels:Add(64)
+        PortableNetworkGraphicsEncoder encoder
+        PortableNetworkGraphicsDecoder small
+        results:Check("an encoded PNG can be decoded", small:Decode(encoder:Encode(2, 1, pixels:ToByteArray(), true)))
+        small:LoadPixel(1, 0)
+        results:Check("and keeps its pixels and alpha", small:GetRed() = 0 and small:GetGreen() = 128 and small:GetBlue() = 255 and small:GetAlpha() = 64)
+
+        PortableDocumentFigureEditor editor
+        editor:SetContentRead(true)
+        editor:Read(MakeSample())
+        results:CheckInteger("the figure draws one image", 1, editor:GetFigure(0):GetImages():GetSize())
+        PortableDocumentStructureDocumentBuilder builder
+        Document document = builder:Build(editor:GetTree(), editor:GetReader())
+        DocumentNode node = FindPicture(document)
+        if node = undefined
+            results:Check("the figure's picture is found", false)
+            return now
+        end
+        Image picture = cast(Image, node)
+        results:CheckText("the picture is PNG", "image/png", picture:GetMediaType())
+        PortableNetworkGraphicsDecoder fromFile
+        results:Check("the picture can be decoded", picture:GetData() not= undefined and fromFile:Decode(picture:GetData()))
+
+        File chart
+        chart:SetPath(fixtures + "Markdown/chart.png")
+        BinaryFileReader chartReader
+        chartReader:OpenForRead(chart)
+        PortableNetworkGraphicsDecoder original
+        original:Decode(chartReader:ReadBytes())
+        results:Check("the picture is the original's size", fromFile:GetWidth() = original:GetWidth() and fromFile:GetHeight() = original:GetHeight())
+        boolean same = true
+        integer y = 0
+        repeat while y < original:GetHeight() and same
+            integer x = 0
+            repeat while x < original:GetWidth() and same
+                original:LoadPixel(x, y)
+                fromFile:LoadPixel(x, y)
+                // The PDF keeps alpha in a soft mask; a pixel with no alpha has no color to compare.
+                if original:GetAlpha() not= fromFile:GetAlpha() or (original:GetAlpha() > 0 and (original:GetRed() not= fromFile:GetRed() or original:GetGreen() not= fromFile:GetGreen() or original:GetBlue() not= fromFile:GetBlue()))
+                    same = false
+                end
+                x = x + 1
+            end
+            y = y + 1
+        end
+        results:Check("every pixel is the original's", same)
+    end
+end

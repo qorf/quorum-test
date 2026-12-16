@@ -73,7 +73,7 @@ class MancovaTest is ReferenceTest
         TestChoice choices
         if route = MVREG
             DataFrame frame
-            frame:Load("Data/ModelDesign/Mancova/mvreg.csv")
+            frame:Load("Data/ModelDesign/Mancova/three_covariates.csv")
             ModelDesign design
             design:AddCategoricalInput("prog")
             design:AddNumericalControl("read")
@@ -97,7 +97,7 @@ class MancovaTest is ReferenceTest
             Covariate(analysis, "science", 0.992899222592, 0.00710077740773, 0.00715155903657, 1.41124098322, 0.238447200626)
         elseif route = ROHWER
             DataFrame frame
-            frame:Load("Data/ModelDesign/Mancova/rohwer.csv")
+            frame:Load("Data/ModelDesign/Mancova/five_covariates.csv")
             ModelDesign design
             design:AddCategoricalInput("SES")
             design:AddNumericalControl("n")

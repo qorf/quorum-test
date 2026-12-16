@@ -1,0 +1,101 @@
+use Libraries.Game.Graphics.Fonts.FontFileReader
+use Libraries.Game.Graphics.Fonts.TrueTypeFileInformation
+use Libraries.Containers.Integer32BitArray
+use Libraries.System.File
+
+/*
+FontFileReader reading DejaVu Sans (Data/Fonts/DejaVuSans.ttf, with its
+license beside it). The expected values were read from the font's tables
+with a separate Python program (struct, following the OpenType
+specification), not from this reader: the glyphs from cmap (format 12 for
+code points beyond the Basic Multilingual Plane, format 4 below), advances
+from hmtx, outline sizes from loca, units per em and the bounding box from
+head, the weight from OS/2, the italic angle and fixed pitch from post,
+glyph and metric counts from maxp and hhea, the PostScript name (ID 6) from
+name, and kerning pairs from kern.
+*/
+class Main
+    FontFileReader reader
+
+    action Main
+        File file
+        file:SetPath("../../Data/Fonts/DejaVuSans.ttf")
+        check
+            if reader:Read(file)
+                output "Read DejaVuSans.ttf: true"
+            else
+                output "Read DejaVuSans.ttf: false, " + reader:GetProblem()
+            end
+        detect e
+            output "Read unexpected error: " + e:GetErrorMessage()
+        end
+        Glyph("A", 65)
+        Glyph("A with a grave accent", 192)
+        Glyph("space", 32)
+        Glyph("U+1F0A1, beyond the Basic Multilingual Plane", 127137)
+        Glyph("U+10300, beyond the Basic Multilingual Plane", 66304)
+        Glyph("U+10FFFF, not in the font", 1114111)
+        check
+            output "GetAdvance(36) = " + reader:GetAdvance(36)
+            output "GetAdvance(3) = " + reader:GetAdvance(3)
+            output "GetAdvance(5523) = " + reader:GetAdvance(5523)
+        detect e
+            output "GetAdvance unexpected error: " + e:GetErrorMessage()
+        end
+        check
+            output "Outline size of glyph 36 = " + (reader:GetGlyphLocation(37) - reader:GetGlyphLocation(36))
+            output "Outline size of glyph 3 = " + (reader:GetGlyphLocation(4) - reader:GetGlyphLocation(3))
+        detect e
+            output "GetGlyphLocation unexpected error: " + e:GetErrorMessage()
+        end
+        check
+            TrueTypeFileInformation information = reader:GetFileInformation()
+            output "GetUnitsPerEm = " + information:GetUnitsPerEm()
+            output "GetWeightClass = " + information:GetWeightClass()
+            output "GetItalicAngle = " + information:GetItalicAngle()
+            output "IsFixedPitch = " + information:IsFixedPitch()
+            output "GetGlyphCount = " + information:GetGlyphCount()
+            output "GetHorizontalMetricCount = " + information:GetHorizontalMetricCount()
+            output "GetEmbeddingFlags = " + information:GetEmbeddingFlags()
+        detect e
+            output "GetFileInformation unexpected error: " + e:GetErrorMessage()
+        end
+        check
+            output "GetPostScriptName = [" + reader:GetPostScriptName() + "]"
+        detect e
+            output "GetPostScriptName unexpected error: " + e:GetErrorMessage()
+        end
+        check
+            Integer32BitArray box = reader:GetBoundingBox()
+            output "GetBoundingBox = " + box:Get(0) + " " + box:Get(1) + " " + box:Get(2) + " " + box:Get(3)
+        detect e
+            output "GetBoundingBox unexpected error: " + e:GetErrorMessage()
+        end
+        check
+            output "MayEmbed = " + reader:MayEmbed()
+            output "IsCollection = " + reader:IsCollection()
+            output "HasTrueTypeOutlines = " + reader:HasTrueTypeOutlines()
+            output "HasTable(kern) = " + reader:HasTable("kern")
+            output "HasTable(CFF ) = " + reader:HasTable("CFF ")
+            output "GetTableLength(CFF ) = " + reader:GetTableLength("CFF ")
+            output "GetTableLength(maxp) = " + reader:GetTableLength("maxp")
+        detect e
+            output "Table lookups unexpected error: " + e:GetErrorMessage()
+        end
+        check
+            output "GetKerningValue(A, V) = " + reader:GetKerningValue("A", "V")
+            output "GetKerningValue(A, T) = " + reader:GetKerningValue("A", "T")
+            output "GetKerningValue(A, B) = " + reader:GetKerningValue("A", "B")
+        detect e
+            output "GetKerningValue unexpected error: " + e:GetErrorMessage()
+        end
+    end
+
+    action Glyph(text name, integer codePoint)
+        check
+            output "GetGlyph(" + name + ") = " + reader:GetGlyph(codePoint)
+        detect e
+            output "GetGlyph(" + name + ") unexpected error: " + e:GetErrorMessage()
+        end
+    end
+end

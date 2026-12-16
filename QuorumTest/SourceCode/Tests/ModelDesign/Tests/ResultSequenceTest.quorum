@@ -46,7 +46,7 @@ class ResultSequenceTest is ReferenceTest
         ModelDesign plants
         plants:AddCategoricalInput("group")
         plants:AddNumericalOutput("weight")
-        DataFrame plantFrame = Load("Data/ModelDesign/Datasets/plantgrowth.csv")
+        DataFrame plantFrame = Load("Data/ModelDesign/Datasets/three_groups.csv")
         TestResult anova = plants:Run(plantFrame)
         Expect(anova, "CompareDistributionToNormal, CompareSeveralVariances, CompareSeveralMeans, CompareMeansPairwise", "a one-way ANOVA")
         CheckValue(anova:HasModelSignificance(), "a one-way ANOVA has a model significance")
@@ -71,7 +71,7 @@ class ResultSequenceTest is ReferenceTest
         ModelDesign sleep
         sleep:AddCategoricalInput("group")
         sleep:AddNumericalOutput("extra")
-        Expect(sleep:Run(Load("Data/ModelDesign/Datasets/sleep.csv")), "CompareDistributionToNormal, CompareSeveralVariances, CompareTwoMeans", "Welch's t-test")
+        Expect(sleep:Run(Load("Data/ModelDesign/Datasets/paired_two_conditions.csv")), "CompareDistributionToNormal, CompareSeveralVariances, CompareTwoMeans", "Welch's t-test")
 
         // a MANOVA: Box's M first
         ModelDesign iris
@@ -80,13 +80,13 @@ class ResultSequenceTest is ReferenceTest
         iris:AddNumericalOutput("Sepal.Width")
         iris:AddNumericalOutput("Petal.Length")
         iris:AddNumericalOutput("Petal.Width")
-        Expect(iris:Run(Load("Data/ModelDesign/Datasets/iris.csv")), "CompareSeveralCovariances, CompareMeansOfSeveralOutputs", "a one-way MANOVA")
+        Expect(iris:Run(Load("Data/ModelDesign/Datasets/three_groups_four_measures.csv")), "CompareSeveralCovariances, CompareMeansOfSeveralOutputs", "a one-way MANOVA")
 
         // Kruskal-Wallis, then Nemenyi's test
         ModelDesign chicks
         chicks:AddCategoricalInput("feed")
         chicks:AddNumericalOutput("weight")
-        PreparedTest ranked = chicks:GetPreparedTest(Load("Data/ModelDesign/Datasets/chickwts.csv"))
+        PreparedTest ranked = chicks:GetPreparedTest(Load("Data/ModelDesign/Datasets/six_unequal_groups.csv"))
         ranked:Nonparametric(true)
         Expect(ranked:Run(), "CompareSeveralRankedMeans, CompareRankedMeansPairwise", "a Kruskal-Wallis test")
 
@@ -94,14 +94,14 @@ class ResultSequenceTest is ReferenceTest
         ModelDesign survey
         survey:AddCategoricalInput("Exer")
         survey:AddCategoricalOutput("Smoke")
-        Expect(survey:Run(Load("Data/ModelDesign/Datasets/survey.csv")), "CompareSeveralCategories, CompareCategoriesPairwise", "a chi-squared test of independence")
+        Expect(survey:Run(Load("Data/ModelDesign/Datasets/small_expected_counts.csv")), "CompareSeveralCategories, CompareCategoriesPairwise", "a chi-squared test of independence")
 
         // Cochran's Q, then pairwise McNemar
         ModelDesign cochran
         cochran:SetSubjectIdentifier("Subject")
         cochran:AddRepeatedInput("Time")
         cochran:AddCategoricalOutput("Energetic")
-        Expect(cochran:Run(Load("Data/ModelDesign/Datasets/cochran.csv")), "CompareSeveralRelatedCategories, CompareRelatedCategoriesPairwise", "Cochran's Q")
+        Expect(cochran:Run(Load("Data/ModelDesign/Datasets/three_days_yes_no.csv")), "CompareSeveralRelatedCategories, CompareRelatedCategoriesPairwise", "Cochran's Q")
 
         // principal components: Bartlett, KMO, the extraction, the rotation; its significance is Bartlett's
         ModelDesign arrests
@@ -109,7 +109,7 @@ class ResultSequenceTest is ReferenceTest
         arrests:AddNumericalInput("Assault")
         arrests:AddNumericalInput("UrbanPop")
         arrests:AddNumericalInput("Rape")
-        TestResult components = arrests:Run(Load("Data/ModelDesign/Datasets/usarrests.csv"))
+        TestResult components = arrests:Run(Load("Data/ModelDesign/Datasets/one_dominant_component.csv"))
         Expect(components, "CheckReducibility, CheckReducibilityStrength, PrincipalComponentAnalysis, RotateComponents", "a principal component analysis")
         if components:GetBefore():GetSize() > 0
             TestResult bartlett = components:GetBefore():Get(0)
@@ -121,7 +121,7 @@ class ResultSequenceTest is ReferenceTest
         anxiety:AddCategoricalInput("group")
         anxiety:AddNumericalControl("pretest")
         anxiety:AddNumericalOutput("posttest")
-        DataFrame anxietyFrame = Load("Data/ModelDesign/Ancova/anxiety.csv")
+        DataFrame anxietyFrame = Load("Data/ModelDesign/Ancova/one_way_covariate.csv")
         Expect(anxiety:Run(anxietyFrame), "CheckEqualSlopes, CompareMeansWithControl", "an ANCOVA")
         TestResult slopes = anxiety:GetSlopesCheck(anxietyFrame):Run()
         Near(slopes:GetStatistic(), 1.4177791954219841, 0.000001, "the slopes check's F")
@@ -132,7 +132,7 @@ class ResultSequenceTest is ReferenceTest
         teeth:AddCategoricalInput("supp")
         teeth:AddCategoricalInput("dose")
         teeth:AddNumericalOutput("len")
-        TestResult factorial = teeth:Run(Load("Data/ModelDesign/Datasets/toothgrowth.csv"))
+        TestResult factorial = teeth:Run(Load("Data/ModelDesign/Datasets/two_factors_interaction.csv"))
         CheckValue(factorial:HasModelSignificance(), "a factorial ANOVA has a whole-model F: " + factorial:GetNotes())
         CheckValue(factorial:GetDegreesOfFreedom() = 5 and factorial:GetDenominatorDegreesOfFreedom() = 54, "the whole-model F's degrees of freedom: " + factorial:GetDegreesOfFreedom() + " and " + factorial:GetDenominatorDegreesOfFreedom())
         CompareMeansTableResult factorialTable = cast(CompareMeansTableResult, factorial)

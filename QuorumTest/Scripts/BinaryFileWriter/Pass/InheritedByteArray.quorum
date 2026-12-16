@@ -1,0 +1,87 @@
+use Libraries.System.File
+use Libraries.System.BinaryFileWriter
+use Libraries.System.BinaryFileReader
+use Libraries.Containers.ByteArray
+
+/*
+Tests that BinaryFileWriter writes a ByteBox, a class that inherits from
+ByteArray (Scripts/BinaryFileWriter/Support/ByteBox.quorum), whose bytes
+the writer reaches through GetSize and Get. Works in a scratch folder
+(FileTestsWork/InheritedByteArray), deleted at the end.
+*/
+class Main
+    text folder = "FileTestsWork/InheritedByteArray/"
+
+    action Main
+        File work
+        work:SetPath("FileTestsWork/InheritedByteArray")
+        work:Delete(true)
+        boolean made = work:CreateDirectories()
+
+        check
+            ByteBox box
+            box:SetSize(4)
+            box:Set(0, 5)
+            box:Set(1, 6)
+            box:Set(2, -1)
+            box:Set(3, -128)
+            BinaryFileWriter writer
+            writer:OpenForWrite(Target("box.bin"))
+            writer:WriteBytes(box)
+            writer:Close()
+            output "WriteBytes(a ByteBox holding [5 6 -1 -128]): file = " + Contents("box.bin")
+        detect e
+            output "WriteBytes of a ByteBox unexpected error: " + e:GetErrorMessage()
+        end
+        CleanUp()
+    end
+
+    // count bytes, start, start + 1, and so on.
+    action Make(integer start, integer count) returns ByteArray
+        ByteArray bytes
+        bytes:SetSize(count)
+        integer i = 0
+        repeat while i < count
+            bytes:Set(i, start + i)
+            i = i + 1
+        end
+        return bytes
+    end
+
+    // The bytes in a file, read back with BinaryFileReader, as [1 2 3].
+    action Contents(text name) returns text
+        File file
+        file:SetPath(folder + name)
+        if not file:Exists()
+            return "no file"
+        end
+        BinaryFileReader reader
+        reader:OpenForRead(file)
+        ByteArray bytes = reader:ReadBytes()
+        text result = "["
+        integer i = 0
+        repeat while i < bytes:GetSize()
+            if i > 0
+                result = result + " "
+            end
+            result = result + bytes:Get(i)
+            i = i + 1
+        end
+        return result + "]"
+    end
+
+    action Target(text name) returns File
+        File file
+        file:SetPath(folder + name)
+        return file
+    end
+
+    action CleanUp
+        File work
+        work:SetPath("FileTestsWork/InheritedByteArray")
+        work:Delete(true)
+        File top
+        top:SetPath("FileTestsWork")
+        boolean removed = top:Delete()
+    end
+end

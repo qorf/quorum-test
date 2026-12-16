@@ -1,0 +1,74 @@
+/*
+    Copied from RichText's Tests/WebWriterTests.quorum on 2026-12-15 for the
+    Documents testers. TestResults prints every check (see
+    Scripts/Documents/Support/TestResults.quorum), and fixture paths point
+    to Data/Documents.
+*/
+use Libraries.Containers.Array
+use Libraries.System.File
+use Libraries.Data.Formats.Markdown.MarkdownReader
+use Libraries.Data.Formats.WebDocument.WebDocumentWriter
+use Libraries.Data.Documents.Document
+use Libraries.Data.Documents.DocumentProblem
+use Libraries.Web.Page.Division
+use Libraries.Web.Page.WebPage
+use Libraries.Web.Styles.StyleOptions
+
+class Main
+    TestResults results
+    text folder = "../../Data/Documents/"
+
+    action Main
+        results:Begin("Markdown to web")
+        File source
+        source:SetPath(folder + "Fixtures/Markdown/sample.md")
+        MarkdownReader reader
+        Document document = reader:Read(source)
+        CompareToExpected("sample.md tree", "sample.debug.txt", document:ToDebugText())
+
+        WebDocumentWriter writer
+        Division division = writer:Write(document)
+        text html = division:Generate()
+        CompareToExpected("sample.md as tags", "sample.division.html", html)
+
+        // The same input must give byte-identical output.
+        MarkdownReader secondReader
+        Document second = secondReader:Read(source)
+        // Raw HTML from Markdown is shown, escaped, never passed through.
+        MarkdownReader rawReader
+        WebDocumentWriter rawWriter
+        text rawLine = ""
+        rawLine = rawLine:GetLineFeed()
+        Division raw = rawWriter:Write(rawReader:Read("<script>run()</script>" + rawLine + rawLine + "Press <kbd>Ctrl</kbd>."))
+        results:Check("raw HTML blocks are escaped on web pages", not raw:Generate():Contains("<script>") and raw:Generate():Contains("&lt;script&gt;"))
+        results:Check("inline raw HTML is escaped on web pages", not raw:Generate():Contains("<kbd>") and raw:Generate():Contains("&lt;kbd&gt;"))
+
+        WebDocumentWriter secondWriter
+        Division again = secondWriter:Write(second)
+        results:CheckText("deterministic tags", html, again:Generate())
+
+        StyleOptions options
+        WebPage page
+        page:SetStyleOptions(options)
+        writer:Write(document, page)
+        text pageHtml = page:Generate()
+        CompareToExpected("sample.md as a page", "sample.page.html", pageHtml)
+        StyleOptions secondOptions
+        WebPage secondPage
+        secondPage:SetStyleOptions(secondOptions)
+        secondWriter:Write(second, secondPage)
+        results:CheckText("deterministic page", pageHtml, secondPage:Generate())
+        results:Report()
+    end
+
+    action CompareToExpected(text name, text expectedName, text actual)
+        File expected
+        expected:SetPath(folder + "Expected/" + expectedName)
+        if not expected:Exists()
+            expected:Write(actual)
+            output "Wrote new expected output " + expectedName + "; check it by hand."
+        else
+            results:CheckText(name, expected:Read(), actual)
+        end
+    end
+end

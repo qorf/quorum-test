@@ -13,7 +13,7 @@
 Sys.setlocale("LC_COLLATE", "C")
 rows <- list()
 add <- function(route, cs, q, v, note = "") rows[[length(rows) + 1]] <<- data.frame(route = route, case = cs, quantity = q, value = sprintf("%.17g", v), note = note)
-cases <- list(insectsprays = c("insectsprays.csv", "count", "spray"), chickwts = c("chickwts.csv", "weight", "feed"))
+cases <- list(six_count_groups = c("six_count_groups.csv", "count", "spray"), six_unequal_groups = c("six_unequal_groups.csv", "weight", "feed"))
 for (cs in names(cases)) {
   d <- read.csv(file.path("..", "Datasets", cases[[cs]][1]))
   y <- d[[cases[[cs]][2]]]; g <- as.character(d[[cases[[cs]][3]]])

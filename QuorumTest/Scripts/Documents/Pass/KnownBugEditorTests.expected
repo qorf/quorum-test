@@ -1,0 +1,5 @@
+== Joining a list item into a paragraph
+Backspace joins the item's text to the paragraph = true
+the nested list is kept = true
+the nested list stays before the paragraph after the list = true
+the document's last block is still the paragraph after the list = true

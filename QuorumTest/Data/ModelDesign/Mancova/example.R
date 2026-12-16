@@ -1,6 +1,6 @@
 # MANCOVA references on the made-up data in this folder (see README.md).
-# Adapted from ComputeShaders' Compute/References/Mancova/example.R to read the made-up mvreg.csv
-# and rohwer.csv here instead of published data, and to print every number
+# Adapted from ComputeShaders' Compute/References/Mancova/example.R to read the made-up three_covariates.csv
+# and five_covariates.csv here instead of published data, and to print every number
 # at full precision.
 # Run from this folder: Rscript example.R
 # Packages: car.
@@ -26,9 +26,9 @@ show <- function(model) {
     }
 }
 
-mvreg <- read.csv("mvreg.csv")
+mvreg <- read.csv("three_covariates.csv")
 show(lm(cbind(locus_of_control, self_concept, motivation) ~ read + write + science + prog, data = mvreg))
 
 # equal slopes (the MANCOVA)
-rohwer <- read.csv("rohwer.csv")
+rohwer <- read.csv("five_covariates.csv")
 show(lm(cbind(SAT, PPVT, Raven) ~ SES + n + s + ns + na + ss, data = rohwer))

@@ -1,0 +1,9 @@
+use Libraries.Containers.ByteArray
+
+/*
+    A class that inherits from ByteArray and adds nothing, for
+    BinaryFileWriter's InheritedByteArray test: the writer reaches its bytes
+    through GetSize and Get instead of the ByteArray's own array.
+*/
+class ByteBox is ByteArray
+end

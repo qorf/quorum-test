@@ -1,0 +1,84 @@
+use Libraries.System.File
+use Libraries.System.BinaryFileWriter
+use Libraries.System.BinaryFileReader
+use Libraries.Containers.ByteArray
+
+/*
+Tests that BinaryFileWriter writes every byte value, read back with
+BinaryFileReader, and that the bytes of letters are read as text by
+File:Read. Works in a scratch folder (FileTestsWork/WriteAndReadBack),
+deleted at the end.
+*/
+class Main
+    text folder = "FileTestsWork/WriteAndReadBack/"
+
+    action Main
+        File work
+        work:SetPath("FileTestsWork/WriteAndReadBack")
+        work:Delete(true)
+        boolean made = work:CreateDirectories()
+
+        // Every byte value, from -128 to 127.
+        ByteArray all
+        all:SetSize(256)
+        integer i = 0
+        repeat while i < 256
+            all:Set(i, i - 128)
+            i = i + 1
+        end
+        check
+            File file
+            file:SetPath(folder + "all.bin")
+            BinaryFileWriter writer
+            writer:OpenForWrite(file)
+            writer:WriteBytes(all)
+            writer:Close()
+            ByteArray back = ReadBack(file)
+            output "WriteBytes(256 byte values), read back size = " + back:GetSize()
+            output "read back first = " + back:Get(0) + ", last = " + back:Get(255)
+            integer wrong = 0
+            i = 0
+            repeat while i < back:GetSize() and i < 256
+                if back:Get(i) not= i - 128
+                    wrong = wrong + 1
+                end
+                i = i + 1
+            end
+            output "read back values that differ = " + wrong
+        detect e
+            output "WriteBytes(256 byte values) unexpected error: " + e:GetErrorMessage()
+        end
+
+        // The bytes of the letters Q u o r u m.
+        ByteArray letters
+        letters:SetSize(6)
+        letters:Set(0, 81)
+        letters:Set(1, 117)
+        letters:Set(2, 111)
+        letters:Set(3, 114)
+        letters:Set(4, 117)
+        letters:Set(5, 109)
+        check
+            File file
+            file:SetPath(folder + "word.txt")
+            BinaryFileWriter writer
+            writer:OpenForWrite(file)
+            writer:WriteBytes(letters)
+            writer:Close()
+            output "WriteBytes([81 117 111 114 117 109]), File:Read() = [" + file:Read() + "]"
+        detect e
+            output "WriteBytes of letters unexpected error: " + e:GetErrorMessage()
+        end
+
+        work:Delete(true)
+        File top
+        top:SetPath("FileTestsWork")
+        boolean removed = top:Delete()
+    end
+
+    action ReadBack(File file) returns ByteArray
+        BinaryFileReader reader
+        reader:OpenForRead(file)
+        return reader:ReadBytes()
+    end
+end

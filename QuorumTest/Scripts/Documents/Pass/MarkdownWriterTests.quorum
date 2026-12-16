@@ -1,0 +1,136 @@
+/*
+    Copied from RichText's Tests/MarkdownWriterTests.quorum on 2026-12-15 for the
+    Documents testers. TestResults prints every check (see
+    Scripts/Documents/Support/TestResults.quorum), and fixture paths point
+    to Data/Documents.
+*/
+use Libraries.Containers.Array
+use Libraries.System.File
+use Libraries.Language.Support.TextBuilder
+use Libraries.Data.Formats.Markdown.MarkdownReader
+use Libraries.Data.Formats.Markdown.MarkdownWriter
+use Libraries.Data.Documents.Document
+use Libraries.Data.Documents.DocumentProblem
+
+/*
+    Round trips: Markdown is read, written back, and read again. Both reads
+    must give the same tree, and writing the second tree must give the same
+    Markdown as the first write. This runs over sample.md and over every
+    CommonMark specification example. Failures are written to roundtrip-failures.txt in the
+    folder the program runs in.
+*/
+class Main
+    TestResults results
+    text folder = "../../Data/Documents/"
+    text lf = ""
+    TextBuilder failures
+    integer failureCount = 0
+
+    action Main
+        lf = lf:GetLineFeed()
+        results:Begin("Markdown round trips")
+        File source
+        source:SetPath(folder + "Fixtures/Markdown/sample.md")
+        text sample = source:Read()
+        results:Check("sample.md round trip", RoundTrip("sample.md", sample))
+
+        MarkdownReader reader
+        MarkdownWriter writer
+        // The writer's own style, not the source text it keeps by default.
+        writer:SetSourceKept(false)
+        Document document = reader:Read(sample)
+        text written = writer:Write(document)
+        File expected
+        expected:SetPath(folder + "Expected/sample.written.md")
+        if expected:Exists()
+            results:CheckText("sample.md written", expected:Read(), written)
+        else
+            expected:Write(written)
+            output "Wrote new expected output sample.written.md; check it by hand."
+        end
+
+        // Formatting Markdown can't hold is reported, and its text kept.
+        Document styled
+        styled:Paragraph("H"):Subscript("2"):Text("O and "):Underline("this")
+        MarkdownWriter styledWriter
+        text styledText = styledWriter:Write(styled)
+        results:CheckText("plain fallback", "H2O and this" + lf, styledText)
+        results:CheckInteger("fallback problems", 2, styledWriter:GetProblems():GetSize())
+
+        // Raw HTML is kept as written, and written back as it was, even by
+        // the writer's own style.
+        text quote = ""
+        quote = quote:GetDoubleQuote()
+        text html = "<div class=" + quote + "note" + quote + ">" + lf + "*not emphasis*" + lf + "</div>" + lf + lf + "Press <kbd>Ctrl</kbd> now." + lf
+        MarkdownReader htmlReader
+        Document htmlDocument = htmlReader:Read(html)
+        results:CheckText("an HTML block is raw markup", "RawMarkupBlock", htmlDocument:GetChild(0):GetKindName())
+        results:CheckText("inline HTML is raw markup", "RawMarkup", htmlDocument:GetChild(1):GetChild(1):GetKindName())
+        MarkdownWriter htmlWriter
+        htmlWriter:SetSourceKept(false)
+        results:CheckText("raw HTML is written back as it was", html, htmlWriter:Write(htmlDocument))
+
+        File examples
+        examples:SetPath(folder + "Fixtures/Markdown/commonmark-spec-examples.txt")
+        text all = examples:Read()
+        Array<text> lines
+        integer start = 0
+        integer k = 0
+        repeat while k < all:GetSize()
+            if all:GetUnicodeInteger(k) = 10
+                lines:Add(all:GetSubtext(start, k))
+                start = k + 1
+            end
+            k = k + 1
+        end
+        integer total = 0
+        integer passed = 0
+        integer i = 0
+        repeat while i < lines:GetSize()
+            text line = lines:Get(i)
+            if line:StartsWith("@@@EXAMPLE ")
+                text header = line
+                TextBuilder markdown
+                i = i + 1
+                repeat while not lines:Get(i):StartsWith("@@@HTML")
+                    markdown:Append(lines:Get(i) + lf)
+                    i = i + 1
+                end
+                repeat while not lines:Get(i):StartsWith("@@@END")
+                    i = i + 1
+                end
+                total = total + 1
+                if RoundTrip(header, markdown:ToText())
+                    passed = passed + 1
+                end
+            end
+            i = i + 1
+        end
+        results:CheckInteger("specification round trips", total, passed)
+
+        File failureFile
+        failureFile:SetPath("roundtrip-failures.txt")
+        failureFile:Write(failures:ToText())
+        results:Report()
+    end
+
+    action RoundTrip(text name, text markdown) returns boolean
+        MarkdownReader firstReader
+        Document first = firstReader:Read(markdown)
+        MarkdownWriter firstWriter
+        text written = firstWriter:Write(first)
+        MarkdownReader secondReader
+        Document second = secondReader:Read(written)
+        MarkdownWriter secondWriter
+        text rewritten = secondWriter:Write(second)
+        text firstTree = first:ToDebugText()
+        text secondTree = second:ToDebugText()
+        if firstTree = secondTree and written = rewritten
+            return true
+        end
+        failureCount = failureCount + 1
+        failures:Append("@@@ " + name + lf + "--- source" + lf + markdown + "--- written" + lf + written)
+        failures:Append("--- rewritten" + lf + rewritten + "--- first tree" + lf + firstTree + lf + "--- second tree" + lf + secondTree + lf)
+        return false
+    end
+end

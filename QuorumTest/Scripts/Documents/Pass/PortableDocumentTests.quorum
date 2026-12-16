@@ -1,0 +1,92 @@
+/*
+    Copied from RichText's Tests/PortableDocumentTests.quorum on 2026-12-15 for the
+    Documents testers. TestResults prints every check (see
+    Scripts/Documents/Support/TestResults.quorum), and fixture paths point
+    to Data/Documents.
+*/
+use Libraries.Containers.Array
+use Libraries.System.File
+use Libraries.Data.Documents.all
+use Libraries.Data.Formats.Markdown.MarkdownReader
+use Libraries.Data.Formats.Pages.PagesDocumentReader
+use Libraries.Data.Formats.PortableDocument.PortableDocumentWriter
+
+/*
+    Writes PDF files from the Markdown and Pages fixtures and checks what
+    the writer reports. Tests/check-pdf.sh then checks the files with
+    veraPDF (PDF/UA-1 and PDF/A-2a), qpdf and pdftotext.
+*/
+class Main
+    text scratch = ""
+    text fixtures = "../../Data/Documents/Fixtures/"
+    TestResults results
+    File folder
+
+    action Main
+        results:Begin("PDF writer")
+        folder:SetPath(fixtures + "Markdown")
+        File markdownFile
+        markdownFile:SetPath(fixtures + "Markdown/sample.md")
+        MarkdownReader markdown
+        Document sample = markdown:Read(markdownFile)
+        text first = WriteOne(sample, "sample", "en", 0)
+        PortableDocumentWriter again
+        again:SetLanguage("en")
+        again:SetSourceFolder(folder)
+        results:Check("the same document gives the same file", first = again:Write(sample))
+        results:Check("the file starts as a PDF", first:StartsWith("%PDF-2.0"))
+        results:Check("the file is tagged", first:Contains("/MarkInfo << /Marked true >>") and first:Contains("/StructTreeRoot"))
+        results:Check("the picture has its description", first:Contains("/Alt (A chart of sales rising each month)"))
+        results:Check("the table has header cells", first:Contains("/S /TH") and first:Contains("/Scope /Column"))
+        text unused = WriteOne(sample, "sample-no-language", "", 1)
+
+        Array<text> names
+        names:Add("kitchen-sink")
+        names:Add("fixture")
+        names:Add("fixture3")
+        names:Add("sample-content")
+        Array<integer> problemCounts
+        problemCounts:Add(0)
+        // The emoji in fixture has no glyph.
+        problemCounts:Add(1)
+        // fixture3 has no title or heading.
+        problemCounts:Add(1)
+        problemCounts:Add(0)
+        integer i = 0
+        repeat while i < names:GetSize()
+            File pagesFile
+            pagesFile:SetPath(fixtures + "Pages/" + names:Get(i) + ".pages")
+            PagesDocumentReader reader
+            text written = WriteOne(reader:Read(pagesFile), names:Get(i), "", problemCounts:Get(i))
+            i = i + 1
+        end
+
+        Document empty
+        PortableDocumentWriter writer
+        writer:SetLanguage("en")
+        text emptyFile = writer:Write(empty)
+        results:Check("an empty document still makes a page", emptyFile:Contains("/Count 1"))
+        results:Report()
+    end
+
+    action WriteOne(Document document, text name, text language, integer problemCount) returns text
+        PortableDocumentWriter writer
+        writer:SetLanguage(language)
+        writer:SetSourceFolder(folder)
+        text result = writer:Write(document)
+        results:Check(name + " written", not result:IsEmpty())
+        // The file itself is saved from the bytes, not the text: only the
+        // bytes have the binary comment PDF/A asks for after the header.
+        File file
+        file:SetPath(scratch + name + ".pdf")
+        results:Check(name + " saved", writer:Write(document, file))
+        Array<DocumentProblem> problems = writer:GetProblems()
+        results:CheckInteger(name + " problems", problemCount, problems:GetSize())
+        integer k = 0
+        repeat while k < problems:GetSize()
+            output "  " + name + ": " + problems:Get(k):ToText()
+            k = k + 1
+        end
+        return result
+    end
+end

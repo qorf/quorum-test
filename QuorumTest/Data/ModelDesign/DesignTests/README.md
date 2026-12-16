@@ -21,7 +21,7 @@ on these data. They compute exactly the same quantities.
 | `expected.csv` | `route,case,quantity,r,python,note`: 1166 rows, 32 routes, 91 route/case pairs |
 | `disagreements.csv` | every row where R and Python differ by more than 1e-9 relative (27 rows, all explained below) |
 | `studentized_range_check.py` | the separate studentized range integration that settles the Tukey and Games-Howell disagreements |
-| `rank_pairwise.R`, `rank_pairwise.py` | Nemenyi's test (chi-squared approximation with the tie correction, Sachs 1997, as PMCMRplus's kwAllPairsNemenyiTest(dist = "Chisquare")) and Conover-Iman's test after Kruskal-Wallis, by formula, on insectsprays and chickwts; write `r_rank_values.csv` and `py_rank_values.csv`, which agree to 8.7e-15 relative |
+| `rank_pairwise.R`, `rank_pairwise.py` | Nemenyi's test (chi-squared approximation with the tie correction, Sachs 1997, as PMCMRplus's kwAllPairsNemenyiTest(dist = "Chisquare")) and Conover-Iman's test after Kruskal-Wallis, by formula, on six_count_groups and six_unequal_groups; write `r_rank_values.csv` and `py_rank_values.csv`, which agree to 8.7e-15 relative |
 | `make_quorum_table.py` | writes `expected_for_quorum.csv`: the same rows with the note replaced by `disagree` (1 for a DISAGREEMENT row), plus the rank_pairwise rows (1316 rows in all), for DesignAgainstReferencesTest to read |
 | `apa_reference.R` | the APA-style phrases ApaSummaryTest checks (base R), printed rounded as the test expects |
 | `Quorum/` | written by DesignAgainstReferencesTest when it runs: one file per route with every number Quorum reported and each comparison |
@@ -63,7 +63,7 @@ with numpy 2.5.5, scipy 1.18.1, statsmodels 0.15.0, pingouin 0.7.0, pandas
   the order the case lists them, between-subject factors first (as car
   names them): `group:time`, `treatment:gender:phase:hour`.
 - Two-group cases: the first group is the alphabetically first level
-  (sleep G1, mtcars A0, genderweight F); t is first minus second, and the
+  (paired_two_conditions G1, cars A0, two_groups_far_apart F); t is first minus second, and the
   Mann-Whitney W/U is the first group's.
 - An empty cell always has a reason in `note`. Where both are empty (61 rows)
   the quantity does not exist for that case: an exact p with ties or zeros,
@@ -75,7 +75,7 @@ with numpy 2.5.5, scipy 1.18.1, statsmodels 0.15.0, pingouin 0.7.0, pandas
 ## Agreement
 
 Apart from the 27 rows below, every value agrees between R and Python to
-within 5.5e-10 relative (the largest is `mixed_anova, performance,
+within 5.5e-10 relative (the largest is `mixed_anova, two_between_one_within,
 F:gender:stress` and its `ges`, an F of 0.0096, where the sums of squares
 cancel); 78% of the values agree to 1e-14 and 96% to 1e-12. For the
 repeated-measures routes the Python column is a NumPy implementation of the
@@ -89,10 +89,10 @@ to within 2.2e-13; the notes give pingouin's value and its difference.
 
 | Route | Case | Quantities | Size | Reason |
 |---|---|---|---|---|
-| tukey | chickwts | `p:` for 7 of 15 pairs | relative 7.9e-9 to 0.027; absolute at most 9.6e-12 | R's `ptukey` upper tail is accurate to about 1e-11 absolute. |
-| tukey | insectsprays | `p:` for 9 of 15 pairs (A-B, A-D, A-E, B-C, B-F, C-D, C-E, D-F, E-F) | relative 1.4e-6 to 1; absolute at most 9.5e-12. R gives `p:A-B` = 0, the true value is about 2.6e-12 | The same. These are the pairs with small p-values, where an absolute error of 1e-11 is a large relative one. |
-| games_howell | insectsprays | `p:` for 8 of 15 pairs | relative 1.3e-8 to 7.2e-4; absolute at most 5.2e-10 | The same `ptukey` limit, a little worse at the Welch-Satterthwaite (non-integer) degrees of freedom. |
-| manova | iris | `hotelling_lawley:F`, `:dendf`, `:p` | F 281.41 vs 282.22, dendf 286 vs 203.4, p 9.7e-131 vs 1.1e-105 | Two published F approximations: R's `summary.manova` uses Pillai and Samson's (dendf 2(sn+1)), statsmodels uses McKeon (1974) whenever n > 0. They coincide when s = min(p, q) = 1, which is why mtcars and multivariate (two groups) agree. Both languages also give both approximations as matched rows: `hotelling_lawley:F_pillai_samson`, `:dendf_pillai_samson`, `:p_pillai_samson`, and `hotelling_lawley:F_mckeon`, `:numdf_mckeon`, `:dendf_mckeon`, `:p_mckeon`. These agree to 1e-12. |
+| tukey | six_unequal_groups | `p:` for 7 of 15 pairs | relative 7.9e-9 to 0.027; absolute at most 9.6e-12 | R's `ptukey` upper tail is accurate to about 1e-11 absolute. |
+| tukey | six_count_groups | `p:` for 9 of 15 pairs (A-B, A-D, A-E, B-C, B-F, C-D, C-E, D-F, E-F) | relative 1.4e-6 to 1; absolute at most 9.5e-12. R gives `p:A-B` = 0, the true value is about 2.6e-12 | The same. These are the pairs with small p-values, where an absolute error of 1e-11 is a large relative one. |
+| games_howell | six_count_groups | `p:` for 8 of 15 pairs | relative 1.3e-8 to 7.2e-4; absolute at most 5.2e-10 | The same `ptukey` limit, a little worse at the Welch-Satterthwaite (non-integer) degrees of freedom. |
+| manova | three_groups_four_measures | `hotelling_lawley:F`, `:dendf`, `:p` | F 281.41 vs 282.22, dendf 286 vs 203.4, p 9.7e-131 vs 1.1e-105 | Two published F approximations: R's `summary.manova` uses Pillai and Samson's (dendf 2(sn+1)), statsmodels uses McKeon (1974) whenever n > 0. They coincide when s = min(p, q) = 1, which is why cars and two_groups_three_measures (two groups) agree. Both languages also give both approximations as matched rows: `hotelling_lawley:F_pillai_samson`, `:dendf_pillai_samson`, `:p_pillai_samson`, and `hotelling_lawley:F_mckeon`, `:numdf_mckeon`, `:dendf_mckeon`, `:p_mckeon`. These agree to 1e-12. |
 
 These are the same three kinds the earlier (published-data) references
 had; only the pairs and sizes changed with the data.
@@ -101,7 +101,7 @@ had; only the pairs and sizes changed with the data.
 no cancellation (the upper tail integrated directly as
 k ∫ φ(z) Φ(z)^(k−1) [1 − (1 − Φ(z − qs)/Φ(z))^(k−1)] dz over the density of s,
 with `expm1`/`log1p`, SciPy `quad`, relative tolerance 1e-12) gives, for
-insectsprays:
+six_count_groups:
 
 | Pair | Tukey q | R `ptukey` | SciPy `studentized_range.sf` | Separate integration |
 |---|---|---|---|---|
@@ -135,44 +135,44 @@ The check is `studentized_range_check.py`
   car's value: its second-order term w2 has `3 * p` where p is the number of
   within cells of the whole within design, not the term's contrasts.
   `mauchly_p_contrasts` uses the contrast count there instead. They are equal
-  when the term has 2 contrasts (w2 is 0) and differ otherwise: obk_long hour
-  (4 contrasts, 15 cells) 0.619301 vs 0.618290; rm_anova_wide time (3
-  contrasts, 4 cells) 0.550357 vs 0.550264; mixed_anova_unbalanced Time
+  when the term has 2 contrasts (w2 is 0) and differ otherwise: two_between_two_within hour
+  (4 contrasts, 15 cells) 0.619301 vs 0.618290; four_times_wide time (3
+  contrasts, 4 cells) 0.550357 vs 0.550264; mixed_unbalanced Time
   0.9784718 vs 0.9784713. pingouin 0.7's sphericity p follows R and matches
-  `mauchly_p_r`. Sphericity is rejected (p < .05) for selfesteem time and
-  weightloss time, and for obk_long phase, by design of the data.
+  `mauchly_p_r`. Sphericity is rejected (p < .05) for three_times time and
+  one_between_two_within time, and for two_between_two_within phase, by design of the data.
 - **Huynh-Feldt**: `hf` is uncapped and uses R's formula ((n+1)p ε̂ − 2) /
   (p(n − p ε̂)) with n the error df (the Lecoutre correction in mixed
   designs). `hf_p` scales the degrees of freedom by min(1, hf). `gg_p` uses
-  the Greenhouse-Geisser epsilon. obk_long hour has hf above 1 (1.077), as
+  the Greenhouse-Geisser epsilon. two_between_two_within hour has hf above 1 (1.077), as
   the test's capping expects.
-- **rm_anova**: 5 of 93 subjects have a missing DesireToKill; both scripts
+- **two_within_missing**: 5 of 93 subjects have a missing DesireToKill; both scripts
   drop those subjects entirely (88 left) before analysis, so R (afex) and
-  Python compute on the same subjects. `rm_anova_disgust` then averages each
+  Python compute on the same subjects. `one_within_two_levels` then averages each
   subject's two Frighteningness values. Both within factors have 2 levels,
   so there is no sphericity test.
-- **weightloss**: exercises is between subjects (24 people), diet and time
+- **one_between_two_within**: exercises is between subjects (24 people), diet and time
   within. The Mauchly test for time is computed in the whole 6-cell within
   design (car's p for its second-order term is 6); a second case gives
   diet:time.
 - **Wilcoxon and Mann-Whitney**: zeros dropped (Wilcoxon's method); with
   ties the variance is tie-corrected and no exact p is given. `z` is without
   continuity correction. `p_normal` and `p_normal_cc` are without and with it.
-  Cases with ties: sleep and mtcars (all three Wilcoxon routes); sleep's
-  one-sample case also has a zero. genderweight (one-sample and
-  Mann-Whitney) and mice2 (paired) have no ties and get an exact p.
+  Cases with ties: paired_two_conditions and cars (all three Wilcoxon routes); paired_two_conditions's
+  one-sample case also has a zero. two_groups_far_apart (one-sample and
+  Mann-Whitney) and before_after (paired) have no ties and get an exact p.
 - **Spearman**: every case has ties, so R's `cor.test` used the asymptotic t
   approximation, the same as scipy; `p` and `p_asymptotic` are therefore
   equal in all three cases (to the last digit or two).
-- **Regression**: longley is built as an ill-conditioned (collinear)
+- **Regression**: collinear_series is built as an ill-conditioned (collinear)
   benchmark; R and statsmodels still agree to about 1e-11.
 - **Contingency tables**: no Yates correction except the `*_yates` rows
-  (2 x 2 only: chi2_independence sex by target). Cramér's V has no bias
+  (2 x 2 only: two_by_two_table sex by target). Cramér's V has no bias
   correction. `pairwise_chisq` takes each pair of rows of the first factor
   (all columns non-empty in every pair here); Bonferroni multiplies by the
   number of pairs (6) and caps at 1. Neither table has a 2-level second
   factor, so there are no Yates rows there. Some expected counts are small
-  (survey Smoke by Exer: 4 of 12 below 5); R warns, both compute anyway.
+  (small_expected_counts Smoke by Exer: 4 of 12 below 5); R warns, both compute anyway.
 - **McNemar**: `chi2` is (b − c)²/(b + c), `chi2_cc` is (|b − c| − 1)²/(b + c),
   `p_exact` the two-sided binomial test on the b + c discordant pairs.
 - **PCA, KMO, Bartlett**: by formula in both languages: eigenvalues of the
@@ -181,8 +181,8 @@ The check is `studentized_range_check.py`
   KMO from the anti-image (partial) correlations.
 - **Box's M**: by formula in R and in Python; Python's chi2, df and p come
   from `pingouin.box_m` (which reports no M or F), M and the F approximation
-  (Box 1949) by formula. iris's covariances differ by group (p about 1e-32),
-  multivariate's don't (p 0.54).
+  (Box 1949) by formula. three_groups_four_measures's covariances differ by group (p about 1e-32),
+  two_groups_three_measures's don't (p 0.54).
 - **MANOVA Roy**: both R and statsmodels give F = θ · dendf / numdf with
   numdf = max(p, q), an upper bound; they agree.
 
@@ -190,38 +190,38 @@ The check is `studentized_range_check.py`
 
 | # | Route | Cases | R | Python |
 |---|---|---|---|---|
-| 1 | one_sample_t | sleep (extra vs 0), mtcars (mpg vs 20), genderweight (weight vs 75) | `t.test(x, mu =)` | `scipy.stats.ttest_1samp` |
+| 1 | one_sample_t | paired_two_conditions (extra vs 0), cars (mpg vs 20), two_groups_far_apart (weight vs 75) | `t.test(x, mu =)` | `scipy.stats.ttest_1samp` |
 | 2 | one_sample_wilcoxon | the same | `wilcox.test(x, mu =, exact, correct)`; z by formula | `scipy.stats.wilcoxon(method="approx"/"exact", correction)`; V and z by formula |
-| 3 | two_sample_t | sleep, mtcars (mpg by am), genderweight | `t.test(var.equal = TRUE/FALSE)` | `scipy.stats.ttest_ind(equal_var)` |
-| 4 | paired_t | sleep (by ID), mice2 | `t.test(paired = TRUE)` | `scipy.stats.ttest_rel` |
-| 5 | one_way_anova | plantgrowth, chickwts, insectsprays | `anova(lm())` | `scipy.stats.f_oneway`; eta squared by formula |
+| 3 | two_sample_t | paired_two_conditions, cars (mpg by am), two_groups_far_apart | `t.test(var.equal = TRUE/FALSE)` | `scipy.stats.ttest_ind(equal_var)` |
+| 4 | paired_t | paired_two_conditions (by ID), before_after | `t.test(paired = TRUE)` | `scipy.stats.ttest_rel` |
+| 5 | one_way_anova | three_groups, six_unequal_groups, six_count_groups | `anova(lm())` | `scipy.stats.f_oneway`; eta squared by formula |
 | 6 | welch_anova | the same | `oneway.test(var.equal = FALSE)` | `pingouin.welch_anova` |
-| 7 | factorial_anova | toothgrowth, warpbreaks, jobsatisfaction, anova3_unbalanced | `car::Anova(lm(), type = 2)` | `statsmodels anova_lm(typ=2)` |
-| 8 | repeated_anova | selfesteem, rm_anova_disgust, rm_anova_two_within, rm_anova_wide | `afex::aov_car(type = 2)`, `summary(Anova.mlm)`, `anova(es = "ges")` | NumPy SSP-matrix formula; checked against `pingouin.rm_anova` |
-| 9 | mixed_anova | anxiety, mixed_anova_unbalanced, performance, obk_long | the same | NumPy formula; checked against `pingouin.mixed_anova` (anxiety, mixed_anova_unbalanced) |
-| 10 | manova | iris, multivariate, mtcars (mpg, hp by am) | `summary(manova(), test =)` | `statsmodels MANOVA.mv_test` |
-| 11 | mann_whitney | sleep, mtcars, genderweight | `wilcox.test(exact, correct)`; z by formula | `scipy.stats.mannwhitneyu(method, use_continuity)`; z by formula |
-| 12 | kruskal_wallis | insectsprays, chickwts, plantgrowth | `kruskal.test` | `scipy.stats.kruskal` |
-| 13 | wilcoxon_signed_rank | sleep, mice2 | `wilcox.test(paired = TRUE)` | `scipy.stats.wilcoxon` on differences |
-| 14 | friedman | selfesteem, rm_anova_wide | `friedman.test` | `scipy.stats.friedmanchisquare` |
-| 15 | pearson | mtcars (mpg, wt), faithful, airquality (Ozone, Temp; 116 complete pairs) | `cor.test` | `scipy.stats.pearsonr`; t by formula |
+| 7 | factorial_anova | two_factors_interaction, two_factors_counts, two_factors_unbalanced, three_factors_unbalanced | `car::Anova(lm(), type = 2)` | `statsmodels anova_lm(typ=2)` |
+| 8 | repeated_anova | three_times, one_within_two_levels, two_within, four_times_wide | `afex::aov_car(type = 2)`, `summary(Anova.mlm)`, `anova(es = "ges")` | NumPy SSP-matrix formula; checked against `pingouin.rm_anova` |
+| 9 | mixed_anova | mixed_three_groups, mixed_unbalanced, two_between_one_within, two_between_two_within | the same | NumPy formula; checked against `pingouin.mixed_anova` (mixed_three_groups, mixed_unbalanced) |
+| 10 | manova | three_groups_four_measures, two_groups_three_measures, cars (mpg, hp by am) | `summary(manova(), test =)` | `statsmodels MANOVA.mv_test` |
+| 11 | mann_whitney | paired_two_conditions, cars, two_groups_far_apart | `wilcox.test(exact, correct)`; z by formula | `scipy.stats.mannwhitneyu(method, use_continuity)`; z by formula |
+| 12 | kruskal_wallis | six_count_groups, six_unequal_groups, three_groups | `kruskal.test` | `scipy.stats.kruskal` |
+| 13 | wilcoxon_signed_rank | paired_two_conditions, before_after | `wilcox.test(paired = TRUE)` | `scipy.stats.wilcoxon` on differences |
+| 14 | friedman | three_times, four_times_wide | `friedman.test` | `scipy.stats.friedmanchisquare` |
+| 15 | pearson | cars (mpg, wt), bimodal_pairs, skewed_with_missing (Ozone, Temp; 116 complete pairs) | `cor.test` | `scipy.stats.pearsonr`; t by formula |
 | 16 | spearman | the same | `cor.test(method = "spearman")`; t approximation by formula | `scipy.stats.spearmanr` |
-| 17 | regression | mtcars, swiss, longley | `summary(lm())` | `statsmodels OLS` |
-| 18 | chisq_independence | survey (Smoke by Exer), haireyecolor (Hair by Eye), chi2_independence (sex by target) | `chisq.test(correct = FALSE/TRUE)` | `scipy.stats.chi2_contingency`, `contingency.association` |
-| 19 | chisq_goodness_of_fit | survey (Smoke), haireyecolor (Eye) | `chisq.test(table)` | `scipy.stats.chisquare` |
-| 20 | mcnemar | chi2_mcnemar, mcnemar_performance | `mcnemar.test`, `binom.test` | `statsmodels mcnemar(exact, correction)` |
-| 21 | cochran_q | cochran, taskachievment | `rstatix::cochran_qtest` | `pingouin.cochran` |
-| 22 | cramers_v | survey (Sex by Smoke), haireyecolor (Hair by Sex) | `chisq.test` + formula | `scipy.stats.contingency.association` |
-| 23 | pca | usarrests, iris, swiss | `eigen(cor())`; KMO, Bartlett by formula | `numpy.linalg.eigvalsh`; KMO, Bartlett by formula |
-| 24 | shapiro | faithful (waiting), mtcars (mpg), plantgrowth by group, toothgrowth by supp | `shapiro.test` | `scipy.stats.shapiro` |
-| 25 | levene | plantgrowth, insectsprays, chickwts | `car::leveneTest(center = median/mean)` | `scipy.stats.levene(center)` |
-| 26 | mauchly | selfesteem, weightloss (time), weightloss_diet_time, anxiety, obk_long_hour, obk_long_phase_hour | car via afex; both p variants by formula (checked to reproduce car) | NumPy formula |
-| 27 | box_m | iris, multivariate | formula | `pingouin.box_m` + formula |
-| 28 | tukey | plantgrowth, chickwts, insectsprays | `TukeyHSD(aov())` | `scipy.stats.tukey_hsd` |
-| 29 | games_howell | plantgrowth, insectsprays | `rstatix::games_howell_test` | `pingouin.pairwise_gameshowell` |
-| 30 | pairwise_t_bonferroni | plantgrowth, chickwts | `pairwise.t.test(pool.sd = TRUE/FALSE, p.adjust.method = "bonferroni")` | formula (pooled); `ttest_ind(equal_var=False)` (unpooled) |
-| 31 | dunn | insectsprays, chickwts | `rstatix::dunn_test(p.adjust.method = "bonferroni")` | formula with tie correction |
-| 32 | pairwise_chisq | survey (Smoke by Exer), haireyecolor (Hair by Eye) | `chisq.test` per pair of rows | `scipy.stats.chi2_contingency` per pair of rows |
+| 17 | regression | cars, five_predictors, collinear_series | `summary(lm())` | `statsmodels OLS` |
+| 18 | chisq_independence | small_expected_counts (Smoke by Exer), three_category_counts (Hair by Eye), two_by_two_table (sex by target) | `chisq.test(correct = FALSE/TRUE)` | `scipy.stats.chi2_contingency`, `contingency.association` |
+| 19 | chisq_goodness_of_fit | small_expected_counts (Smoke), three_category_counts (Eye) | `chisq.test(table)` | `scipy.stats.chisquare` |
+| 20 | mcnemar | paired_yes_no, paired_approval | `mcnemar.test`, `binom.test` | `statsmodels mcnemar(exact, correction)` |
+| 21 | cochran_q | three_days_yes_no, three_tasks_yes_no | `rstatix::cochran_qtest` | `pingouin.cochran` |
+| 22 | cramers_v | small_expected_counts (Sex by Smoke), three_category_counts (Hair by Sex) | `chisq.test` + formula | `scipy.stats.contingency.association` |
+| 23 | pca | one_dominant_component, three_groups_four_measures, five_predictors | `eigen(cor())`; KMO, Bartlett by formula | `numpy.linalg.eigvalsh`; KMO, Bartlett by formula |
+| 24 | shapiro | bimodal_pairs (waiting), cars (mpg), three_groups by group, two_factors_interaction by supp | `shapiro.test` | `scipy.stats.shapiro` |
+| 25 | levene | three_groups, six_count_groups, six_unequal_groups | `car::leveneTest(center = median/mean)` | `scipy.stats.levene(center)` |
+| 26 | mauchly | three_times, one_between_two_within (time), one_between_two_within_diet_time, mixed_three_groups, two_between_two_within_hour, two_between_two_within_phase_hour | car via afex; both p variants by formula (checked to reproduce car) | NumPy formula |
+| 27 | box_m | three_groups_four_measures, two_groups_three_measures | formula | `pingouin.box_m` + formula |
+| 28 | tukey | three_groups, six_unequal_groups, six_count_groups | `TukeyHSD(aov())` | `scipy.stats.tukey_hsd` |
+| 29 | games_howell | three_groups, six_count_groups | `rstatix::games_howell_test` | `pingouin.pairwise_gameshowell` |
+| 30 | pairwise_t_bonferroni | three_groups, six_unequal_groups | `pairwise.t.test(pool.sd = TRUE/FALSE, p.adjust.method = "bonferroni")` | formula (pooled); `ttest_ind(equal_var=False)` (unpooled) |
+| 31 | dunn | six_count_groups, six_unequal_groups | `rstatix::dunn_test(p.adjust.method = "bonferroni")` | formula with tie correction |
+| 32 | pairwise_chisq | small_expected_counts (Smoke by Exer), three_category_counts (Hair by Eye) | `chisq.test` per pair of rows | `scipy.stats.chi2_contingency` per pair of rows |
 
 ## Not computed
 
@@ -235,23 +235,23 @@ every one has its reason in `note`.
 and Statistics Guide says; none of the full-precision values lies near a
 rounding boundary):
 
-- sleep, Welch: G2 M = 2.76, G1 M = 0.70; t(15.97) = 1.95, p = .069, mean
+- paired_two_conditions, Welch: G2 M = 2.76, G1 M = 0.70; t(15.97) = 1.95, p = .069, mean
   difference = 2.06, 95% CI [-0.18, 4.30], d = 0.87 (not significant).
-- sleep, Student: t(18) = 1.95, p = .067, 95% CI [-0.16, 4.28], d = 0.87,
+- paired_two_conditions, Student: t(18) = 1.95, p = .067, 95% CI [-0.16, 4.28], d = 0.87,
   95% CI [-0.06, 1.78].
-- sleep, one sample against 0: M = 1.73, t(19) = 3.06, p = .006, 95% CI
+- paired_two_conditions, one sample against 0: M = 1.73, t(19) = 3.06, p = .006, 95% CI
   [0.55, 2.91], d = 0.68, 95% CI [0.19, 1.17].
-- plantgrowth: F(2, 27) = 6.26, MSE = 0.26, p = .006, η² = .32, 95% CI
+- three_groups: F(2, 27) = 6.26, MSE = 0.26, p = .006, η² = .32, 95% CI
   [.04, .51]; ctrl M = 6.12 (SD = 0.38), trt1 M = 5.89 (SD = 0.55), trt2
   M = 6.68 (SD = 0.58), n = 10 each. Levene's test (p = .54) and the
   Shapiro-Wilk tests (p = .29 to .97) don't reject, so the summary stays a
   one-way ANOVA.
-- mtcars, Pearson: r(30) = -.86, p < .001, 95% CI [-.93, -.72].
-- mtcars, regression: F(2, 29) = 62.54, p < .001, R² = .81, 95% CI
+- cars, Pearson: r(30) = -.86, p < .001, 95% CI [-.93, -.72].
+- cars, regression: F(2, 29) = 62.54, p < .001, R² = .81, 95% CI
   [.64, .87], adjusted R² = .80; wt B = -3.84, SE = 1.07, 95% CI [-6.02,
   -1.66], t(29) = -3.60, p = .001; hp B = -0.06, SE = 0.02, 95% CI [-0.09,
   -0.02], t(29) = -3.52, p = .001.
-- survey, Exer by Smoke: χ²(6, N = 236) = 4.17, p = .653, V = .09, 95% CI
+- small_expected_counts, Exer by Smoke: χ²(6, N = 236) = 4.17, p = .653, V = .09, 95% CI
   [.00, .14]; 4 of 12 expected counts below 5.
 
 The intervals on d were checked a second way (SciPy's noncentral t, Brent's

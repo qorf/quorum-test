@@ -2,17 +2,18 @@
 
 Every value in both CSV files here is made up. `make_data.R` draws them
 from R's random number generator (R 4.6.2, with MASS's `mvrnorm`), with
-`set.seed(20261211)` for btheb_long.csv and `set.seed(20261212)` for
-dietox.csv; none is copied, transformed or derived from a published data
-set, and no mean, spread or correlation was taken from one. Only the layout
+`set.seed(20261211)` for dropout_visits.csv and `set.seed(20261212)` for
+growth_over_time.csv; none is copied, transformed or derived from a published data
+set, and no mean, spread or correlation was taken from one. The files are
+named for their designs, not after any published data set. Only the layout
 matches the files `MixedModelTest` read before (ComputeShaders' Compute/References/MixedModels):
-the file names, column names and types, the level names, the numbers of
+the column names and types, the level names, the numbers of
 subjects, pigs and rows, and which visits are missing.
 
 Rerun with `Rscript make_data.R` from this folder; the same seeds give the
 same files.
 
-## btheb_long.csv
+## dropout_visits.csv
 
 280 rows from 97 subjects in the long layout of HSAUR3's Beat the Blues
 data: subject, drug (No, Yes), length (<6m, >6m), treatment (TAU, BtheB),
@@ -37,7 +38,7 @@ Built to show, by maximum likelihood:
   (chi-squared 1.677, p 0.432): the slope is real in the data, but too
   small to show with 97 subjects.
 
-## dietox.csv
+## growth_over_time.csv
 
 861 rows from 72 pigs in the layout of geepack's dietox: Pig (5101 to
 5172), Evit (Evit000, Evit100, Evit200), Cu (Cu000, Cu035, Cu175), Litter

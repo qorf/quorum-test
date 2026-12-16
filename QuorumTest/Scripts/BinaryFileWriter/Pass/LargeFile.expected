@@ -1,0 +1,2 @@
+WriteBytes(1000000 bytes), read back size = 1000000
+read back bytes that differ = 0

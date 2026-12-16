@@ -1,5 +1,6 @@
 package Libraries.Language.Compile.Test
 
+use Libraries.Containers.Array
 use Libraries.Testing.QuorumTest
 use Libraries.Testing.ScriptCheck
 
@@ -11,6 +12,13 @@ panel each group, pie, line and point is in, and the sums. Navigation and
 the saved web page need the chart drawn, so they are checked by eye and
 with a screen reader in quorum-chart-test's ChartTester.
 
+The SavePortableDocument scripts (added 2026-12-15) save one chart of each
+type (bar, histogram, line, scatter, pie, box, violin) as a PDF with
+ChartPortableDocumentWriter and read it back: the page size, the language,
+and the structure tree a screen reader gets. A PDF needs the chart laid out,
+so each opens a window briefly (CheckWindow). GeoMap isn't included: it
+needs a map file, and ChartDrawingReader doesn't read maps.
+
 Bytecode only: charts are interface classes, which don't run on Python, and
 they haven't been tried on Node.js.
 */
@@ -18,10 +26,21 @@ class ChartsTester
     QuorumTest suite = undefined
     ScriptCheck scripts
     text path = "Scripts/Charts/Pass/"
+    Array<text> helpers
 
     action Test
         scripts:SetSuite(suite)
         scripts:Check(path + "ThreeFactorPanels", false, false)
+        if helpers:IsEmpty()
+            helpers:Add("Scripts/Charts/Support/ChartPortableDocumentCheck.quorum")
+        end
+        scripts:CheckWindow(path + "SavePortableDocumentBarChart", helpers)
+        scripts:CheckWindow(path + "SavePortableDocumentHistogram", helpers)
+        scripts:CheckWindow(path + "SavePortableDocumentLineChart", helpers)
+        scripts:CheckWindow(path + "SavePortableDocumentScatterPlot", helpers)
+        scripts:CheckWindow(path + "SavePortableDocumentPieChart", helpers)
+        scripts:CheckWindow(path + "SavePortableDocumentBoxPlot", helpers)
+        scripts:CheckWindow(path + "SavePortableDocumentViolinPlot", helpers)
     end
 
     action GetName returns text

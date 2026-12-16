@@ -1,0 +1,97 @@
+use Libraries.Interface.Controls.Charts.Chart
+use Libraries.Data.Formats.PortableDocument.ChartPortableDocumentWriter
+use Libraries.Data.Formats.PortableDocument.PortableDocumentReader
+use Libraries.Data.Formats.PortableDocument.PortableDocumentStructureReader
+use Libraries.Data.Formats.PortableDocument.PortableDocumentStructureTree
+use Libraries.Data.Formats.PortableDocument.PortableDocumentStructureDump
+use Libraries.Data.Formats.PortableDocument.PortableDocumentValue
+use Libraries.Data.Formats.PortableDocument.PortableDocumentTextString
+use Libraries.System.File
+
+/*
+    ChartPortableDocumentCheck is shared by the Charts scripts that save a
+    chart as a PDF (the SavePortableDocument scripts, added 2026-12-15).
+    It lays the chart out in a window 600 by 400 pixels that closes by
+    itself, saves it with ChartPortableDocumentWriter, reads the file back
+    with the library's PDF reader, and prints:
+
+        <name> written = true
+        <name> read back = true
+        <name> pages = 1
+        <name> page size = 600 x 400
+        <name> language = [en-US]
+        <name> lists the chart's items = true
+        then the file's structure tree, one element or piece of marked
+        content to a line, as PortableDocumentStructureDump writes it
+
+    The tree shows what a screen reader gets: the chart as a section
+    titled "Chart: " and its title, the title as a heading, the summary,
+    the axes and the legend, and each item of the chart with its name and
+    value.
+*/
+class ChartPortableDocumentCheck
+    /* The chart's size in the window, which should be the page's size. */
+    constant integer WIDTH = 600
+    constant integer HEIGHT = 400
+    constant text LANGUAGE = "en-US"
+    /* How the dump writes a list item element. */
+    constant text LIST_ITEM = "LI page"
+
+    /*
+        Lays out, saves, reads back and prints a chart.
+
+        Attribute: Parameter chart The chart, not yet shown.
+        Attribute: Parameter name The chart type's name, for the lines and the file name.
+    */
+    action Check(Chart chart, text name)
+        chart:Display(WIDTH, HEIGHT, true)
+        File file
+        file:SetPath(name + ".pdf")
+        ChartPortableDocumentWriter writer
+        writer:SetLanguage(LANGUAGE)
+        output name + " written = " + writer:Write(chart, file)
+
+        PortableDocumentReader reader
+        boolean read = reader:Read(file)
+        output name + " read back = " + read
+        if not read
+            return now
+        end
+        PortableDocumentStructureReader structure
+        structure:SetContentRead(true)
+        PortableDocumentStructureTree tree = structure:Read(reader)
+        output name + " pages = " + structure:GetPageCount()
+        if structure:GetPageCount() > 0
+            PortableDocumentValue box = reader:Resolve(structure:GetPage(1):Get("MediaBox"))
+            if box not= undefined and box:GetItemCount() = 4
+                integer width = cast(integer, box:GetItem(2):GetNumber() - box:GetItem(0):GetNumber())
+                integer height = cast(integer, box:GetItem(3):GetNumber() - box:GetItem(1):GetNumber())
+                output name + " page size = " + width + " x " + height
+            else
+                output name + " page size = (no MediaBox)"
+            end
+        end
+        PortableDocumentValue language = reader:Resolve(reader:GetCatalog():Get("Lang"))
+        if language not= undefined and language:IsString()
+            PortableDocumentTextString strings
+            output name + " language = [" + strings:Decode(language:GetStringBytes()) + "]"
+        else
+            output name + " language = (none)"
+        end
+        if tree = undefined
+            output name + " structure tree = (none)"
+        else
+            PortableDocumentStructureDump dump
+            tree:Walk(dump)
+            text tags = dump:GetText()
+            // each bar, slice, point or statistic is a list item
+            output name + " lists the chart's items = " + tags:Contains(LIST_ITEM)
+            text lf = ""
+            lf = lf:GetLineFeed()
+            if tags:EndsWith(lf)
+                tags = tags:GetSubtext(0, tags:GetSize() - 1)
+            end
+            output tags
+        end
+    end
+end

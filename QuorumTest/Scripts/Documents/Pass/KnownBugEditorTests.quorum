@@ -1,0 +1,52 @@
+/*
+    Copied from RichText's Tests/KnownBugEditorTests.quorum on 2026-12-15 for the
+    Documents testers. TestResults prints every check (see
+    Scripts/Documents/Support/TestResults.quorum), and fixture paths point
+    to Data/Documents.
+*/
+use Libraries.Data.Documents.all
+use Libraries.Data.Formats.Markdown.MarkdownReader
+use Libraries.Interface.Controls.Support.DocumentLayoutBuilder
+use Libraries.Interface.Controls.Support.DocumentEditor
+
+/*
+    Possible DocumentEditor bugs found by reading the code, not fixed yet.
+    Each check states the correct behavior, so a failure here confirms the
+    bug. Not in all.sh until the bugs are fixed.
+*/
+class Main
+    TestResults results
+
+    action Main
+        text lf = ""
+        lf = lf:GetLineFeed()
+
+        results:Begin("Joining a list item into a paragraph")
+        /*
+            Suspected bug: DocumentEditor.Join moves a joined list item's
+            nested lists to the first block's owner. When the first block is
+            a paragraph in the document, that owner is the document, so
+            Add puts the nested list at the very end, after every later
+            block. The "if target = undefined or not IsListItem(target)"
+            branch sets target to what it already is, so nothing places the
+            nested list where it was. The nested list should stay between
+            the joined paragraph and the paragraph after the list.
+        */
+        MarkdownReader reader
+        Document document = reader:Read("Intro" + lf + lf + "- one" + lf + "  - nested" + lf + lf + "After")
+        DocumentLayoutBuilder builder
+        DocumentEditor editor
+        editor:SetDocument(document, builder, 600)
+        text plain = editor:GetText()
+        integer at = plain:IndexOf("one")
+        editor:DeleteBackward(at)
+        text joined = editor:GetText()
+        results:Check("Backspace joins the item's text to the paragraph", joined:Contains("Introone"))
+        results:Check("the nested list is kept", joined:Contains("nested"))
+        results:Check("the nested list stays before the paragraph after the list", joined:IndexOf("nested") < joined:IndexOf("After"))
+        DocumentNode root = editor:GetDocument()
+        results:Check("the document's last block is still the paragraph after the list", root:GetChild(root:GetChildCount() - 1) is Paragraph)
+
+        results:Report()
+    end
+end

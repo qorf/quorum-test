@@ -1,0 +1,50 @@
+package Libraries.Language.Compile.Test
+
+use Libraries.Containers.Array
+use Libraries.Testing.QuorumTest
+use Libraries.Testing.ScriptCheck
+
+/*
+Tests BinaryFileWriter: writing every byte value and reading it back,
+replacing and adding to a file, several writes, empty and inherited
+ByteArrays, a large file, and the errors. Each script works in its own
+scratch folder under the current directory (FileTestsWork/<ScriptName>)
+that it deletes at the end.
+
+Bytecode only: on the web, Close downloads the file, so there is nothing to
+read back, and under Node.js, where the JavaScript tests run, Close raises
+an error because a download needs a web page. Python has no File or
+BinaryFileWriter plugin at all.
+*/
+class BinaryFileWriterTester
+    QuorumTest suite = undefined
+    ScriptCheck scripts
+    text path = "Scripts/BinaryFileWriter/Pass/"
+    Array<text> helpers
+
+    action Test
+        scripts:SetSuite(suite)
+        if helpers:IsEmpty()
+            helpers:Add("Scripts/BinaryFileWriter/Support/ByteBox.quorum")
+        end
+        scripts:Check(path + "WriteAndReadBack", false, false)
+        scripts:Check(path + "ReplaceAndAppend", false, false)
+        scripts:Check(path + "SeveralWrites", false, false)
+        scripts:Check(path + "EmptyArrays", false, false)
+        scripts:Check(path + "InheritedByteArray", helpers, false, false)
+        scripts:Check(path + "LargeFile", false, false)
+        scripts:Check(path + "Errors", false, false)
+    end
+
+    action GetName returns text
+        return "Binary File Writer Tests"
+    end
+
+    action GetCompilerTestSuite returns QuorumTest
+        return suite
+    end
+
+    action SetCompilerTestSuite(QuorumTest suite)
+        me:suite = suite
+    end
+end

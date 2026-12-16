@@ -74,6 +74,18 @@ class ScriptCheck
         end
     end
 
+    /*
+        Runs a program that opens a window, such as one that lays out a
+        chart with Display, on bytecode only, with helper files compiled
+        along with it. On a Mac, its Java starts on the first thread, as
+        windows need there. Added 2026-12-15.
+    */
+    action CheckWindow(text script, Array<text> helpers)
+        suite:SetShowsWindow(true)
+        Check(script, helpers, false, false)
+        suite:SetShowsWindow(false)
+    end
+
     /* Runs a program on all three back ends. */
     action CheckEverywhere(text script)
         Check(script, true, true)

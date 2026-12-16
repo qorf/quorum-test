@@ -47,7 +47,12 @@ use Libraries.Compute.Statistics.Decisions.Results.TestResult
     Quantities nothing matches aren't failures: each route writes
     Data/ModelDesign/DesignTests/Quorum/<route>.csv with every comparison, every
     quantity left uncompared, and every number Quorum reported, so the
-    matches can be extended. A case with nothing compared fails.
+    matches can be extended. A case with nothing compared fails. So does a
+    within-subjects effect's sphericity (Mauchly's W and p, and the
+    Greenhouse-Geisser and Huynh-Feldt epsilons and p-values) that R or
+    Python gives and Quorum doesn't report: every effect with a sphericity
+    test has all of these, including an interaction of a within-subjects
+    factor with a between-subjects one, which shares its error term.
 
     Tukey and Games-Howell p-values: R's ptukey is accurate to about 1e-10
     absolute (README), so against R those may differ by that much.
@@ -239,23 +244,23 @@ class DesignAgainstReferencesTest is ReferenceTest
                 // without the correction, so only the p-value is compared (one of its variants must match)
                 map = "skip=V|z;p=p_normal|p_normal_cc|p_exact"
             end
-            RunCase("sleep", "sleep.csv", Single("extra", 0), compare, ranked, byDefault, NO_EXTRA, map, "")
-            RunCase("mtcars", "mtcars.csv", Single("mpg", 20), compare, ranked, byDefault, NO_EXTRA, map, "")
-            RunCase("genderweight", "genderweight.csv", Single("weight", 75), compare, ranked, byDefault, NO_EXTRA, map, "")
+            RunCase("paired_two_conditions", "paired_two_conditions.csv", Single("extra", 0), compare, ranked, byDefault, NO_EXTRA, map, "")
+            RunCase("cars", "cars.csv", Single("mpg", 20), compare, ranked, byDefault, NO_EXTRA, map, "")
+            RunCase("two_groups_far_apart", "two_groups_far_apart.csv", Single("weight", 75), compare, ranked, byDefault, NO_EXTRA, map, "")
         elseif route = TWO_SAMPLE_T
             text student = "statistic=t_student;df=df_student;p=p_student"
             text welch = "statistic=t_welch;df=df_welch;p=p_welch"
-            RunCase("sleep", "sleep.csv", Grouped("group", "extra"), compare, false, equal, NO_EXTRA, student, "")
-            RunCase("sleep", "sleep.csv", Grouped("group", "extra"), compare, false, unequal, NO_EXTRA, welch, "")
-            RunCase("mtcars", "mtcars.csv", Grouped("am", "mpg"), compare, false, equal, NO_EXTRA, student, "")
-            RunCase("mtcars", "mtcars.csv", Grouped("am", "mpg"), compare, false, unequal, NO_EXTRA, welch, "")
-            RunCase("genderweight", "genderweight.csv", Grouped("group", "weight"), compare, false, equal, NO_EXTRA, student, "")
-            RunCase("genderweight", "genderweight.csv", Grouped("group", "weight"), compare, false, unequal, NO_EXTRA, welch, "")
+            RunCase("paired_two_conditions", "paired_two_conditions.csv", Grouped("group", "extra"), compare, false, equal, NO_EXTRA, student, "")
+            RunCase("paired_two_conditions", "paired_two_conditions.csv", Grouped("group", "extra"), compare, false, unequal, NO_EXTRA, welch, "")
+            RunCase("cars", "cars.csv", Grouped("am", "mpg"), compare, false, equal, NO_EXTRA, student, "")
+            RunCase("cars", "cars.csv", Grouped("am", "mpg"), compare, false, unequal, NO_EXTRA, welch, "")
+            RunCase("two_groups_far_apart", "two_groups_far_apart.csv", Grouped("group", "weight"), compare, false, equal, NO_EXTRA, student, "")
+            RunCase("two_groups_far_apart", "two_groups_far_apart.csv", Grouped("group", "weight"), compare, false, unequal, NO_EXTRA, welch, "")
         elseif route = MANN_WHITNEY
             text ranks = "statistic=U|W|z;p=p_normal|p_normal_cc|p_exact"
-            RunCase("sleep", "sleep.csv", Grouped("group", "extra"), compare, true, byDefault, NO_EXTRA, ranks, "")
-            RunCase("mtcars", "mtcars.csv", Grouped("am", "mpg"), compare, true, byDefault, NO_EXTRA, ranks, "")
-            RunCase("genderweight", "genderweight.csv", Grouped("group", "weight"), compare, true, byDefault, NO_EXTRA, ranks, "")
+            RunCase("paired_two_conditions", "paired_two_conditions.csv", Grouped("group", "extra"), compare, true, byDefault, NO_EXTRA, ranks, "")
+            RunCase("cars", "cars.csv", Grouped("am", "mpg"), compare, true, byDefault, NO_EXTRA, ranks, "")
+            RunCase("two_groups_far_apart", "two_groups_far_apart.csv", Grouped("group", "weight"), compare, true, byDefault, NO_EXTRA, ranks, "")
         elseif route = PAIRED_T or route = WILCOXON_SIGNED_RANK
             boolean signedRanks = (route = WILCOXON_SIGNED_RANK)
             text pairedMap = ""
@@ -263,8 +268,8 @@ class DesignAgainstReferencesTest is ReferenceTest
                 // as for the one-sample test: Quorum's z has the continuity correction, so only p is compared
                 pairedMap = "skip=V|z;p=p_normal|p_normal_cc|p_exact"
             end
-            RunCase("sleep", "sleep.csv", Repeated("ID", "", "group", "extra"), compare, signedRanks, byDefault, NO_EXTRA, pairedMap, "")
-            RunCase("mice2", "mice2_long.csv", Repeated("id", "", "time", "weight"), compare, signedRanks, byDefault, NO_EXTRA, pairedMap, "")
+            RunCase("paired_two_conditions", "paired_two_conditions.csv", Repeated("ID", "", "group", "extra"), compare, signedRanks, byDefault, NO_EXTRA, pairedMap, "")
+            RunCase("before_after", "before_after_long.csv", Repeated("id", "", "time", "weight"), compare, signedRanks, byDefault, NO_EXTRA, pairedMap, "")
         elseif route = ONE_WAY_ANOVA or route = WELCH_ANOVA or route = KRUSKAL_WALLIS
             boolean kruskal = (route = KRUSKAL_WALLIS)
             integer variance = equal
@@ -276,30 +281,30 @@ class DesignAgainstReferencesTest is ReferenceTest
             if kruskal
                 variance = byDefault
             end
-            RunCase("plantgrowth", "plantgrowth.csv", Grouped("group", "weight"), compare, kruskal, variance, NO_EXTRA, groupsMap, "")
-            RunCase("chickwts", "chickwts.csv", Grouped("feed", "weight"), compare, kruskal, variance, NO_EXTRA, groupsMap, "")
-            RunCase("insectsprays", "insectsprays.csv", Grouped("spray", "count"), compare, kruskal, variance, NO_EXTRA, groupsMap, "")
+            RunCase("three_groups", "three_groups.csv", Grouped("group", "weight"), compare, kruskal, variance, NO_EXTRA, groupsMap, "")
+            RunCase("six_unequal_groups", "six_unequal_groups.csv", Grouped("feed", "weight"), compare, kruskal, variance, NO_EXTRA, groupsMap, "")
+            RunCase("six_count_groups", "six_count_groups.csv", Grouped("spray", "count"), compare, kruskal, variance, NO_EXTRA, groupsMap, "")
         elseif route = FACTORIAL_ANOVA
-            RunCase("toothgrowth", "toothgrowth.csv", Grouped("supp;dose", "len"), compare, false, equal, NO_EXTRA, "", "")
-            RunCase("warpbreaks", "warpbreaks.csv", Grouped("wool;tension", "breaks"), compare, false, equal, NO_EXTRA, "", "")
-            RunCase("jobsatisfaction", "jobsatisfaction.csv", Grouped("gender;education_level", "score"), compare, false, equal, NO_EXTRA, "", "")
-            RunCase("anova3_unbalanced", "anova3_unbalanced.csv", Grouped("Sex;Risk;Drug", "Cholesterol"), compare, false, equal, NO_EXTRA, "", "")
+            RunCase("two_factors_interaction", "two_factors_interaction.csv", Grouped("supp;dose", "len"), compare, false, equal, NO_EXTRA, "", "")
+            RunCase("two_factors_counts", "two_factors_counts.csv", Grouped("wool;tension", "breaks"), compare, false, equal, NO_EXTRA, "", "")
+            RunCase("two_factors_unbalanced", "two_factors_unbalanced.csv", Grouped("gender;education_level", "score"), compare, false, equal, NO_EXTRA, "", "")
+            RunCase("three_factors_unbalanced", "three_factors_unbalanced.csv", Grouped("Sex;Risk;Drug", "Cholesterol"), compare, false, equal, NO_EXTRA, "", "")
         elseif route = REPEATED_ANOVA or route = FRIEDMAN
             boolean friedman = (route = FRIEDMAN)
-            RunCase("selfesteem", "selfesteem.csv", Repeated("id", "", "time", "score"), compare, friedman, byDefault, NO_EXTRA, "", "")
-            RunCase("rm_anova_wide", "rm_anova_wide_long.csv", Repeated("id", "", "time", "score"), compare, friedman, byDefault, NO_EXTRA, "", "")
+            RunCase("three_times", "three_times.csv", Repeated("id", "", "time", "score"), compare, friedman, byDefault, NO_EXTRA, "", "")
+            RunCase("four_times_wide", "four_times.csv", Repeated("id", "", "time", "score"), compare, friedman, byDefault, NO_EXTRA, "", "")
             if not friedman
                 // two levels run as a paired t-test: R's F is t squared and its error df the t-test's df;
                 // the t-test has no numerator df or generalized eta squared
                 text paired = "statistic squared=F:Disgustingness;p=p:Disgustingness;df=dferror:Disgustingness;skip=df:Disgustingness|ges:Disgustingness"
-                RunCase("rm_anova_disgust", "rm_anova_disgust.csv", Repeated("Subject", "", "Disgustingness", "DesireToKill"), compare, false, byDefault, NO_EXTRA, paired, "")
-                RunCase("rm_anova_two_within", "rm_anova_complete.csv", Repeated("Subject", "", "Disgustingness;Frighteningness", "DesireToKill"), compare, false, byDefault, NO_EXTRA, "", "")
+                RunCase("one_within_two_levels", "one_within_two_levels.csv", Repeated("Subject", "", "Disgustingness", "DesireToKill"), compare, false, byDefault, NO_EXTRA, paired, "")
+                RunCase("two_within", "two_within.csv", Repeated("Subject", "", "Disgustingness;Frighteningness", "DesireToKill"), compare, false, byDefault, NO_EXTRA, "", "")
             end
         elseif route = MIXED_ANOVA
-            RunCase("anxiety", "anxiety.csv", Repeated("id", "group", "time", "score"), compare, false, byDefault, NO_EXTRA, "", "")
-            RunCase("mixed_anova_unbalanced", "mixed_anova_unbalanced.csv", Repeated("Subject", "Group", "Time", "Scores"), compare, false, byDefault, NO_EXTRA, "", "")
-            RunCase("performance", "performance.csv", Repeated("id", "gender;stress", "time", "score"), compare, false, byDefault, NO_EXTRA, "", "")
-            RunCase("obk_long", "obk_long.csv", Repeated("id", "treatment;gender", "phase;hour", "value"), compare, false, byDefault, NO_EXTRA, "", "")
+            RunCase("mixed_three_groups", "mixed_three_groups.csv", Repeated("id", "group", "time", "score"), compare, false, byDefault, NO_EXTRA, "", "")
+            RunCase("mixed_unbalanced", "mixed_unbalanced.csv", Repeated("Subject", "Group", "Time", "Scores"), compare, false, byDefault, NO_EXTRA, "", "")
+            RunCase("two_between_one_within", "two_between_one_within.csv", Repeated("id", "gender;stress", "time", "score"), compare, false, byDefault, NO_EXTRA, "", "")
+            RunCase("two_between_two_within", "two_between_two_within.csv", Repeated("id", "treatment;gender", "phase;hour", "value"), compare, false, byDefault, NO_EXTRA, "", "")
         elseif route = MANOVA
             text manovaMap = "stat|ANY|pillai trace/info|ANY|pillai=pillai:statistic;" +
                 "stat|ANY|wilks lambda/info|ANY|wilks=wilks:statistic;" +
@@ -310,67 +315,67 @@ class DesignAgainstReferencesTest is ReferenceTest
                 "info|ANY|hotelling f=hotelling_lawley:F|hotelling_lawley:F_mckeon|hotelling_lawley:F_pillai_samson;" +
                 "info|ANY|hotelling dfd=hotelling_lawley:dendf|hotelling_lawley:dendf_mckeon|hotelling_lawley:dendf_pillai_samson;" +
                 "info|ANY|hotelling p=hotelling_lawley:p|hotelling_lawley:p_mckeon|hotelling_lawley:p_pillai_samson"
-            RunCase("iris", "iris.csv", Outputs("Species", "Sepal.Length;Sepal.Width;Petal.Length;Petal.Width"), compare, false, byDefault, NO_EXTRA, manovaMap, "")
-            RunCase("multivariate", "multivariate.csv", Outputs("Condition", "Fever;Pressure;Aches"), compare, false, byDefault, NO_EXTRA, manovaMap, "")
-            RunCase("mtcars", "mtcars.csv", Outputs("am", "mpg;hp"), compare, false, byDefault, NO_EXTRA, manovaMap, "")
+            RunCase("three_groups_four_measures", "three_groups_four_measures.csv", Outputs("Species", "Sepal.Length;Sepal.Width;Petal.Length;Petal.Width"), compare, false, byDefault, NO_EXTRA, manovaMap, "")
+            RunCase("two_groups_three_measures", "two_groups_three_measures.csv", Outputs("Condition", "Fever;Pressure;Aches"), compare, false, byDefault, NO_EXTRA, manovaMap, "")
+            RunCase("cars", "cars.csv", Outputs("am", "mpg;hp"), compare, false, byDefault, NO_EXTRA, manovaMap, "")
         elseif route = PEARSON or route = SPEARMAN
             boolean spearman = (route = SPEARMAN)
             text correlationMap = ""
             if spearman
                 correlationMap = "r=rho;p=p|p_asymptotic"
             end
-            RunCase("mtcars", "mtcars.csv", Numerical("wt", "mpg"), compare, spearman, byDefault, NO_EXTRA, correlationMap, "")
-            RunCase("faithful", "faithful.csv", Numerical("eruptions", "waiting"), compare, spearman, byDefault, NO_EXTRA, correlationMap, "")
-            RunCase("airquality", "airquality.csv", Numerical("Temp", "Ozone"), compare, spearman, byDefault, NO_EXTRA, correlationMap, "")
+            RunCase("cars", "cars.csv", Numerical("wt", "mpg"), compare, spearman, byDefault, NO_EXTRA, correlationMap, "")
+            RunCase("bimodal_pairs", "bimodal_pairs.csv", Numerical("eruptions", "waiting"), compare, spearman, byDefault, NO_EXTRA, correlationMap, "")
+            RunCase("skewed_with_missing", "skewed_with_missing.csv", Numerical("Temp", "Ozone"), compare, spearman, byDefault, NO_EXTRA, correlationMap, "")
         elseif route = REGRESSION
-            RunCase("mtcars", "mtcars.csv", Numerical("wt;hp", "mpg"), compare, false, byDefault, NO_EXTRA, "", "")
-            RunCase("swiss", "swiss.csv", Numerical("Agriculture;Examination;Education;Catholic;Infant.Mortality", "Fertility"), compare, false, byDefault, NO_EXTRA, "", "")
-            RunCase("longley", "longley.csv", Numerical("GNP.deflator;GNP;Unemployed;Armed.Forces;Population;Year", "Employed"), compare, false, byDefault, NO_EXTRA, "", "")
+            RunCase("cars", "cars.csv", Numerical("wt;hp", "mpg"), compare, false, byDefault, NO_EXTRA, "", "")
+            RunCase("five_predictors", "five_predictors.csv", Numerical("Agriculture;Examination;Education;Catholic;Infant.Mortality", "Fertility"), compare, false, byDefault, NO_EXTRA, "", "")
+            RunCase("collinear_series", "collinear_series.csv", Numerical("GNP.deflator;GNP;Unemployed;Armed.Forces;Population;Year", "Employed"), compare, false, byDefault, NO_EXTRA, "", "")
         elseif route = CHI_SQUARED_INDEPENDENCE
             // Yates' correction is reported for 2 x 2 tables only
             text yates = "statistic=chi2;p=p;statistic yates=chi2_yates;p yates=p_yates"
-            RunCase("survey", "survey.csv", Counts("Exer", "Smoke"), compare, false, byDefault, NO_EXTRA, yates, "")
-            RunCase("haireyecolor", "haireyecolor.csv", Counts("Eye", "Hair"), compare, false, byDefault, NO_EXTRA, yates, "")
-            RunCase("chi2_independence", "chi2_independence.csv", Counts("target", "sex"), compare, false, byDefault, NO_EXTRA, yates, "")
+            RunCase("small_expected_counts", "small_expected_counts.csv", Counts("Exer", "Smoke"), compare, false, byDefault, NO_EXTRA, yates, "")
+            RunCase("three_category_counts", "three_category_counts.csv", Counts("Eye", "Hair"), compare, false, byDefault, NO_EXTRA, yates, "")
+            RunCase("two_by_two_table", "two_by_two_table.csv", Counts("target", "sex"), compare, false, byDefault, NO_EXTRA, yates, "")
         elseif route = CHI_SQUARED_GOODNESS_OF_FIT
-            RunCase("survey", "survey.csv", Counts("", "Smoke"), compare, false, byDefault, NO_EXTRA, "", "")
-            RunCase("haireyecolor", "haireyecolor.csv", Counts("", "Eye"), compare, false, byDefault, NO_EXTRA, "", "")
+            RunCase("small_expected_counts", "small_expected_counts.csv", Counts("", "Smoke"), compare, false, byDefault, NO_EXTRA, "", "")
+            RunCase("three_category_counts", "three_category_counts.csv", Counts("", "Eye"), compare, false, byDefault, NO_EXTRA, "", "")
         elseif route = MCNEMAR
             text mcnemar = "statistic=chi2|chi2_cc;p=p|p_cc|p_exact"
-            RunCase("chi2_mcnemar", "chi2_mcnemar_long.csv", RepeatedCounts("subject", "treatment", "response"), compare, false, byDefault, NO_EXTRA, mcnemar, "")
-            RunCase("mcnemar_performance", "mcnemar_performance_long.csv", RepeatedCounts("id", "survey", "opinion"), compare, false, byDefault, NO_EXTRA, mcnemar, "")
+            RunCase("paired_yes_no", "paired_yes_no_long.csv", RepeatedCounts("subject", "treatment", "response"), compare, false, byDefault, NO_EXTRA, mcnemar, "")
+            RunCase("paired_approval", "paired_approval_long.csv", RepeatedCounts("id", "survey", "opinion"), compare, false, byDefault, NO_EXTRA, mcnemar, "")
         elseif route = COCHRAN_Q
-            RunCase("cochran", "cochran.csv", RepeatedCounts("Subject", "Time", "Energetic"), compare, false, byDefault, NO_EXTRA, "", "")
-            RunCase("taskachievment", "taskachievment.csv", RepeatedCounts("participant", "task", "success"), compare, false, byDefault, NO_EXTRA, "", "")
+            RunCase("three_days_yes_no", "three_days_yes_no.csv", RepeatedCounts("Subject", "Time", "Energetic"), compare, false, byDefault, NO_EXTRA, "", "")
+            RunCase("three_tasks_yes_no", "three_tasks_yes_no.csv", RepeatedCounts("participant", "task", "success"), compare, false, byDefault, NO_EXTRA, "", "")
         elseif route = CRAMERS_V
             integer correlate = options:CORRELATE
-            RunCase("survey", "survey.csv", Counts("Sex", "Smoke"), correlate, false, byDefault, NO_EXTRA, "", "")
-            RunCase("haireyecolor", "haireyecolor.csv", Counts("Sex", "Hair"), correlate, false, byDefault, NO_EXTRA, "", "")
+            RunCase("small_expected_counts", "small_expected_counts.csv", Counts("Sex", "Smoke"), correlate, false, byDefault, NO_EXTRA, "", "")
+            RunCase("three_category_counts", "three_category_counts.csv", Counts("Sex", "Hair"), correlate, false, byDefault, NO_EXTRA, "", "")
         elseif route = PRINCIPAL_COMPONENTS
             // the PCA's test statistic is its fit test, not Bartlett's test of sphericity (the library's
             // CheckReducibility, which ModelDesign doesn't run), and it has no KMO: eigenvalues and proportions only
             text bartlett = "skip=bartlett_chi2|bartlett_df|bartlett_p|kmo"
-            RunCase("usarrests", "usarrests.csv", Numerical("Murder;Assault;UrbanPop;Rape", ""), compare, false, byDefault, NO_EXTRA, bartlett, "")
-            RunCase("iris", "iris.csv", Numerical("Sepal.Length;Sepal.Width;Petal.Length;Petal.Width", ""), compare, false, byDefault, NO_EXTRA, bartlett, "")
-            RunCase("swiss", "swiss.csv", Numerical("Fertility;Agriculture;Examination;Education;Catholic;Infant.Mortality", ""), compare, false, byDefault, NO_EXTRA, bartlett, "")
+            RunCase("one_dominant_component", "one_dominant_component.csv", Numerical("Murder;Assault;UrbanPop;Rape", ""), compare, false, byDefault, NO_EXTRA, bartlett, "")
+            RunCase("three_groups_four_measures", "three_groups_four_measures.csv", Numerical("Sepal.Length;Sepal.Width;Petal.Length;Petal.Width", ""), compare, false, byDefault, NO_EXTRA, bartlett, "")
+            RunCase("five_predictors", "five_predictors.csv", Numerical("Fertility;Agriculture;Examination;Education;Catholic;Infant.Mortality", ""), compare, false, byDefault, NO_EXTRA, bartlett, "")
         elseif route = SHAPIRO
             integer normality = options:CHECK_NORMALITY
             text groupsW = "groups:W=W;groups:p=p"
-            RunCase("faithful", "faithful.csv", Single("waiting", 0), normality, false, byDefault, NO_EXTRA, "", "")
-            RunCase("mtcars", "mtcars.csv", Single("mpg", 0), normality, false, byDefault, NO_EXTRA, "", "")
-            RunCase("plantgrowth", "plantgrowth.csv", Grouped("group", "weight"), normality, false, byDefault, NO_EXTRA, groupsW, "")
-            RunCase("toothgrowth", "toothgrowth.csv", Grouped("supp", "len"), normality, false, byDefault, NO_EXTRA, groupsW, "")
+            RunCase("bimodal_pairs", "bimodal_pairs.csv", Single("waiting", 0), normality, false, byDefault, NO_EXTRA, "", "")
+            RunCase("cars", "cars.csv", Single("mpg", 0), normality, false, byDefault, NO_EXTRA, "", "")
+            RunCase("three_groups", "three_groups.csv", Grouped("group", "weight"), normality, false, byDefault, NO_EXTRA, groupsW, "")
+            RunCase("two_factors_interaction", "two_factors_interaction.csv", Grouped("supp", "len"), normality, false, byDefault, NO_EXTRA, groupsW, "")
         elseif route = LEVENE
             integer variances = options:CHECK_VARIANCES
             // each center's run skips the other center's quantities, which are the same case's
             text median = "statistic=F;df|ANY|numerator=df1;p=p;skip=F_mean|p_mean"
             text mean = "statistic=F_mean;df|ANY|numerator=df1;p=p_mean;skip=F|p"
-            RunCase("plantgrowth", "plantgrowth.csv", Grouped("group", "weight"), variances, false, byDefault, NO_EXTRA, median, "")
-            RunCase("plantgrowth", "plantgrowth.csv", Grouped("group", "weight"), variances, false, byDefault, MEAN_AS_CENTER, mean, "")
-            RunCase("insectsprays", "insectsprays.csv", Grouped("spray", "count"), variances, false, byDefault, NO_EXTRA, median, "")
-            RunCase("insectsprays", "insectsprays.csv", Grouped("spray", "count"), variances, false, byDefault, MEAN_AS_CENTER, mean, "")
-            RunCase("chickwts", "chickwts.csv", Grouped("feed", "weight"), variances, false, byDefault, NO_EXTRA, median, "")
-            RunCase("chickwts", "chickwts.csv", Grouped("feed", "weight"), variances, false, byDefault, MEAN_AS_CENTER, mean, "")
+            RunCase("three_groups", "three_groups.csv", Grouped("group", "weight"), variances, false, byDefault, NO_EXTRA, median, "")
+            RunCase("three_groups", "three_groups.csv", Grouped("group", "weight"), variances, false, byDefault, MEAN_AS_CENTER, mean, "")
+            RunCase("six_count_groups", "six_count_groups.csv", Grouped("spray", "count"), variances, false, byDefault, NO_EXTRA, median, "")
+            RunCase("six_count_groups", "six_count_groups.csv", Grouped("spray", "count"), variances, false, byDefault, MEAN_AS_CENTER, mean, "")
+            RunCase("six_unequal_groups", "six_unequal_groups.csv", Grouped("feed", "weight"), variances, false, byDefault, NO_EXTRA, median, "")
+            RunCase("six_unequal_groups", "six_unequal_groups.csv", Grouped("feed", "weight"), variances, false, byDefault, MEAN_AS_CENTER, mean, "")
         elseif route = MAUCHLY
             // selfesteem through the check of variances; the rest have between-subjects
             // factors or two within factors, which the check doesn't take (register N42),
@@ -379,55 +384,55 @@ class DesignAgainstReferencesTest is ReferenceTest
             // library's information (X2), not from the result's statistic
             text sphericity = "info|SRC|w/vinfo|SRC|w=W;info|SRC|sphericity p/vinfo|SRC|sphericity p=p_r|p_contrasts;" +
                 "info|SRC|gg/vinfo|SRC|gg=gg;info|SRC|hf/vinfo|SRC|hf=hf;info|SRC|x2/vinfo|SRC|x2=chi2"
-            RunCase("selfesteem", "selfesteem.csv", Repeated("id", "", "time", "score"), options:CHECK_VARIANCES, false, byDefault, NO_EXTRA, sphericity, "time")
-            RunCase("anxiety", "anxiety.csv", Repeated("id", "group", "time", "score"), compare, false, byDefault, NO_EXTRA, sphericity, "time")
-            RunCase("weightloss", "weightloss.csv", Repeated("id", "exercises", "diet;time", "score"), compare, false, byDefault, NO_EXTRA, sphericity, "time")
-            RunCase("weightloss_diet_time", "weightloss.csv", Repeated("id", "exercises", "diet;time", "score"), compare, false, byDefault, NO_EXTRA, sphericity, "diet:time")
-            RunCase("obk_long_hour", "obk_long.csv", Repeated("id", "treatment;gender", "phase;hour", "value"), compare, false, byDefault, NO_EXTRA, sphericity, "hour")
-            RunCase("obk_long_phase_hour", "obk_long.csv", Repeated("id", "treatment;gender", "phase;hour", "value"), compare, false, byDefault, NO_EXTRA, sphericity, "phase:hour")
+            RunCase("three_times", "three_times.csv", Repeated("id", "", "time", "score"), options:CHECK_VARIANCES, false, byDefault, NO_EXTRA, sphericity, "time")
+            RunCase("mixed_three_groups", "mixed_three_groups.csv", Repeated("id", "group", "time", "score"), compare, false, byDefault, NO_EXTRA, sphericity, "time")
+            RunCase("one_between_two_within", "one_between_two_within.csv", Repeated("id", "exercises", "diet;time", "score"), compare, false, byDefault, NO_EXTRA, sphericity, "time")
+            RunCase("one_between_two_within_diet_time", "one_between_two_within.csv", Repeated("id", "exercises", "diet;time", "score"), compare, false, byDefault, NO_EXTRA, sphericity, "diet:time")
+            RunCase("two_between_two_within_hour", "two_between_two_within.csv", Repeated("id", "treatment;gender", "phase;hour", "value"), compare, false, byDefault, NO_EXTRA, sphericity, "hour")
+            RunCase("two_between_two_within_phase_hour", "two_between_two_within.csv", Repeated("id", "treatment;gender", "phase;hour", "value"), compare, false, byDefault, NO_EXTRA, sphericity, "phase:hour")
         elseif route = BOX_M
             // the library keeps Box's M's degrees of freedom and p-values under the sources
             // <factor>χ2 and <factor>F (CompareVariances), so SRC is the factor
             text box = "stat|ANY|m=M;stat|ANY|χ2=chi2;stat|ANY|f=F;df|SRCχ2|SRCχ2=df;p|SRCχ2|SRCχ2=p;" +
                 "df|SRCf|numerator=F_df1;df|SRCf|denominator=F_df2;p|SRCf|SRCf=F_p"
-            RunCase("iris", "iris.csv", Outputs("Species", "Sepal.Length;Sepal.Width;Petal.Length;Petal.Width"), options:CHECK_VARIANCES, false, byDefault, NO_EXTRA, box, "Species")
-            RunCase("multivariate", "multivariate.csv", Outputs("Condition", "Fever;Pressure;Aches"), options:CHECK_VARIANCES, false, byDefault, NO_EXTRA, box, "Condition")
+            RunCase("three_groups_four_measures", "three_groups_four_measures.csv", Outputs("Species", "Sepal.Length;Sepal.Width;Petal.Length;Petal.Width"), options:CHECK_VARIANCES, false, byDefault, NO_EXTRA, box, "Species")
+            RunCase("two_groups_three_measures", "two_groups_three_measures.csv", Outputs("Condition", "Fever;Pressure;Aches"), options:CHECK_VARIANCES, false, byDefault, NO_EXTRA, box, "Condition")
         elseif route = TUKEY
             integer pairwise = options:COMPARE_PAIRWISE
             text tukey = "pairs:p=p;pairs:diff=diff"
-            RunCase("plantgrowth", "plantgrowth.csv", Grouped("group", "weight"), pairwise, false, equal, NO_EXTRA, tukey, "")
-            RunCase("chickwts", "chickwts.csv", Grouped("feed", "weight"), pairwise, false, equal, NO_EXTRA, tukey, "")
-            RunCase("insectsprays", "insectsprays.csv", Grouped("spray", "count"), pairwise, false, equal, NO_EXTRA, tukey, "")
+            RunCase("three_groups", "three_groups.csv", Grouped("group", "weight"), pairwise, false, equal, NO_EXTRA, tukey, "")
+            RunCase("six_unequal_groups", "six_unequal_groups.csv", Grouped("feed", "weight"), pairwise, false, equal, NO_EXTRA, tukey, "")
+            RunCase("six_count_groups", "six_count_groups.csv", Grouped("spray", "count"), pairwise, false, equal, NO_EXTRA, tukey, "")
         elseif route = GAMES_HOWELL
-            RunCase("insectsprays", "insectsprays.csv", Grouped("spray", "count"), options:COMPARE_PAIRWISE, false, unequal, NO_EXTRA, "pairs:p=p", "")
-            RunCase("plantgrowth", "plantgrowth.csv", Grouped("group", "weight"), options:COMPARE_PAIRWISE, false, unequal, NO_EXTRA, "pairs:p=p", "")
+            RunCase("six_count_groups", "six_count_groups.csv", Grouped("spray", "count"), options:COMPARE_PAIRWISE, false, unequal, NO_EXTRA, "pairs:p=p", "")
+            RunCase("three_groups", "three_groups.csv", Grouped("group", "weight"), options:COMPARE_PAIRWISE, false, unequal, NO_EXTRA, "pairs:p=p", "")
         elseif route = PAIRWISE_T_BONFERRONI
             text bonferroni = "pairs:p=p_pooled|p_unpooled"
-            RunCase("plantgrowth", "plantgrowth.csv", Grouped("group", "weight"), options:COMPARE_PAIRWISE, false, byDefault, EACH_PAIR_SEPARATELY, bonferroni, "")
-            RunCase("chickwts", "chickwts.csv", Grouped("feed", "weight"), options:COMPARE_PAIRWISE, false, byDefault, EACH_PAIR_SEPARATELY, bonferroni, "")
+            RunCase("three_groups", "three_groups.csv", Grouped("group", "weight"), options:COMPARE_PAIRWISE, false, byDefault, EACH_PAIR_SEPARATELY, bonferroni, "")
+            RunCase("six_unequal_groups", "six_unequal_groups.csv", Grouped("feed", "weight"), options:COMPARE_PAIRWISE, false, byDefault, EACH_PAIR_SEPARATELY, bonferroni, "")
         elseif route = DUNN
             // ranked pairwise tests are Nemenyi's by default (CorrectForEveryPair), pairwise
             // Mann-Whitney tests with Bonferroni (TestEachPairSeparately), Dunn's with Bonferroni
             // (CorrectForChosenPairs), and Conover-Iman's with Bonferroni (CorrectForChosenPairs and
             // BuildOnSignificantTest)
             text dunn = "pairs:p=p|p_bonferroni;pairs:stat=z"
-            RunCase("insectsprays", "insectsprays.csv", Grouped("spray", "count"), options:COMPARE_PAIRWISE, true, byDefault, CHOSEN_PAIRS, dunn, "")
-            RunCase("chickwts", "chickwts.csv", Grouped("feed", "weight"), options:COMPARE_PAIRWISE, true, byDefault, CHOSEN_PAIRS, dunn, "")
+            RunCase("six_count_groups", "six_count_groups.csv", Grouped("spray", "count"), options:COMPARE_PAIRWISE, true, byDefault, CHOSEN_PAIRS, dunn, "")
+            RunCase("six_unequal_groups", "six_unequal_groups.csv", Grouped("feed", "weight"), options:COMPARE_PAIRWISE, true, byDefault, CHOSEN_PAIRS, dunn, "")
         elseif route = NEMENYI
             // the default ranked pairwise test (CorrectForEveryPair): each pair's statistic is z,
             // whose square is the chi-squared
             text nemenyi = "pairs:p=p;pairs:stat squared=chi2"
-            RunCase("insectsprays", "insectsprays.csv", Grouped("spray", "count"), options:COMPARE_PAIRWISE, true, byDefault, NO_EXTRA, nemenyi, "")
-            RunCase("chickwts", "chickwts.csv", Grouped("feed", "weight"), options:COMPARE_PAIRWISE, true, byDefault, NO_EXTRA, nemenyi, "")
+            RunCase("six_count_groups", "six_count_groups.csv", Grouped("spray", "count"), options:COMPARE_PAIRWISE, true, byDefault, NO_EXTRA, nemenyi, "")
+            RunCase("six_unequal_groups", "six_unequal_groups.csv", Grouped("feed", "weight"), options:COMPARE_PAIRWISE, true, byDefault, NO_EXTRA, nemenyi, "")
         elseif route = CONOVER
             // CorrectForChosenPairs with BuildOnSignificantTest
             text conover = "pairs:p=p|p_bonferroni;pairs:stat=t"
-            RunCase("insectsprays", "insectsprays.csv", Grouped("spray", "count"), options:COMPARE_PAIRWISE, true, byDefault, CHOSEN_PAIRS_BUILT_ON_TEST, conover, "")
-            RunCase("chickwts", "chickwts.csv", Grouped("feed", "weight"), options:COMPARE_PAIRWISE, true, byDefault, CHOSEN_PAIRS_BUILT_ON_TEST, conover, "")
+            RunCase("six_count_groups", "six_count_groups.csv", Grouped("spray", "count"), options:COMPARE_PAIRWISE, true, byDefault, CHOSEN_PAIRS_BUILT_ON_TEST, conover, "")
+            RunCase("six_unequal_groups", "six_unequal_groups.csv", Grouped("feed", "weight"), options:COMPARE_PAIRWISE, true, byDefault, CHOSEN_PAIRS_BUILT_ON_TEST, conover, "")
         elseif route = PAIRWISE_CHI_SQUARED
             text countPairs = "pairs:stat=chi2;pairs:p=p;pairs:p_bonferroni=p_bonferroni"
-            RunCase("survey", "survey.csv", Counts("Smoke", "Exer"), options:COMPARE_PAIRWISE, false, byDefault, NO_EXTRA, countPairs, "")
-            RunCase("haireyecolor", "haireyecolor.csv", Counts("Hair", "Eye"), options:COMPARE_PAIRWISE, false, byDefault, NO_EXTRA, countPairs, "")
+            RunCase("small_expected_counts", "small_expected_counts.csv", Counts("Smoke", "Exer"), options:COMPARE_PAIRWISE, false, byDefault, NO_EXTRA, countPairs, "")
+            RunCase("three_category_counts", "three_category_counts.csv", Counts("Hair", "Eye"), options:COMPARE_PAIRWISE, false, byDefault, NO_EXTRA, countPairs, "")
         end
     end
 
@@ -717,6 +722,9 @@ class DesignAgainstReferencesTest is ReferenceTest
                 covered:Add(quantity, true)
                 if generic = ""
                     report = report + Line() + caseName + "," + quantity + ",," + ExpectedText(caseName, quantity) + ",not compared"
+                    if IsSphericity(Base(quantity)) and (rValues:HasKey(caseName + "|" + quantity) or pythonValues:HasKey(caseName + "|" + quantity))
+                        CheckValue(false, caseName + " " + quantity + ": not reported (NaN), expected " + ExpectedText(caseName, quantity):Replace(",", " / "))
+                    end
                 else
                     Array<text> single
                     single:Add(quantity)
@@ -1030,6 +1038,12 @@ class DesignAgainstReferencesTest is ReferenceTest
             return quantity
         end
         return quantity:GetSubtext(0, colon)
+    end
+
+    // A within-subjects effect's sphericity quantity, which every such effect reports.
+    private action IsSphericity(text base) returns boolean
+        return base = "mauchly_W" or base = "mauchly_p_r" or base = "mauchly_p_contrasts" or base = "gg" or
+            base = "hf" or base = "gg_p" or base = "hf_p"
     end
 
     private action Suffix(text quantity) returns text

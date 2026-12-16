@@ -1,0 +1,36 @@
+PieChart written = true
+PieChart read back = true
+PieChart pages = 1
+PieChart page size = 600 x 400
+PieChart language = [en-US]
+PieChart lists the chart's items = true
+StructTreeRoot
+  Document page 1
+    Sect T [Chart: Rainfall] page 1
+      H1 page 1
+        MCID 0 page 1 [Rainfall]
+      P page 1
+        MCID 1 page 1 [Rainfall with 4 slices]
+      P page 1
+        MCID 2 page 1 [Legend has values April, July, June, and May.]
+      L page 1
+        LI page 1
+          Lbl page 1
+            MCID 3 page 1 [May]
+          LBody page 1
+            MCID 4 page 1 [35.71 percent, value of 5, 1 of 4 slices.]
+        LI page 1
+          Lbl page 1
+            MCID 5 page 1 [July]
+          LBody page 1
+            MCID 6 page 1 [28.57 percent, value of 4, 2 of 4 slices.]
+        LI page 1
+          Lbl page 1
+            MCID 7 page 1 [April]
+          LBody page 1
+            MCID 8 page 1 [21.43 percent, value of 3, 3 of 4 slices.]
+        LI page 1
+          Lbl page 1
+            MCID 9 page 1 [June]
+          LBody page 1
+            MCID 10 page 1 [14.29 percent, value of 2, 4 of 4 slices.]

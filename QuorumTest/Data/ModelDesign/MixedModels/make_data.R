@@ -10,7 +10,7 @@
 library(MASS)
 set.seed(20261211)
 
-# btheb_long.csv: 97 subjects, visits at months 2, 3, 5 and 8, 280 rows.
+# dropout_visits.csv: 97 subjects, visits at months 2, 3, 5 and 8, 280 rows.
 # Subjects drop out and don't come back: 24 come only at 2 months, 15 at 2
 # and 3, 6 at 2, 3 and 5, and 52 at all four. Rows for missed visits aren't
 # in the file. Each subject has treatment (TAU, BtheB), drug (No, Yes) and
@@ -38,15 +38,15 @@ for (visit in 1:4) {
         treatment = here$treatment, bdi.pre = here$bdi.pre, time = time,
         bdi = sprintf("%.1f", pmax(0, round(bdi)))))
 }
-write.csv(rows, "btheb_long.csv", row.names = FALSE, quote = FALSE)
+write.csv(rows, "dropout_visits.csv", row.names = FALSE, quote = FALSE)
 
-# dietox.csv: 72 pigs, weighed at times 1 to 12, 861 rows (three pigs miss
+# growth_over_time.csv: 72 pigs, weighed at times 1 to 12, 861 rows (three pigs miss
 # their last weighing). Each pig has Evit (Evit000, Evit100, Evit200) and Cu
 # (Cu000, Cu035, Cu175), eight pigs in each of the nine combinations, and a
 # Litter (1 to 21, three or four pigs each). Start is the weight at time 1;
 # Feed is the feed eaten so far, empty at time 1. Weight grows in a line
 # with a random intercept and a random slope for each pig, correlated.
-# A seed of its own, so dietox.csv doesn't depend on the draws above.
+# A seed of its own, so growth_over_time.csv doesn't depend on the draws above.
 set.seed(20261212)
 pigs <- data.frame(Pig = 5101:5172)
 diet <- expand.grid(Evit = c("Evit000", "Evit100", "Evit200"), Cu = c("Cu000", "Cu035", "Cu175"),
@@ -69,4 +69,4 @@ for (i in 1:72) {
         Litter = pigs$Litter[i], Start = weight[1], Weight = weight,
         Feed = c(NA, feed[-1]), Time = time))
 }
-write.csv(rows, "dietox.csv", row.names = FALSE, quote = FALSE, na = "")
+write.csv(rows, "growth_over_time.csv", row.names = FALSE, quote = FALSE, na = "")

@@ -1,0 +1,10 @@
+Document title="Heading after emoji" language="en-DE"
+  Paragraph
+    PlainText "😀😀 "
+    StrongText
+      PlainText "Bold"
+    PlainText " word here."
+  Heading level=1
+    PlainText "Heading after emoji"
+  Paragraph
+    PlainText "😀😀 Commented word here."

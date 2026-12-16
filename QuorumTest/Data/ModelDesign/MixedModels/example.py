@@ -1,9 +1,9 @@
 """Mixed model references on the made-up data in this folder (see README.md).
 
 Adapted from ComputeShaders' Compute/References/MixedModels/example.py (statsmodels' MixedLM
-notebook) to read the made-up dietox.csv here instead of published data,
+notebook) to read the made-up growth_over_time.csv here instead of published data,
 and to print every number at full precision. It also fits the two
-btheb_long.csv models by maximum likelihood, as a check on example.R.
+dropout_visits.csv models by maximum likelihood, as a check on example.R.
 statsmodels' default optimizer stops short on some of these, so each model
 is first fitted with an optimizer that reaches the minimum (Powell, or
 conjugate gradients where Powell ignores the uncorrelated structure) and
@@ -36,7 +36,7 @@ def show(result, label):
     print()
 
 
-data = pd.read_csv("dietox.csv")
+data = pd.read_csv("growth_over_time.csv")
 
 # random intercept
 md = smf.mixedlm("Weight ~ Time", data, groups=data["Pig"])
@@ -50,7 +50,7 @@ show(fit(md, "powell"), "dietox, correlated random intercept and slope (REML)")
 free = sm.regression.mixed_linear_model.MixedLMParams.from_components(np.ones(2), np.eye(2))
 show(fit(md, "cg", free=free), "dietox, uncorrelated random intercept and slope (REML)")
 
-btheb = pd.read_csv("btheb_long.csv")
+btheb = pd.read_csv("dropout_visits.csv")
 btheb["treatment"] = pd.Categorical(btheb["treatment"], ["TAU", "BtheB"])
 btheb["length"] = pd.Categorical(btheb["length"], ["<6m", ">6m"])
 btheb = btheb.rename(columns={"bdi.pre": "bdi_pre"})

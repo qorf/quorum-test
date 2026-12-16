@@ -1,0 +1,258 @@
+/*
+    Copied from RichText's Tests/KnownBugFormatTests.quorum on 2026-12-15 for the
+    Documents testers. TestResults prints every check (see
+    Scripts/Documents/Support/TestResults.quorum), and fixture paths point
+    to Data/Documents.
+*/
+use Libraries.Containers.Array
+use Libraries.Containers.ByteArray
+use Libraries.Data.Documents.all
+use Libraries.Data.Formats.Markup.MarkupTreeReader
+use Libraries.Data.Formats.Markup.MarkupNode
+use Libraries.Data.Formats.Images.ImageSource
+use Libraries.Data.Formats.Markdown.MarkdownReader
+use Libraries.Data.Formats.WordDocument.WordBlockWriter
+use Libraries.Data.Formats.WordDocument.WordRunWriter
+use Libraries.Data.Formats.WordDocument.WordRelations
+use Libraries.Data.Formats.WordDocument.WordDocumentReader
+use Libraries.Data.Compression.ZipArchiveWriter
+
+/*
+    Possible bugs in the file format readers and writers, found by a
+    reviewer reading the code, not fixed yet. Each check states the
+    correct, documented behavior, so a failure here confirms the bug. This
+    suite is not in all.sh until the bugs are fixed.
+
+    The Word character style check is last: it reads a .docx, which needs
+    the newer ByteArray actions in the standard library.
+*/
+class Main
+    TestResults results
+
+    action Main
+        results:Begin("MarkupTreeReader well-formedness")
+
+        /*
+            Suspected bug: Read never compares an end tag's name with the
+            open element's name. XML 1.0, section 3, well-formedness
+            constraint "Element Type Match": the Name in an element's
+            end-tag must match the element type in the start-tag.
+            MarkupTreeReader documents that problems are reported through
+            GetProblem, and that Read returns undefined when the XML can't
+            be read.
+        */
+        MarkupTreeReader mismatched
+        MarkupNode mismatchedRoot = mismatched:Read("<a></b>")
+        results:Check("<a></b> is reported as a problem", mismatched:HasProblem())
+        results:Check("<a></b> gives no root element", mismatchedRoot = undefined)
+
+        /*
+            Suspected bug: ReadStartTag, on an attribute with no "=",
+            searches forward for the next "=" and takes the next
+            attribute's value. XML 1.0, section 3.1, production [41]:
+            Attribute ::= Name Eq AttValue, so an attribute with no value
+            is not well-formed.
+        */
+        MarkupTreeReader noValue
+        MarkupNode noValueRoot = noValue:Read("<a b c=" + Quoted("1") + ">x</a>")
+        results:Check("<a b c=1> (b has no value) is reported as a problem", noValue:HasProblem())
+        results:Check("<a b c=1> gives no root element", noValueRoot = undefined)
+
+        /*
+            Suspected bug: the same search for "=" runs past the ">" of the
+            tag, so the next tag is read as part of an attribute. XML 1.0,
+            section 3.1, production [41]: this is not well-formed. (It is
+            reported today only because the end tag then has no open
+            element, with a misleading message.)
+        */
+        MarkupTreeReader runaway
+        MarkupNode runawayRoot = runaway:Read("<a b><c d=" + Quoted("1") + "/></a>")
+        results:Check("<a b><c d=1/></a> is reported as a problem", runaway:HasProblem())
+        results:Check("<a b><c d=1/></a> gives no root element", runawayRoot = undefined)
+
+        /*
+            Suspected bug: on "/" ReadStartTag skips two characters,
+            assuming ">" follows. XML 1.0, section 3.1, production [44]:
+            EmptyElemTag ::= '<' Name (S Attribute)* S? '/>', so "/" must
+            be followed directly by ">".
+        */
+        MarkupTreeReader slash
+        MarkupNode slashRoot = slash:Read("<a/ >")
+        results:Check("<a/ > is reported as a problem", slash:HasProblem())
+        results:Check("<a/ > gives no root element", slashRoot = undefined)
+
+        /*
+            Suspected bug (found while checking the one above): Read never
+            checks that every element was closed at the end. XML 1.0,
+            section 2.1, production [1] document ::= prolog element Misc*,
+            and section 3, production [39]: element ::= EmptyElemTag |
+            STag content ETag, so a start tag with no end tag is not
+            well-formed.
+        */
+        MarkupTreeReader unclosed
+        MarkupNode unclosedRoot = unclosed:Read("<a><b/>")
+        results:Check("<a><b/> (a never closed) is reported as a problem", unclosed:HasProblem())
+        results:Check("<a><b/> gives no root element", unclosedRoot = undefined)
+
+        results:Begin("Markdown extended autolinks")
+
+        /*
+            Suspected bug: FindExtendedAutolinkEnd's underscore test can
+            never reject a link, since its inner condition undoes it.
+            GitHub Flavored Markdown spec, section "Autolinks
+            (extension)": a valid domain has no underscores in the last two
+            segments of the domain.
+        */
+        MarkdownReader underscoreReader
+        Document underscoreDocument = underscoreReader:Read("Go to www.a_b.com now.")
+        results:CheckInteger("www.a_b.com is not a link (underscore in the second-to-last segment)", 0, CountLinks(underscoreDocument))
+        MarkdownReader lastSegmentReader
+        Document lastSegmentDocument = lastSegmentReader:Read("Go to www.example.c_m now.")
+        results:CheckInteger("www.example.c_m is not a link (underscore in the last segment)", 0, CountLinks(lastSegmentDocument))
+        /*
+            Control, which should pass: an underscore in an earlier segment
+            is allowed by the same rule.
+        */
+        MarkdownReader earlierReader
+        Document earlierDocument = earlierReader:Read("Go to www.a_b.example.com now.")
+        results:CheckInteger("www.a_b.example.com is a link (underscore before the last two segments)", 1, CountLinks(earlierDocument))
+
+        results:Begin("Word bookmarks in table cells")
+
+        /*
+            Suspected bug: WordBlockWriter.WriteCell writes a cell's
+            paragraphs with ParagraphXml(own, runs) and never adds their
+            Bookmarks, unlike EnterParagraph. ECMA-376 Part 1, section
+            17.13.6.2 bookmarkStart: a bookmark is a w:bookmarkStart and
+            w:bookmarkEnd pair in the paragraph, and a table cell's content
+            (17.4.66 tc) is ordinary block content, so a bookmark on a
+            cell's paragraph is written there like any other.
+        */
+        Document bookmarked
+        Paragraph outside
+        PlainText outsideWords
+        outsideWords:SetValue("Before")
+        outside:Add(outsideWords)
+        outside:AddBookmark("outside")
+        bookmarked:AddBlock(outside)
+        Table table
+        TableRow row
+        TableCell cell
+        Paragraph inside
+        PlainText insideWords
+        insideWords:SetValue("In a cell")
+        inside:Add(insideWords)
+        inside:AddBookmark("inside")
+        cell:Add(inside)
+        row:Add(cell)
+        table:Add(row)
+        bookmarked:AddBlock(table)
+        text bodyXml = WordBody(bookmarked)
+        /*
+            Control, which should pass: a paragraph outside a table keeps
+            its bookmark.
+        */
+        results:Check("a paragraph's bookmark outside a table is written", bodyXml:Contains("w:name=" + Quoted("outside")))
+        results:Check("a paragraph's bookmark inside a table cell is written", bodyXml:Contains("w:name=" + Quoted("inside")))
+
+        results:Begin("Word character style fonts")
+
+        /*
+            Suspected bug: ApplyCharacterStyle calls ApplyFont(properties,
+            style, false), so a character style's font that isn't
+            monospace is reported as left out even when SetFormattingKept
+            (true) asks for fonts to be kept. SetFormattingKept documents:
+            "Keeps fonts, sizes and colors as StyledSpan nodes when true."
+            ECMA-376 Part 1, section 17.7.4.17 (style) and 17.3.2.26
+            (rFonts): a character style's run properties, including its
+            font, apply to every run that uses the style.
+        */
+        WordDocumentReader styleReader
+        styleReader:SetFormattingKept(true)
+        Document styled = styleReader:Read(CharacterStyleFile())
+        results:Check("kept formatting gives no 'Fonts ... were left out' problem", not HasProblemWith(styleReader:GetProblems(), "were left out"))
+        results:Check("the character style's font is kept as a StyledSpan", HasFontFamily(styled, "Georgia"))
+
+        results:Report()
+    end
+
+    /* Puts double quotes around a value. */
+    action Quoted(text value) returns text
+        text mark = ""
+        mark = mark:GetDoubleQuote()
+        return mark + value + mark
+    end
+
+    /* Counts the Link nodes in a tree. */
+    action CountLinks(DocumentNode node) returns integer
+        integer count = 0
+        if node is Link
+            count = 1
+        end
+        integer i = 0
+        repeat while i < node:GetChildCount()
+            count = count + CountLinks(node:GetChild(i))
+            i = i + 1
+        end
+        return count
+    end
+
+    /* True if any StyledSpan in the tree has the font family. */
+    action HasFontFamily(DocumentNode node, text family) returns boolean
+        if node is StyledSpan
+            StyledSpan span = cast(StyledSpan, node)
+            if span:GetFontFamily() = family
+                return true
+            end
+        end
+        integer i = 0
+        repeat while i < node:GetChildCount()
+            if HasFontFamily(node:GetChild(i), family)
+                return true
+            end
+            i = i + 1
+        end
+        return false
+    end
+
+    /* True if a problem's message contains the words. */
+    action HasProblemWith(Array<DocumentProblem> problems, text words) returns boolean
+        integer i = 0
+        repeat while i < problems:GetSize()
+            if problems:Get(i):GetMessage():Contains(words)
+                return true
+            end
+            i = i + 1
+        end
+        return false
+    end
+
+    /* The w:body XML WordBlockWriter writes for a document. */
+    action WordBody(Document document) returns text
+        ProblemList problems
+        FootnoteNumbering footnotes
+        WordRelations relations
+        ZipArchiveWriter zip
+        ImageSource pictures
+        WordRunWriter runs
+        runs:Begin(problems, footnotes, relations, zip, pictures)
+        WordBlockWriter writer
+        writer:Begin(runs, problems)
+        return writer:Write(document)
+    end
+
+    /*
+        A small .docx whose one run uses the character style Fancy, whose
+        font is Georgia.
+    */
+    action CharacterStyleFile returns ByteArray
+        text namespace = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+        text declaration = "<?xml version=" + Quoted("1.0") + " encoding=" + Quoted("UTF-8") + " standalone=" + Quoted("yes") + "?>"
+        text body = declaration + "<w:document xmlns:w=" + Quoted(namespace) + "><w:body><w:p><w:r><w:rPr><w:rStyle w:val=" + Quoted("Fancy") + "/></w:rPr><w:t>Fancy words</w:t></w:r></w:p></w:body></w:document>"
+        text styles = declaration + "<w:styles xmlns:w=" + Quoted(namespace) + "><w:style w:type=" + Quoted("character") + " w:styleId=" + Quoted("Fancy") + "><w:name w:val=" + Quoted("Fancy") + "/><w:rPr><w:rFonts w:ascii=" + Quoted("Georgia") + " w:hAnsi=" + Quoted("Georgia") + "/></w:rPr></w:style></w:styles>"
+        ZipArchiveWriter zip
+        zip:AddText("word/document.xml", body)
+        zip:AddText("word/styles.xml", styles)
+        return zip:GetBytes()
+    end
+end

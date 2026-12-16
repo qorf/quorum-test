@@ -1,0 +1,8 @@
+AddBytes(nothing.bin, undefined) fails, as it should
+AddBytes(all.bin) twice fails, as it should
+AddBytes before Open fails, as it should
+ReadZipEntry(letters.txt) = [Quorum]
+ReadZipEntry(copy.txt) = [Quorum]
+all.bin unpacked: size = 256, values that differ = 0
+empty.bin unpacked: size = 0
+box.bin unpacked: [5 -1 -128]

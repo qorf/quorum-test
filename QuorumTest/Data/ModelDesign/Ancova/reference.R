@@ -25,7 +25,7 @@ ci <- function(F, d1, d2, conf = 0.95) {
 }
 
 cat("== ANXIETY: posttest ~ pretest + group\n")
-d <- read.csv("anxiety.csv"); d$group <- factor(d$group)
+d <- read.csv("one_way_covariate.csv"); d$group <- factor(d$group)
 fit <- lm(posttest ~ pretest + group, data = d)
 a <- table2(fit)
 print(get_anova_table(anova_test(d, posttest ~ pretest + group)))
@@ -51,14 +51,14 @@ cat("nested F test of the added interaction:\n"); print(anova(fit, slopes))
 cat("F", g(anova(fit, slopes)$F[2]), "p", g(anova(fit, slopes)$`Pr(>F)`[2]), "\n")
 
 cat("\n== STRESS: score ~ age + treatment * exercise\n")
-st <- read.csv("stress.csv"); st$treatment <- factor(st$treatment); st$exercise <- factor(st$exercise)
+st <- read.csv("two_way_covariate.csv"); st$treatment <- factor(st$treatment); st$exercise <- factor(st$exercise)
 table2(lm(score ~ age + treatment * exercise, data = st))
 print(get_anova_table(anova_test(st, score ~ age + treatment * exercise)))
 cat("\n== STRESS_SLOPES\n")
 table2(lm(score ~ age + treatment + exercise + treatment:exercise + age:treatment + age:exercise + age:treatment:exercise, data = st))
 
 cat("\n== PINGOUIN: Scores ~ Method + Income\n")
-pg <- read.csv("pingouin_ancova.csv"); pg$Method <- factor(pg$Method)
+pg <- read.csv("two_covariates.csv"); pg$Method <- factor(pg$Method)
 table2(lm(Scores ~ Method + Income, data = pg))
 cat("\n== PINGOUIN_TWO: Scores ~ Method + Income + BMI\n")
 table2(lm(Scores ~ Method + Income + BMI, data = pg))

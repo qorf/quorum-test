@@ -1,0 +1,178 @@
+use Libraries.Containers.Array
+use Libraries.System.File
+use Libraries.Language.Support.TextBuilder
+use Libraries.Data.Formats.Markdown.MarkdownReader
+use Libraries.Data.Documents.Document
+
+/*
+    Reads every CommonMark specification example
+    (Data/Documents/Fixtures/Markdown/commonmark-spec-examples.txt), renders
+    the result as CommonMark-style HTML with CommonMarkHtml, and compares it
+    with the specification's HTML. It prints one line per example:
+
+        Example 12 (Tabs) matches
+        Example 12 (Tabs) got [...], expected [...]
+
+    Both are normalized first the way cmark's test normalizer does (and
+    RichText's compare_spec.py did): runs of white space become one space,
+    and spaces next to block tags are removed.
+
+    Copied from RichText's Tests/CommonMarkSpecTests.quorum and
+    compare_spec.py on 2026-12-15, which wrote the results to a file and
+    compared them in Python.
+*/
+class Main
+    text lf = ""
+    Array<text> blockTags
+
+    action Main
+        lf = lf:GetLineFeed()
+        text names = "p li ul ol blockquote h1 h2 h3 h4 h5 h6 pre hr table thead tbody tr th td"
+        blockTags = names:Split(" ")
+
+        File examples
+        examples:SetPath("../../Data/Documents/Fixtures/Markdown/commonmark-spec-examples.txt")
+        text all = examples:Read()
+        Array<text> lines
+        integer start = 0
+        integer k = 0
+        repeat while k < all:GetSize()
+            if all:GetUnicodeInteger(k) = 10
+                lines:Add(all:GetSubtext(start, k))
+                start = k + 1
+            end
+            k = k + 1
+        end
+
+        integer i = 0
+        repeat while i < lines:GetSize()
+            text line = lines:Get(i)
+            if line:StartsWith("@@@EXAMPLE ")
+                text header = line:GetSubtext(11)
+                integer space = header:IndexOf(" ")
+                text name = "Example " + header:GetSubtext(0, space) + " (" + header:GetSubtext(space + 1) + ")"
+                TextBuilder markdown
+                i = i + 1
+                repeat while not lines:Get(i):StartsWith("@@@HTML")
+                    markdown:Append(lines:Get(i) + lf)
+                    i = i + 1
+                end
+                TextBuilder html
+                i = i + 1
+                repeat while not lines:Get(i):StartsWith("@@@END")
+                    html:Append(lines:Get(i) + lf)
+                    i = i + 1
+                end
+                MarkdownReader reader
+                // The core specification has no tables, strikethrough or other extensions.
+                reader:SetTablesEnabled(false)
+                reader:SetStrikeThroughEnabled(false)
+                reader:SetTaskListsEnabled(false)
+                reader:SetAutolinksEnabled(false)
+                reader:SetFootnotesEnabled(false)
+                Document document = reader:Read(markdown:ToText())
+                CommonMarkHtml renderer
+                text actual = Normalize(renderer:Render(document))
+                text expected = Normalize(html:ToText())
+                if actual = expected
+                    output name + " matches"
+                else
+                    output name + " got [" + actual + "], expected [" + expected + "]"
+                end
+            end
+            i = i + 1
+        end
+    end
+
+    /*
+        Turns each run of white space (space, tab, line feed, carriage
+        return) into one space, trims the ends, and removes the spaces just
+        before and after a block tag such as <p> or </li>.
+
+        Attribute: Parameter html The HTML.
+        Attribute: Returns The normalized HTML.
+    */
+    action Normalize(text html) returns text
+        TextBuilder collapsed
+        boolean inSpace = false
+        integer i = 0
+        repeat while i < html:GetSize()
+            integer code = html:GetUnicodeInteger(i)
+            if code = 32 or code = 9 or code = 10 or code = 13
+                inSpace = true
+            else
+                if inSpace and collapsed:GetSize() > 0
+                    collapsed:Append(" ")
+                end
+                inSpace = false
+                collapsed:Append(html:GetCharacter(i))
+            end
+            i = i + 1
+        end
+        text single = collapsed:ToText()
+
+        TextBuilder result
+        i = 0
+        repeat while i < single:GetSize()
+            text character = single:GetCharacter(i)
+            integer tagEnd = BlockTagEnd(single, i)
+            if tagEnd >= 0
+                text sofar = result:ToText()
+                if sofar:EndsWith(" ")
+                    TextBuilder trimmed
+                    trimmed:Append(sofar:GetSubtext(0, sofar:GetSize() - 1))
+                    result = trimmed
+                end
+                result:Append(single:GetSubtext(i, tagEnd + 1))
+                i = tagEnd + 1
+                if i < single:GetSize() and single:GetCharacter(i) = " "
+                    i = i + 1
+                end
+            else
+                result:Append(character)
+                i = i + 1
+            end
+        end
+        return result:ToText()
+    end
+
+    /*
+        Whether a block tag starts at a place: < or </, one of the block tag
+        names, then a character that can't continue a name, and later a >.
+
+        Attribute: Parameter value The text.
+        Attribute: Parameter index Where to look.
+        Attribute: Returns The index of the tag's >, or -1 when no block tag starts there.
+    */
+    action BlockTagEnd(text value, integer index) returns integer
+        if value:GetCharacter(index) not= "<"
+            return -1
+        end
+        integer nameStart = index + 1
+        if nameStart < value:GetSize() and value:GetCharacter(nameStart) = "/"
+            nameStart = nameStart + 1
+        end
+        integer j = 0
+        repeat while j < blockTags:GetSize()
+            text tag = blockTags:Get(j)
+            integer after = nameStart + tag:GetSize()
+            if after < value:GetSize() and value:GetSubtext(nameStart, after) = tag and not IsNameCharacter(value:GetUnicodeInteger(after))
+                integer close = value:IndexOf(">", after)
+                return close
+            end
+            j = j + 1
+        end
+        return -1
+    end
+
+    /*
+        Whether a character can be part of a tag name, as Python's \b sees
+        it: a letter, a digit or an underscore.
+
+        Attribute: Parameter code The character's code.
+        Attribute: Returns True for a name character.
+    */
+    action IsNameCharacter(integer code) returns boolean
+        return (code >= 48 and code <= 57) or (code >= 65 and code <= 90) or (code >= 97 and code <= 122) or code = 95
+    end
+end

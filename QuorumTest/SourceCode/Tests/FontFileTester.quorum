@@ -1,0 +1,40 @@
+package Libraries.Language.Compile.Test
+use Libraries.Testing.QuorumTest
+use Libraries.Testing.ScriptCheck
+
+/*
+Tests FontFileReader and TrueTypeSubsetter (Libraries.Game.Graphics.Fonts)
+on DejaVu Sans (Data/Fonts/DejaVuSans.ttf, with DejaVuLicense.txt beside
+it): glyphs, metrics, names and kerning read from the font; files and bytes
+that aren't fonts, the embedding flags, a collection and a font with CFF
+outlines; a collection of two faces built in memory and Fira Mono
+(Data/Fonts/FiraMono-Regular.otf, FiraMonoLicense.txt), a font with real
+CFF outlines; and a subset read back. Bytecode only: the scripts read the font
+with File, which the JavaScript plugin treats as a web address and Python
+doesn't have.
+*/
+class FontFileTester
+    QuorumTest suite = undefined
+    ScriptCheck scripts
+    text path = "Scripts/Fonts/Pass/"
+
+    action Test
+        scripts:SetSuite(suite)
+        scripts:Check(path + "FontFileReading", false, false)
+        scripts:Check(path + "FontFileProblems", false, false)
+        scripts:Check(path + "FontFaces", false, false)
+        scripts:Check(path + "TrueTypeSubsetting", false, false)
+    end
+
+    action GetName returns text
+        return "Font File Tests"
+    end
+
+    action GetCompilerTestSuite returns QuorumTest
+        return suite
+    end
+
+    action SetCompilerTestSuite(QuorumTest suite)
+        me:suite = suite
+    end
+end

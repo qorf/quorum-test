@@ -1,0 +1,149 @@
+use Libraries.Game.Graphics.Fonts.FontFileReader
+use Libraries.Game.Graphics.Fonts.TrueTypeSubsetter
+use Libraries.Containers.ByteArray
+use Libraries.Containers.Integer32BitArray
+use Libraries.System.File
+
+/*
+TrueTypeSubsetter on DejaVu Sans (Data/Fonts/DejaVuSans.ttf), keeping glyph
+130 (A with a grave accent), a composite glyph built from glyph 36 (A) and
+glyph 5640 (the accent). The subset keeps glyph 0, 130, 36 and 5640, with
+the tables cvt, fpgm, glyf, head, hhea, hmtx, loca, maxp and prep, and loca
+with long offsets; head's checksum adjustment is 0, as TrueTypeSubsetter
+documents. The expected sizes and checksums come from a separate Python
+program that builds the same subset from the OpenType specification
+("Table Directory", "Calculating Checksums", "glyf", "loca", "head"). The
+script reads the subset back with ByteArray alone, since a subset has no
+cmap or name table for FontFileReader. The head table's checksum is
+F79AC5E7 in hexadecimal, at or above 2 to the 31st, which a signed 32-bit
+writer must still store correctly.
+*/
+class Main
+    ByteArray subset = undefined
+
+    action Main
+        File file
+        file:SetPath("../../Data/Fonts/DejaVuSans.ttf")
+        FontFileReader reader
+        boolean ok = reader:Read(file)
+        output "Read DejaVuSans.ttf: " + ok
+        if not ok
+            return now
+        end
+        check
+            Integer32BitArray glyphs
+            glyphs:SetSize(1)
+            glyphs:Set(0, 130)
+            TrueTypeSubsetter subsetter
+            subset = subsetter:Subset(reader, glyphs)
+            if subset = undefined
+                output "Subset: undefined, " + subsetter:GetProblem()
+                return now
+            end
+            output "Subset size = " + subset:GetSize() + ", problem [" + subsetter:GetProblem() + "]"
+        detect e
+            output "Subset unexpected error: " + e:GetErrorMessage()
+            return now
+        end
+        check
+            output "Version = " + Hex(0) + ", table count = " + subset:GetBigEndian16(4) + ", search hints = " + subset:GetBigEndian16(6) + " " + subset:GetBigEndian16(8) + " " + subset:GetBigEndian16(10)
+            integer count = subset:GetBigEndian16(4)
+            integer i = 0
+            repeat while i < count
+                integer record = 12 + i * 16
+                integer offset = subset:GetBigEndian32(record + 8)
+                integer length = subset:GetBigEndian32(record + 12)
+                output "Table [" + subset:GetAsciiText(record, 4) + "] length " + length + ", checksum " + Hex(record + 4) + ", matches the table " + (ChecksumHex(offset, length) = Hex(record + 4)) + ", starts on 4 bytes " + (offset mod 4 = 0)
+                i = i + 1
+            end
+            integer head = Table("head")
+            output "head loca format = " + subset:GetBigEndian16(head + 50) + ", checksum adjustment = " + Hex(head + 8)
+            output "maxp glyph count = " + subset:GetBigEndian16(Table("maxp") + 4)
+            integer hmtx = Table("hmtx")
+            output "hmtx advance of glyph 36 = " + subset:GetBigEndian16(hmtx + 36 * 4) + ", of glyph 37 = " + subset:GetBigEndian16(hmtx + 37 * 4)
+            integer loca = Table("loca")
+            Size(loca, 0)
+            Size(loca, 36)
+            Size(loca, 37)
+            Size(loca, 130)
+            Size(loca, 5640)
+            Size(loca, 5927)
+        detect e
+            output "Reading the subset unexpected error: " + e:GetErrorMessage()
+        end
+    end
+
+    action Size(integer loca, integer glyph)
+        output "Outline size of glyph " + glyph + " = " + (subset:GetBigEndian32(loca + (glyph + 1) * 4) - subset:GetBigEndian32(loca + glyph * 4))
+    end
+
+    action Table(text tag) returns integer
+        integer count = subset:GetBigEndian16(4)
+        integer i = 0
+        repeat while i < count
+            integer record = 12 + i * 16
+            if subset:GetAsciiText(record, 4) = tag
+                return subset:GetBigEndian32(record + 8)
+            end
+            i = i + 1
+        end
+        return -1
+    end
+
+    /*
+        Four bytes at a location, as eight hexadecimal digits.
+    */
+    action Hex(integer at) returns text
+        return HexHalf(subset:GetBigEndian16(at)) + HexHalf(subset:GetBigEndian16(at + 2))
+    end
+
+    action HexHalf(integer value) returns text
+        text digits = "0123456789ABCDEF"
+        text result = ""
+        integer rest = value
+        integer i = 0
+        repeat while i < 4
+            result = digits:GetCharacter(rest mod 16) + result
+            rest = rest / 16
+            i = i + 1
+        end
+        return result
+    end
+
+    /*
+        A table's checksum as eight hexadecimal digits: the sum of its 4-byte
+        words, padded with zero bytes, kept to 32 bits as two 16-bit halves.
+    */
+    action ChecksumHex(integer at, integer length) returns text
+        integer high = 0
+        integer low = 0
+        integer i = 0
+        repeat while i < length
+            integer word = 0
+            integer k = 0
+            repeat while k < 4
+                integer value = 0
+                if i + k < length
+                    value = subset:GetUnsigned(at + i + k)
+                end
+                if k < 2
+                    high = high + value * Power(1 - k)
+                else
+                    low = low + value * Power(3 - k)
+                end
+                k = k + 1
+            end
+            high = (high + low / 65536) mod 65536
+            low = low mod 65536
+            i = i + 4
+        end
+        return HexHalf(high) + HexHalf(low)
+    end
+
+    action Power(integer exponent) returns integer
+        if exponent = 1
+            return 256
+        end
+        return 1
+    end
+end

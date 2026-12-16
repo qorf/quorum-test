@@ -33,8 +33,8 @@ use Libraries.Compute.Statistics.Decisions.Results.Parts.AdjustedMean
           way), and the adjusted means of treatment (emmeans);
         - COPY: a copied design keeps which variables have no main effect,
           and the decision names the terms tested.
-    The data are made up (Data/ModelDesign/Ancova/stress.csv and
-    Data/ModelDesign/Datasets/anova3_unbalanced.csv, see their READMEs). The R
+    The data are made up (Data/ModelDesign/Ancova/two_way_covariate.csv and
+    Data/ModelDesign/Datasets/three_factors_unbalanced.csv, see their READMEs). The R
     script is Plans/DataScience/RedesignAdoption.md's "Interaction-only
     terms" section, reading those files.
 */
@@ -58,9 +58,9 @@ class DeclaredTermsTest is ReferenceTest
     private action RunChecks
         TestChoice choices
         DataFrame stress
-        stress:Load("Data/ModelDesign/Ancova/stress.csv")
+        stress:Load("Data/ModelDesign/Ancova/two_way_covariate.csv")
         DataFrame cholesterol
-        cholesterol:Load("Data/ModelDesign/Datasets/anova3_unbalanced.csv")
+        cholesterol:Load("Data/ModelDesign/Datasets/three_factors_unbalanced.csv")
 
         // CELLS: the interaction alone, its inputs added by it
         ModelDesign maker

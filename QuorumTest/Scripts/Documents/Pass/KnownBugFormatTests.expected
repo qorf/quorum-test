@@ -1,0 +1,21 @@
+== MarkupTreeReader well-formedness
+<a></b> is reported as a problem = true
+<a></b> gives no root element = true
+<a b c=1> (b has no value) is reported as a problem = true
+<a b c=1> gives no root element = true
+<a b><c d=1/></a> is reported as a problem = true
+<a b><c d=1/></a> gives no root element = true
+<a/ > is reported as a problem = true
+<a/ > gives no root element = true
+<a><b/> (a never closed) is reported as a problem = true
+<a><b/> gives no root element = true
+== Markdown extended autolinks
+www.a_b.com is not a link (underscore in the second-to-last segment) = 0
+www.example.c_m is not a link (underscore in the last segment) = 0
+www.a_b.example.com is a link (underscore before the last two segments) = 1
+== Word bookmarks in table cells
+a paragraph's bookmark outside a table is written = true
+a paragraph's bookmark inside a table cell is written = true
+== Word character style fonts
+kept formatting gives no 'Fonts ... were left out' problem = true
+the character style's font is kept as a StyledSpan = true

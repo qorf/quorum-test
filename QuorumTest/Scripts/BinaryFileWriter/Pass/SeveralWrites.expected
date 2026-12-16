@@ -1,0 +1,4 @@
+WriteBytes([1 2]), WriteBytes([3]), WriteBytes([4 5 6]): file = [1 2 3 4 5 6]
+WriteBytes([1 2 3]), then Set(0, 99) before Close: file = [1 2 3]
+one writer, two files after Close: first = [1], second = [2]
+OpenForWrite(b.bin) while a.bin is open: a = [7 8], b = [9]

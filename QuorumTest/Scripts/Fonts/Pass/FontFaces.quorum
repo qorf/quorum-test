@@ -1,0 +1,155 @@
+use Libraries.Game.Graphics.Fonts.FontFileReader
+use Libraries.Containers.ByteArray
+use Libraries.System.File
+
+/*
+FontFileReader with a TrueType collection of two faces, built in memory
+from DejaVu Sans (Data/Fonts/DejaVuSans.ttf), and with a font that has
+PostScript (CFF) outlines, Fira Mono (Data/Fonts/FiraMono-Regular.otf,
+SIL Open Font License, FiraMonoLicense.txt beside it). The collection is
+a 20-byte header ("ttcf", version 1.0, two fonts, two offsets; OpenType
+specification, "TrueType Collections") and then the font twice; the
+second copy has its head macStyle (byte 44) set to 3, bold and italic, and
+its OS/2 usWeightClass (byte 4) set to 700. The expected names, glyphs,
+advances, flags and CFF bytes were read from the fonts with a separate
+Python program (struct).
+*/
+class Main
+    action Main
+        File file
+        file:SetPath("../../Data/Fonts/DejaVuSans.ttf")
+        FontFileReader original
+        boolean ok = original:Read(file)
+        output "Read DejaVuSans.ttf: " + ok
+        if not ok
+            return now
+        end
+        output "One font: faces " + original:GetFaceCount() + ", face " + original:GetFaceIndex() + ", family [" + original:GetFamilyName() + "], style [" + original:GetStyleName() + "], full name [" + original:GetFullName() + "], bold " + original:IsBold() + ", italic " + original:IsItalic()
+        output "One font: CFF outlines " + original:HasCompactFontFormatOutlines() + ", CFF table undefined " + (original:GetCompactFontFormatTable() = undefined)
+
+        ByteArray font = original:GetBytes()
+        check
+            FontFileReader reader
+            if reader:Read(font, 1)
+                output "One font, face 1: read, but there is no such face"
+            else
+                output "One font, face 1: not read, " + reader:GetProblem()
+            end
+        detect e
+            output "One font, face 1 unexpected error: " + e:GetErrorMessage()
+        end
+
+        ByteArray styled = Copy(font)
+        styled:SetBigEndian16(original:GetTableOffset("head") + 44, 3)
+        styled:SetBigEndian16(original:GetTableOffset("OS/2") + 4, 700)
+        ByteArray collection = Collect(font, styled)
+
+        integer face = 0
+        repeat while face < 2
+            check
+                FontFileReader reader
+                if reader:Read(collection, face)
+                    output "Collection, face " + face + ": faces " + reader:GetFaceCount() + ", face " + reader:GetFaceIndex() + ", IsCollection " + reader:IsCollection() + ", bold " + reader:IsBold() + ", italic " + reader:IsItalic() + ", weight " + reader:GetFileInformation():GetWeightClass() + ", glyph for A " + reader:GetGlyph(65) + ", advance " + reader:GetAdvance(reader:GetGlyph(65)) + ", PostScript name [" + reader:GetPostScriptName() + "]"
+                else
+                    output "Collection, face " + face + ": not read, " + reader:GetProblem()
+                end
+            detect e
+                output "Collection, face " + face + " unexpected error: " + e:GetErrorMessage()
+            end
+            face = face + 1
+        end
+        check
+            FontFileReader reader
+            if reader:Read(collection, 2)
+                output "Collection, face 2: read, but there is no such face"
+            else
+                output "Collection, face 2: not read, " + reader:GetProblem()
+            end
+        detect e
+            output "Collection, face 2 unexpected error: " + e:GetErrorMessage()
+        end
+        check
+            FontFileReader reader
+            if reader:Read(collection)
+                output "Collection, no face given: face " + reader:GetFaceIndex() + ", bold " + reader:IsBold()
+            else
+                output "Collection, no face given: not read, " + reader:GetProblem()
+            end
+        detect e
+            output "Collection, no face given unexpected error: " + e:GetErrorMessage()
+        end
+
+        check
+            File otf
+            otf:SetPath("../../Data/Fonts/FiraMono-Regular.otf")
+            FontFileReader reader
+            if reader:Read(otf)
+                output "Fira Mono: faces " + reader:GetFaceCount() + ", family [" + reader:GetFamilyName() + "], style [" + reader:GetStyleName() + "], full name [" + reader:GetFullName() + "], PostScript name [" + reader:GetPostScriptName() + "], bold " + reader:IsBold() + ", italic " + reader:IsItalic() + ", MayEmbed " + reader:MayEmbed()
+                output "Fira Mono: TrueType outlines " + reader:HasTrueTypeOutlines() + ", CFF outlines " + reader:HasCompactFontFormatOutlines() + ", glyph for A " + reader:GetGlyph(65) + ", advance " + reader:GetAdvance(reader:GetGlyph(65))
+                ByteArray table = reader:GetCompactFontFormatTable()
+                integer size = table:GetSize()
+                output "Fira Mono CFF table: " + size + " bytes, starting " + table:Get(0) + " " + table:Get(1) + " " + table:Get(2) + " " + table:Get(3) + ", ending " + table:Get(size - 2) + " " + table:Get(size - 1)
+                table:Set(0, 0)
+                ByteArray again = reader:GetCompactFontFormatTable()
+                output "Fira Mono CFF table is a copy: first byte still " + again:Get(0)
+            else
+                output "Fira Mono: not read, " + reader:GetProblem()
+            end
+        detect e
+            output "Fira Mono unexpected error: " + e:GetErrorMessage()
+        end
+    end
+
+    action Copy(ByteArray bytes) returns ByteArray
+        ByteArray result
+        result:SetSize(bytes:GetSize())
+        integer i = 0
+        repeat while i < bytes:GetSize()
+            result:Set(i, bytes:Get(i))
+            i = i + 1
+        end
+        return result
+    end
+
+    /*
+        Two fonts as the faces of a TrueType collection: the header, then
+        each font, whose table offsets, counted from the file's start, move
+        by where the font starts.
+    */
+    action Collect(ByteArray first, ByteArray second) returns ByteArray
+        integer header = 20
+        integer secondStart = header + first:GetSize()
+        ByteArray result
+        result:SetSize(secondStart + second:GetSize())
+        result:Set(0, 116)
+        result:Set(1, 116)
+        result:Set(2, 99)
+        result:Set(3, 102)
+        result:SetBigEndian32(4, 65536)
+        result:SetBigEndian32(8, 2)
+        result:SetBigEndian32(12, header)
+        result:SetBigEndian32(16, secondStart)
+        Place(result, first, header)
+        Place(result, second, secondStart)
+        return result
+    end
+
+    /*
+        Copies a font into the collection at start, and moves its table
+        offsets by start.
+    */
+    action Place(ByteArray result, ByteArray font, integer start)
+        integer i = 0
+        repeat while i < font:GetSize()
+            result:Set(start + i, font:Get(i))
+            i = i + 1
+        end
+        integer count = font:GetBigEndian16(4)
+        i = 0
+        repeat while i < count
+            integer offset = start + 12 + i * 16 + 8
+            result:SetBigEndian32(offset, result:GetBigEndian32(offset) + start)
+            i = i + 1
+        end
+    end
+end

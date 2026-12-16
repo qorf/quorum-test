@@ -1,0 +1,22 @@
+== Reading a chart's structure back
+the document has one picture = 1
+the file can be read = true
+the picture comes back = 1
+the picture has a drawing = true
+the root is the Sect = [Sect]
+with its title = [Rainfall chart]
+the root holds the title, summary and list = [H1 P L]
+the summary keeps its box = true
+the list holds two bars = [LI LI]
+a bar holds a label and a body = [Lbl LBody]
+the label keeps its box = true
+the body keeps its box = true
+the bar, with no box, covers its label and body = true
+the list, with no box, covers both bars = true
+the title is in the heading = true
+the bar's name is in its label = true
+the bar's description is in its body = true
+the bar's shape is in its body = true
+the background stays decoration = true
+the bar's words aren't blocks of the document = true
+nor is the summary = true

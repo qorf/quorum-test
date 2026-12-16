@@ -6,7 +6,7 @@ from collections import Counter
 from scipy.stats import rankdata, kruskal, chi2, t as tdist
 
 rows = []
-cases = {"insectsprays": ("insectsprays.csv", "count", "spray"), "chickwts": ("chickwts.csv", "weight", "feed")}
+cases = {"six_count_groups": ("six_count_groups.csv", "count", "spray"), "six_unequal_groups": ("six_unequal_groups.csv", "weight", "feed")}
 for case, (name, ycol, gcol) in cases.items():
     with open("../Datasets/" + name, newline="") as f:
         data = list(csv.DictReader(f))

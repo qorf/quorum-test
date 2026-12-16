@@ -64,14 +64,14 @@ def hasties(x):
 
 
 # ------------------------------------------------------------------ data
-sleep, mtcars, gw = D("sleep"), D("mtcars"), D("genderweight")
-plant, chick, insect = D("plantgrowth"), D("chickwts"), D("insectsprays")
-tooth, warp, job, a3 = D("toothgrowth"), D("warpbreaks"), D("jobsatisfaction"), D("anova3_unbalanced")
-iris, multi, faith, airq = D("iris"), D("multivariate"), D("faithful"), D("airquality")
-swiss, longley, usa, hec, survey = D("swiss"), D("longley"), D("usarrests"), D("haireyecolor"), D("survey")
-mice2, selfe, rma, rmw, rmwl = D("mice2"), D("selfesteem"), D("rm_anova"), D("rm_anova_wide"), D("rm_anova_wide_long")
-anx, mau, perf, wl, obk = D("anxiety"), D("mixed_anova_unbalanced"), D("performance"), D("weightloss"), D("obk_long")
-chi2i, mcn, mcp, coch, task = D("chi2_independence"), D("chi2_mcnemar"), D("mcnemar_performance"), D("cochran"), D("taskachievment")
+sleep, mtcars, gw = D("paired_two_conditions"), D("cars"), D("two_groups_far_apart")
+plant, chick, insect = D("three_groups"), D("six_unequal_groups"), D("six_count_groups")
+tooth, warp, job, a3 = D("two_factors_interaction"), D("two_factors_counts"), D("two_factors_unbalanced"), D("three_factors_unbalanced")
+iris, multi, faith, airq = D("three_groups_four_measures"), D("two_groups_three_measures"), D("bimodal_pairs"), D("skewed_with_missing")
+swiss, longley, usa, hec, survey = D("five_predictors"), D("collinear_series"), D("one_dominant_component"), D("three_category_counts"), D("small_expected_counts")
+mice2, selfe, rma, rmw, rmwl = D("before_after"), D("three_times"), D("two_within_missing"), D("four_times_wide"), D("four_times")
+anx, mau, perf, wl, obk = D("mixed_three_groups"), D("mixed_unbalanced"), D("two_between_one_within"), D("one_between_two_within"), D("two_between_two_within")
+chi2i, mcn, mcp, coch, task = D("two_by_two_table"), D("paired_yes_no"), D("paired_approval"), D("three_days_yes_no"), D("three_tasks_yes_no")
 
 
 # ------------------------------------------------------------------ helpers for signed-rank and rank-sum
@@ -100,7 +100,7 @@ def signed_rank(d, route, case, nt):
 
 
 # ------------------------------------------------------------------ 1, 2 one sample
-for case, x, mu in [("sleep", sleep.extra, 0.0), ("mtcars", mtcars.mpg, 20.0), ("genderweight", gw.weight, 75.0)]:
+for case, x, mu in [("paired_two_conditions", sleep.extra, 0.0), ("cars", mtcars.mpg, 20.0), ("two_groups_far_apart", gw.weight, 75.0)]:
     x = np.asarray(x, float)
     t = st.ttest_1samp(x, mu)
     add("one_sample_t", case, "mean", x.mean())
@@ -110,7 +110,7 @@ for case, x, mu in [("sleep", sleep.extra, 0.0), ("mtcars", mtcars.mpg, 20.0), (
     signed_rank(x - mu, "one_sample_wilcoxon", case, "mu=%g" % mu)
 
 # ------------------------------------------------------------------ 3, 11 two samples
-for case, df, y, g in [("sleep", sleep, "extra", "group"), ("mtcars", mtcars, "mpg", "am"), ("genderweight", gw, "weight", "group")]:
+for case, df, y, g in [("paired_two_conditions", sleep, "extra", "group"), ("cars", mtcars, "mpg", "am"), ("two_groups_far_apart", gw, "weight", "group")]:
     L = lv(df[g])
     x1 = df.loc[df[g] == L[0], y].to_numpy(float)
     x2 = df.loc[df[g] == L[1], y].to_numpy(float)
@@ -144,9 +144,9 @@ for case, df, y, g in [("sleep", sleep, "extra", "group"), ("mtcars", mtcars, "m
 
 # ------------------------------------------------------------------ 4, 13 paired
 sl = sleep.sort_values(["ID", "group"])
-pairs = [("sleep", sl.loc[sl.group == "G1"].sort_values("ID").extra.to_numpy(float),
+pairs = [("paired_two_conditions", sl.loc[sl.group == "G1"].sort_values("ID").extra.to_numpy(float),
           sl.loc[sl.group == "G2"].sort_values("ID").extra.to_numpy(float), "G1 minus G2, paired by ID"),
-         ("mice2", mice2.before.to_numpy(float), mice2.after.to_numpy(float), "before minus after")]
+         ("before_after", mice2.before.to_numpy(float), mice2.after.to_numpy(float), "before minus after")]
 for case, a, b, nt in pairs:
     t = st.ttest_rel(a, b)
     add("paired_t", case, "t", t.statistic, nt)
@@ -156,8 +156,8 @@ for case, a, b, nt in pairs:
     signed_rank(a - b, "wilcoxon_signed_rank", case, nt)
 
 # ------------------------------------------------------------------ 5, 6, 12, 25, 28-31 one factor
-for case, df, y, g in [("plantgrowth", plant, "weight", "group"), ("chickwts", chick, "weight", "feed"),
-                       ("insectsprays", insect, "count", "spray")]:
+for case, df, y, g in [("three_groups", plant, "weight", "group"), ("six_unequal_groups", chick, "weight", "feed"),
+                       ("six_count_groups", insect, "count", "spray")]:
     L = lv(df[g])
     groups = [df.loc[df[g] == l, y].to_numpy(float) for l in L]
     yy = df[y].to_numpy(float)
@@ -192,11 +192,11 @@ for case, df, y, g in [("plantgrowth", plant, "weight", "group"), ("chickwts", c
     for i, j in itertools.combinations(range(k), 2):
         add("tukey", case, "diff:" + pairname(L[i], L[j]), means[L[i]] - means[L[j]], "diff:A-B = mean(A) - mean(B)")
         add("tukey", case, "p:" + pairname(L[i], L[j]), tk.pvalue[i, j], "scipy tukey_hsd")
-    if case in ("plantgrowth", "insectsprays"):
+    if case in ("three_groups", "six_count_groups"):
         gh = pg.pairwise_gameshowell(data=df, dv=y, between=g)
         for _, r in gh.iterrows():
             add("games_howell", case, "p:" + pairname(r["A"], r["B"]), r["pval"], "pingouin pairwise_gameshowell")
-    if case in ("plantgrowth", "chickwts"):
+    if case in ("three_groups", "six_unequal_groups"):
         m = k * (k - 1) / 2
         sp2 = sum((len(x) - 1) * x.var(ddof=1) for x in groups) / (N - k)
         for i, j in itertools.combinations(range(k), 2):
@@ -206,7 +206,7 @@ for case, df, y, g in [("plantgrowth", plant, "weight", "group"), ("chickwts", c
             pu = min(1.0, st.ttest_ind(xi, xj, equal_var=False).pvalue * m)
             add("pairwise_t_bonferroni", case, "p_pooled:" + pairname(L[i], L[j]), pp, "pooled SD, df = N - k, Bonferroni (formula)")
             add("pairwise_t_bonferroni", case, "p_unpooled:" + pairname(L[i], L[j]), pu, "Welch t per pair, Bonferroni")
-    if case in ("insectsprays", "chickwts"):
+    if case in ("six_count_groups", "six_unequal_groups"):
         m = k * (k - 1) / 2
         rk = st.rankdata(yy)
         _, cnt = np.unique(rk, return_counts=True)
@@ -223,9 +223,9 @@ for case, df, y, g in [("plantgrowth", plant, "weight", "group"), ("chickwts", c
             add("dunn", case, "p_bonferroni:" + pairname(a, b), min(1.0, p * m))
 
 # ------------------------------------------------------------------ 7 factorial Type II (statsmodels)
-for case, df, dv, fs in [("toothgrowth", tooth, "len", ["supp", "dose"]), ("warpbreaks", warp, "breaks", ["wool", "tension"]),
-                         ("jobsatisfaction", job, "score", ["gender", "education_level"]),
-                         ("anova3_unbalanced", a3, "Cholesterol", ["Sex", "Risk", "Drug"])]:
+for case, df, dv, fs in [("two_factors_interaction", tooth, "len", ["supp", "dose"]), ("two_factors_counts", warp, "breaks", ["wool", "tension"]),
+                         ("two_factors_unbalanced", job, "score", ["gender", "education_level"]),
+                         ("three_factors_unbalanced", a3, "Cholesterol", ["Sex", "Risk", "Drug"])]:
     d = df.dropna(subset=[dv] + fs)
     note = "%d rows with missing %s dropped" % (len(df) - len(d), dv) if len(d) < len(df) else ""
     fit = smf.ols(dv + " ~ " + " * ".join("C(%s)" % f for f in fs), data=d).fit()
@@ -362,16 +362,16 @@ rmac = rma.loc[~rma.Subject.isin(bad)].copy()
 nrm = "%d subjects with a missing DesireToKill dropped (%d left)" % (len(bad), rmac.Subject.nunique())
 rmd = rmac.groupby(["Subject", "Disgustingness"], as_index=False)["DesireToKill"].mean()
 RM = {}
-RM["selfesteem"] = rm_route("repeated_anova", "selfesteem", selfe, "score", "id", [], ["time"])
-RM["rm_anova_disgust"] = rm_route("repeated_anova", "rm_anova_disgust", rmd, "DesireToKill", "Subject", [], ["Disgustingness"],
+RM["three_times"] = rm_route("repeated_anova", "three_times", selfe, "score", "id", [], ["time"])
+RM["one_within_two_levels"] = rm_route("repeated_anova", "one_within_two_levels", rmd, "DesireToKill", "Subject", [], ["Disgustingness"],
                                   nrm + " ; mean over Frighteningness per subject")
-RM["rm_anova_two_within"] = rm_route("repeated_anova", "rm_anova_two_within", rmac, "DesireToKill", "Subject", [],
+RM["two_within"] = rm_route("repeated_anova", "two_within", rmac, "DesireToKill", "Subject", [],
                                      ["Disgustingness", "Frighteningness"], nrm)
-RM["rm_anova_wide"] = rm_route("repeated_anova", "rm_anova_wide", rmwl, "score", "id", [], ["time"], "9 people at four times")
-RM["anxiety"] = rm_route("mixed_anova", "anxiety", anx, "score", "id", ["group"], ["time"])
-RM["mixed_anova_unbalanced"] = rm_route("mixed_anova", "mixed_anova_unbalanced", mau, "Scores", "Subject", ["Group"], ["Time"])
-RM["performance"] = rm_route("mixed_anova", "performance", perf, "score", "id", ["gender", "stress"], ["time"])
-RM["obk_long"] = rm_route("mixed_anova", "obk_long", obk, "value", "id", ["treatment", "gender"], ["phase", "hour"])
+RM["four_times_wide"] = rm_route("repeated_anova", "four_times_wide", rmwl, "score", "id", [], ["time"], "9 people at four times")
+RM["mixed_three_groups"] = rm_route("mixed_anova", "mixed_three_groups", anx, "score", "id", ["group"], ["time"])
+RM["mixed_unbalanced"] = rm_route("mixed_anova", "mixed_unbalanced", mau, "Scores", "Subject", ["Group"], ["Time"])
+RM["two_between_one_within"] = rm_route("mixed_anova", "two_between_one_within", perf, "score", "id", ["gender", "stress"], ["time"])
+RM["two_between_two_within"] = rm_route("mixed_anova", "two_between_two_within", obk, "value", "id", ["treatment", "gender"], ["phase", "hour"])
 
 
 def mau_route(case, res, src, note):
@@ -381,12 +381,12 @@ def mau_route(case, res, src, note):
 
 
 wlres = rm_np(wl, "score", "id", ["exercises"], ["diet", "time"])
-mau_route("selfesteem", RM["selfesteem"], "time", "time")
-mau_route("weightloss", wlres, "time", "time, with exercises between and diet also within (6 within cells)")
-mau_route("weightloss_diet_time", wlres, "diet:time", "diet:time, with exercises between (6 within cells)")
-mau_route("anxiety", RM["anxiety"], "time", "time, group between")
-mau_route("obk_long_hour", RM["obk_long"], "hour", "hour, treatment and gender between, phase also within (15 within cells)")
-mau_route("obk_long_phase_hour", RM["obk_long"], "phase:hour", "phase:hour, treatment and gender between (15 within cells)")
+mau_route("three_times", RM["three_times"], "time", "time")
+mau_route("one_between_two_within", wlres, "time", "time, with exercises between and diet also within (6 within cells)")
+mau_route("one_between_two_within_diet_time", wlres, "diet:time", "diet:time, with exercises between (6 within cells)")
+mau_route("mixed_three_groups", RM["mixed_three_groups"], "time", "time, group between")
+mau_route("two_between_two_within_hour", RM["two_between_two_within"], "hour", "hour, treatment and gender between, phase also within (15 within cells)")
+mau_route("two_between_two_within_phase_hour", RM["two_between_two_within"], "phase:hour", "phase:hour, treatment and gender between (15 within cells)")
 
 # pingouin cross-checks of the NumPy repeated-measures values (recorded in the notes)
 PG = {}
@@ -416,17 +416,17 @@ def pg_check(case, t, srcmap):
         PG[(case, src)] = vals
 
 
-pg_check("selfesteem", pg.rm_anova(data=selfe, dv="score", within="time", subject="id", correction=True, effsize="ng2"), {"time": "time"})
-pg_check("rm_anova_disgust", pg.rm_anova(data=rmd, dv="DesireToKill", within="Disgustingness", subject="Subject", effsize="ng2"),
+pg_check("three_times", pg.rm_anova(data=selfe, dv="score", within="time", subject="id", correction=True, effsize="ng2"), {"time": "time"})
+pg_check("one_within_two_levels", pg.rm_anova(data=rmd, dv="DesireToKill", within="Disgustingness", subject="Subject", effsize="ng2"),
          {"Disgustingness": "Disgustingness"})
-pg_check("rm_anova_two_within", pg.rm_anova(data=rmac, dv="DesireToKill", within=["Disgustingness", "Frighteningness"], subject="Subject",
+pg_check("two_within", pg.rm_anova(data=rmac, dv="DesireToKill", within=["Disgustingness", "Frighteningness"], subject="Subject",
                                             effsize="ng2"),
          {"Disgustingness": "Disgustingness", "Frighteningness": "Frighteningness",
           "Disgustingness * Frighteningness": "Disgustingness:Frighteningness"})
-pg_check("rm_anova_wide", pg.rm_anova(data=rmwl, dv="score", within="time", subject="id", correction=True, effsize="ng2"), {"time": "time"})
-pg_check("anxiety", pg.mixed_anova(data=anx, dv="score", within="time", subject="id", between="group", correction=True, effsize="ng2"),
+pg_check("four_times_wide", pg.rm_anova(data=rmwl, dv="score", within="time", subject="id", correction=True, effsize="ng2"), {"time": "time"})
+pg_check("mixed_three_groups", pg.mixed_anova(data=anx, dv="score", within="time", subject="id", between="group", correction=True, effsize="ng2"),
          {"group": "group", "time": "time", "Interaction": "group:time"})
-pg_check("mixed_anova_unbalanced", pg.mixed_anova(data=mau, dv="Scores", within="Time", subject="Subject", between="Group",
+pg_check("mixed_unbalanced", pg.mixed_anova(data=mau, dv="Scores", within="Time", subject="Subject", between="Group",
                                                   correction=True, effsize="ng2"),
          {"Group": "Group", "Time": "Time", "Interaction": "Group:Time"})
 
@@ -440,7 +440,7 @@ def rel(a, b):
 
 PG_NOTES = {}
 for (case, src), vals in PG.items():
-    route = "repeated_anova" if case in ("selfesteem", "rm_anova_disgust", "rm_anova_two_within", "rm_anova_wide") else "mixed_anova"
+    route = "repeated_anova" if case in ("three_times", "one_within_two_levels", "two_within", "four_times_wide") else "mixed_anova"
     for q, v in vals.items():
         if q == "pingouin_p_spher":
             continue
@@ -453,8 +453,8 @@ for (case, src), vals in PG.items():
 
 # ------------------------------------------------------------------ 10 MANOVA (statsmodels)
 names = {"pillai": "Pillai's trace", "wilks": "Wilks' lambda", "hotelling_lawley": "Hotelling-Lawley trace", "roy": "Roy's greatest root"}
-for case, df, ys, g in [("iris", iris, ["Sepal.Length", "Sepal.Width", "Petal.Length", "Petal.Width"], "Species"),
-                        ("multivariate", multi, ["Fever", "Pressure", "Aches"], "Condition"), ("mtcars", mtcars, ["mpg", "hp"], "am")]:
+for case, df, ys, g in [("three_groups_four_measures", iris, ["Sepal.Length", "Sepal.Width", "Petal.Length", "Petal.Width"], "Species"),
+                        ("two_groups_three_measures", multi, ["Fever", "Pressure", "Aches"], "Condition"), ("cars", mtcars, ["mpg", "hp"], "am")]:
     d = df.rename(columns={y: "y%d" % i for i, y in enumerate(ys)})
     mv = MANOVA.from_formula(" + ".join("y%d" % i for i in range(len(ys))) + " ~ C(%s)" % g, data=d).mv_test()
     s = mv.results["C(%s)" % g]["stat"]
@@ -482,7 +482,7 @@ for case, df, ys, g in [("iris", iris, ["Sepal.Length", "Sepal.Width", "Petal.Le
         add("manova", case, "hotelling_lawley:p_mckeon", s.loc[names["hotelling_lawley"], "Pr > F"], "statsmodels (McKeon 1974)")
 
 # ------------------------------------------------------------------ 14 Friedman
-for case, df in [("selfesteem", selfe), ("rm_anova_wide", rmwl)]:
+for case, df in [("three_times", selfe), ("four_times_wide", rmwl)]:
     w = df.pivot(index="id", columns="time", values="score")
     f = st.friedmanchisquare(*[w[c].to_numpy(float) for c in w.columns])
     add("friedman", case, "chi2", f.statistic, "tie corrected")
@@ -490,7 +490,7 @@ for case, df in [("selfesteem", selfe), ("rm_anova_wide", rmwl)]:
     add("friedman", case, "p", f.pvalue)
 
 # ------------------------------------------------------------------ 15, 16 correlation
-for case, x, y in [("mtcars", mtcars.mpg, mtcars.wt), ("faithful", faith.eruptions, faith.waiting), ("airquality", airq.Ozone, airq.Temp)]:
+for case, x, y in [("cars", mtcars.mpg, mtcars.wt), ("bimodal_pairs", faith.eruptions, faith.waiting), ("skewed_with_missing", airq.Ozone, airq.Temp)]:
     ok = x.notna() & y.notna()
     x, y = x[ok].to_numpy(float), y[ok].to_numpy(float)
     n = len(x)
@@ -512,9 +512,9 @@ for case, x, y in [("mtcars", mtcars.mpg, mtcars.wt), ("faithful", faith.eruptio
     add("spearman", case, "p_asymptotic", s.pvalue, "scipy spearmanr, t approximation, df = n - 2")
 
 # ------------------------------------------------------------------ 17 regression
-for case, df, fml in [("mtcars", mtcars, "mpg ~ wt + hp"),
-                      ("swiss", swiss, "Fertility ~ Agriculture + Examination + Education + Catholic + Q('Infant.Mortality')"),
-                      ("longley", longley, "Employed ~ Q('GNP.deflator') + GNP + Unemployed + Q('Armed.Forces') + Population + Year")]:
+for case, df, fml in [("cars", mtcars, "mpg ~ wt + hp"),
+                      ("five_predictors", swiss, "Fertility ~ Agriculture + Examination + Education + Catholic + Q('Infant.Mortality')"),
+                      ("collinear_series", longley, "Employed ~ Q('GNP.deflator') + GNP + Unemployed + Q('Armed.Forces') + Population + Year")]:
     fit = smf.ols(fml, data=df).fit()
     add("regression", case, "F", fit.fvalue)
     add("regression", case, "df1", fit.df_model)
@@ -536,9 +536,9 @@ def ct(df, a, b):
     return pd.crosstab(d[a].astype(str), d[b].astype(str))
 
 
-tabs = {"survey": (ct(survey, "Smoke", "Exer"), "Smoke by Exer, complete cases"),
-        "haireyecolor": (ct(hec, "Hair", "Eye"), "Hair by Eye"),
-        "chi2_independence": (ct(chi2i, "sex", "target"), "sex by target")}
+tabs = {"small_expected_counts": (ct(survey, "Smoke", "Exer"), "Smoke by Exer, complete cases"),
+        "three_category_counts": (ct(hec, "Hair", "Eye"), "Hair by Eye"),
+        "two_by_two_table": (ct(chi2i, "sex", "target"), "sex by target")}
 for case, (tb, nt) in tabs.items():
     c0 = st.chi2_contingency(tb.to_numpy(), correction=False)
     add("chisq_independence", case, "chi2", c0.statistic, nt)
@@ -550,19 +550,19 @@ for case, (tb, nt) in tabs.items():
         add("chisq_independence", case, "p_yates", c1.pvalue, nt)
     add("chisq_independence", case, "cramers_v", st.contingency.association(tb.to_numpy(), method="cramer", correction=False),
         "no bias correction")
-for case, x, nt in [("survey", survey.Smoke.dropna(), "Smoke, 1 missing dropped, equal proportions"),
-                    ("haireyecolor", hec.Eye, "Eye, equal proportions")]:
+for case, x, nt in [("small_expected_counts", survey.Smoke.dropna(), "Smoke, 1 missing dropped, equal proportions"),
+                    ("three_category_counts", hec.Eye, "Eye, equal proportions")]:
     c0 = st.chisquare(x.value_counts().sort_index().to_numpy())
     add("chisq_goodness_of_fit", case, "chi2", c0.statistic, nt)
     add("chisq_goodness_of_fit", case, "df", x.nunique() - 1, nt)
     add("chisq_goodness_of_fit", case, "p", c0.pvalue, nt)
-for case, tb, nt in [("survey", ct(survey, "Sex", "Smoke"), "Sex by Smoke, complete cases"), ("haireyecolor", ct(hec, "Hair", "Sex"), "Hair by Sex")]:
+for case, tb, nt in [("small_expected_counts", ct(survey, "Sex", "Smoke"), "Sex by Smoke, complete cases"), ("three_category_counts", ct(hec, "Hair", "Sex"), "Hair by Sex")]:
     c0 = st.chi2_contingency(tb.to_numpy(), correction=False)
     add("cramers_v", case, "v", st.contingency.association(tb.to_numpy(), method="cramer", correction=False), nt + "; no Yates, no bias correction")
     add("cramers_v", case, "chi2", c0.statistic, nt)
     add("cramers_v", case, "df", c0.dof, nt)
     add("cramers_v", case, "p", c0.pvalue, nt)
-for case in ("survey", "haireyecolor"):
+for case in ("small_expected_counts", "three_category_counts"):
     tb = tabs[case][0]
     L = list(tb.index)
     prs = list(itertools.combinations(L, 2))
@@ -577,8 +577,8 @@ for case in ("survey", "haireyecolor"):
         add("pairwise_chisq", case, "p_bonferroni:" + pairname(a, b), min(1.0, c0.pvalue * m), nt)
 
 # ------------------------------------------------------------------ 20 McNemar (statsmodels)
-for case, tb, nt in [("chi2_mcnemar", ct(mcn, "treatment_X", "treatment_Y"), "treatment_X by treatment_Y"),
-                     ("mcnemar_performance", ct(mcp, "survey1", "survey2"), "survey1 by survey2")]:
+for case, tb, nt in [("paired_yes_no", ct(mcn, "treatment_X", "treatment_Y"), "treatment_X by treatment_Y"),
+                     ("paired_approval", ct(mcp, "survey1", "survey2"), "survey1 by survey2")]:
     t = tb.to_numpy()
     m0 = sm_mcnemar(t, exact=False, correction=False)
     m1 = sm_mcnemar(t, exact=False, correction=True)
@@ -590,15 +590,15 @@ for case, tb, nt in [("chi2_mcnemar", ct(mcn, "treatment_X", "treatment_Y"), "tr
     add("mcnemar", case, "p_exact", me.pvalue, nt + "; binomial test on the discordant pairs")
 
 # ------------------------------------------------------------------ 21 Cochran's Q (pingouin)
-for case, df, dv, w, s, nt in [("cochran", coch, "Energetic", "Time", "Subject", "Energetic by Time"),
-                               ("taskachievment", task, "success", "task", "participant", "success by task")]:
+for case, df, dv, w, s, nt in [("three_days_yes_no", coch, "Energetic", "Time", "Subject", "Energetic by Time"),
+                               ("three_tasks_yes_no", task, "success", "task", "participant", "success by task")]:
     q = pg.cochran(data=df, dv=dv, within=w, subject=s)
     add("cochran_q", case, "Q", q["Q"].iloc[0], nt)
     add("cochran_q", case, "df", q["dof"].iloc[0], nt)
     add("cochran_q", case, "p", q[pgcol(q, "p_unc", "p-unc")].iloc[0], nt)
 
 # ------------------------------------------------------------------ 23 PCA, KMO, Bartlett (by formula)
-for case, X in [("usarrests", usa[["Murder", "Assault", "UrbanPop", "Rape"]]), ("iris", iris.iloc[:, :4]), ("swiss", swiss.iloc[:, 1:])]:
+for case, X in [("one_dominant_component", usa[["Murder", "Assault", "UrbanPop", "Rape"]]), ("three_groups_four_measures", iris.iloc[:, :4]), ("five_predictors", swiss.iloc[:, 1:])]:
     X = X.to_numpy(float)
     n, p = X.shape
     R = np.corrcoef(X, rowvar=False)
@@ -617,11 +617,11 @@ for case, X in [("usarrests", usa[["Murder", "Assault", "UrbanPop", "Rape"]]), (
     add("pca", case, "kmo", np.sum(R[off] ** 2) / (np.sum(R[off] ** 2) + np.sum(P[off] ** 2)), "overall KMO by formula")
 
 # ------------------------------------------------------------------ 24 Shapiro-Wilk
-for case, x in [("faithful", faith.waiting), ("mtcars", mtcars.mpg)]:
+for case, x in [("bimodal_pairs", faith.waiting), ("cars", mtcars.mpg)]:
     s = st.shapiro(x.to_numpy(float))
     add("shapiro", case, "W", s.statistic)
     add("shapiro", case, "p", s.pvalue)
-for case, df, y, g in [("plantgrowth", plant, "weight", "group"), ("toothgrowth", tooth, "len", "supp")]:
+for case, df, y, g in [("three_groups", plant, "weight", "group"), ("two_factors_interaction", tooth, "len", "supp")]:
     for l in lv(df[g]):
         s = st.shapiro(df.loc[df[g] == l, y].to_numpy(float))
         add("shapiro", case, "W:" + l, s.statistic)
@@ -660,8 +660,8 @@ def boxm(case, df, ys, g):
     add("box_m", case, "F_p", st.f.sf(F, df1, df2), nt)
 
 
-boxm("iris", iris, ["Sepal.Length", "Sepal.Width", "Petal.Length", "Petal.Width"], "Species")
-boxm("multivariate", multi, ["Fever", "Pressure", "Aches"], "Condition")
+boxm("three_groups_four_measures", iris, ["Sepal.Length", "Sepal.Width", "Petal.Length", "Petal.Width"], "Species")
+boxm("two_groups_three_measures", multi, ["Fever", "Pressure", "Aches"], "Condition")
 
 # ------------------------------------------------------------------ write and merge
 py = pd.DataFrame(ROWS, columns=["route", "case", "quantity", "value", "note"])

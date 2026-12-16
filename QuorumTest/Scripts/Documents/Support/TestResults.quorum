@@ -1,0 +1,84 @@
+/*
+    TestResults prints one line per check for the Documents scripts, which
+    were copied from RichText's test suites (2026-12-15). RichText's version
+    counted the checks and printed only the failures; this one prints the
+    result of every check, and each script's .expected file holds the
+    correct result, so QuorumTest's line by line comparison finds the
+    failures:
+
+        Begin          == <suite>
+        Check          <name> = true
+        CheckText      <name> = [<text>]
+        CheckInteger   <name> = <integer>
+
+    A text with line feeds takes several lines. Test programs aren't library
+    code, so they print.
+*/
+class TestResults
+    integer failed = 0
+
+    /*
+        Starts a group of checks.
+
+        Attribute: Parameter name The group's name.
+    */
+    action Begin(text name)
+        output "== " + name
+    end
+
+    /*
+        Prints whether a condition holds. The expected line says true.
+
+        Attribute: Parameter name What the condition says.
+        Attribute: Parameter condition Whether it holds.
+    */
+    action Check(text name, boolean condition)
+        if condition
+            output name + " = true"
+        else
+            failed = failed + 1
+            output name + " = false"
+        end
+    end
+
+    /*
+        Prints a text in brackets, so leading and trailing spaces show.
+
+        Attribute: Parameter name What the text is.
+        Attribute: Parameter expected The correct text.
+        Attribute: Parameter actual The text the library gave.
+    */
+    action CheckText(text name, text expected, text actual)
+        if expected not= actual
+            failed = failed + 1
+        end
+        output name + " = [" + actual + "]"
+    end
+
+    /*
+        Prints an integer.
+
+        Attribute: Parameter name What the integer is.
+        Attribute: Parameter expected The correct value.
+        Attribute: Parameter actual The value the library gave.
+    */
+    action CheckInteger(text name, integer expected, integer actual)
+        if expected not= actual
+            failed = failed + 1
+        end
+        output name + " = " + actual
+    end
+
+    /* Prints nothing: the .expected file does the counting. */
+    action Report
+    end
+
+    /*
+        The number of checks that failed so far.
+
+        Attribute: Returns The count.
+    */
+    action GetFailedCount returns integer
+        return failed
+    end
+end

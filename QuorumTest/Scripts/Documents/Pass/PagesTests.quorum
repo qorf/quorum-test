@@ -1,0 +1,95 @@
+/*
+    Copied from RichText's Tests/PagesTests.quorum on 2026-12-15 for the
+    Documents testers. TestResults prints every check (see
+    Scripts/Documents/Support/TestResults.quorum), and fixture paths point
+    to Data/Documents.
+*/
+use Libraries.Containers.Array
+use Libraries.Containers.ByteArray
+use Libraries.System.File
+use Libraries.Data.Documents.all
+use Libraries.Data.Formats.Pages.PagesDocumentReader
+use Libraries.Data.Formats.Pages.PagesCellFormatter
+use Libraries.Data.Formats.Markdown.MarkdownWriter
+
+class Main
+    text fixtures = "../../Data/Documents/Fixtures/Pages/"
+    text expected = "../../Data/Documents/Expected/Pages/"
+    TestResults results
+
+    action Main
+        results:Begin("Pages reader")
+        CheckFixture("emoji", 1)
+        CheckFixture("kitchen-sink", 2)
+        CheckFixture("formatting", 2)
+        CheckFixture("sample-content", 1)
+        CheckFixture("fixture", 0)
+        CheckFixture("fixture2", 0)
+        CheckFixture("fixture3", 0)
+
+        // pages2md's expected Markdown for this file.
+        PagesDocumentReader reader
+        Document emoji = reader:Read(Fixture("emoji"))
+        MarkdownWriter writer
+        text lf = ""
+        lf = lf:GetLineFeed()
+        results:CheckText("emoji as Markdown", "😀😀 **Bold** word here." + lf + lf + "# Heading after emoji" + lf + lf + "😀😀 Commented word here." + lf, writer:Write(emoji))
+
+        File missing
+        missing:SetPath(fixtures + "no-such-file.pages")
+        PagesDocumentReader failing
+        Document empty = failing:Read(missing)
+        results:Check("missing file is a serious problem", failing:GetProblems():GetSize() = 1 and failing:GetProblems():Get(0):IsSerious())
+        results:CheckInteger("missing file gives an empty document", 0, empty:GetChildCount())
+
+        results:Begin("Pages cell formatter")
+        PagesCellFormatter formatter
+        results:CheckText("decimal 1843", "1843", Decimal(1843, 0, false):GetLittleEndianDecimal(0))
+        results:CheckText("decimal 123.45", "123.45", Decimal(12345, -2, false):GetLittleEndianDecimal(0))
+        results:CheckText("decimal -0.005", "-0.005", Decimal(5, -3, true):GetLittleEndianDecimal(0))
+        results:CheckText("decimal 15", "15", Decimal(1500, -2, false):GetLittleEndianDecimal(0))
+        results:CheckText("decimal 700", "700", Decimal(7, 2, false):GetLittleEndianDecimal(0))
+        results:CheckText("date 2001", "2001-01-01", formatter:Date(0))
+        results:CheckText("date with time", "2002-01-01 13:30", formatter:Date(86400.0 * 365 + 3600 * 13.5))
+        results:CheckText("date before 2001", "2000-12-31", formatter:Date(-86400))
+        results:CheckText("duration", "2h 3m 5s", formatter:Duration(7385))
+        results:CheckText("whole number", "3", formatter:FloatingPoint(3.0))
+        results:Report()
+    end
+
+    action Fixture(text name) returns File
+        File file
+        file:SetPath(fixtures + name + ".pages")
+        return file
+    end
+
+    action CheckFixture(text name, integer problemCount)
+        PagesDocumentReader reader
+        Document document = reader:Read(Fixture(name))
+        File expectedFile
+        expectedFile:SetPath(expected + name + ".debug.txt")
+        results:CheckText(name + " tree", expectedFile:Read(), document:ToDebugText())
+        results:CheckInteger(name + " problems", problemCount, reader:GetProblems():GetSize())
+    end
+
+    // A decimal128 number: mantissa times ten to the exponent.
+    action Decimal(integer mantissa, integer exponent, boolean negative) returns ByteArray
+        ByteArray bytes
+        bytes:SetSize(16)
+        integer i = 0
+        integer rest = mantissa
+        repeat while i < 14
+            bytes:Set(i, rest mod 256)
+            rest = rest / 256
+            i = i + 1
+        end
+        integer biased = exponent + 6176
+        integer high = biased / 128
+        if negative
+            high = high + 128
+        end
+        bytes:Set(14, (biased mod 128) * 2)
+        bytes:Set(15, high)
+        return bytes
+    end
+end

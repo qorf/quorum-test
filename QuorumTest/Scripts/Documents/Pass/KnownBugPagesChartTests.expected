@@ -1,0 +1,11 @@
+== Deflate stored block
+a stored block with a correct NLEN decompresses = true
+a stored block whose NLEN isn't LEN's complement is damaged data = true
+and GetProblem says why = true
+== iWork chunk that isn't Snappy
+reading the chunk doesn't throw = true
+a chunk of an unknown type is reported as a problem = true
+== Pages table cell cut off
+the fixture has a table tile to replace = true
+a cut-off cell doesn't make Read throw = true
+Read returns the document = true

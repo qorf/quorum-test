@@ -1,0 +1,12 @@
+Read DejaVuSans.ttf: true
+One font: faces 1, face 0, family [DejaVu Sans], style [Book], full name [DejaVu Sans], bold false, italic false
+One font: CFF outlines false, CFF table undefined true
+One font, face 1: not read, The font has one face, number 0, so there is no face number 1.
+Collection, face 0: faces 2, face 0, IsCollection true, bold false, italic false, weight 400, glyph for A 36, advance 1401, PostScript name [DejaVuSans]
+Collection, face 1: faces 2, face 1, IsCollection true, bold true, italic true, weight 700, glyph for A 36, advance 1401, PostScript name [DejaVuSans]
+Collection, face 2: not read, The font collection has no face number 2; it has 2.
+Collection, no face given: face 0, bold false
+Fira Mono: faces 1, family [Fira Mono], style [Regular], full name [Fira Mono], PostScript name [FiraMono-Regular], bold false, italic false, MayEmbed true
+Fira Mono: TrueType outlines false, CFF outlines true, glyph for A 35, advance 600
+Fira Mono CFF table: 108292 bytes, starting 1 0 4 4, ending 5 11
+Fira Mono CFF table is a copy: first byte still 1

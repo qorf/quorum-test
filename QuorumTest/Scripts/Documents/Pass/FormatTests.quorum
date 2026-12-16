@@ -1,0 +1,82 @@
+/*
+    Copied from RichText's Tests/FormatTests.quorum on 2026-12-15 for the
+    Documents testers. TestResults prints every check (see
+    Scripts/Documents/Support/TestResults.quorum), and fixture paths point
+    to Data/Documents.
+*/
+use Libraries.Containers.Array
+use Libraries.Containers.ByteArray
+use Libraries.Data.Documents.all
+use Libraries.Data.Formats.TextEncoding
+use Libraries.Data.Formats.Markdown.MarkdownReader
+use Libraries.Data.Formats.Markdown.MarkdownWriter
+use Libraries.Data.Formats.WordDocument.WordDocumentReader
+use Libraries.Data.Formats.WordDocument.WordDocumentWriter
+use Libraries.Data.Formats.WebDocument.WebDocumentWriter
+use Libraries.Data.Formats.PortableDocument.PortableDocumentDocumentReader
+use Libraries.Data.Formats.PortableDocument.PortableDocumentWriter
+
+/*
+    Checks that every format is read and written the same way, through
+    DocumentReader and DocumentWriter: one document is written by each
+    writer as bytes, then read back by the reader of the same format, and
+    must keep its heading and paragraph. Bytes that are not a file of the
+    format must give an empty document and a serious problem.
+*/
+class Main
+    TestResults results
+
+    action Main
+        results:Begin("Formats")
+        Document document
+        DocumentText heading = document:Title("Garden notes")
+        DocumentText paragraph = document:Paragraph("Tomatoes need sun.")
+        document:SetLanguage("en")
+
+        MarkdownWriter markdownWriter
+        MarkdownReader markdownReader
+        RoundTrip("Markdown", document, markdownWriter, markdownReader)
+
+        WordDocumentWriter wordWriter
+        WordDocumentReader wordReader
+        RoundTrip("Word", document, wordWriter, wordReader)
+
+        PortableDocumentWriter portableWriter
+        PortableDocumentDocumentReader portableReader
+        RoundTrip("PDF", document, portableWriter, portableReader)
+
+        WebDocumentWriter webWriter
+        DocumentWriter writer = webWriter
+        ByteArray page = writer:GetBytes(document)
+        results:Check("web page written", page not= undefined and page:GetSize() > 0)
+
+        TextEncoding encoding
+        ByteArray junk = encoding:ToUtf8("Not a file of any format.")
+        NotAFile("Word", wordReader, junk)
+        NotAFile("PDF", portableReader, junk)
+        results:Report()
+    end
+
+    action RoundTrip(text name, Document document, DocumentWriter writer, DocumentReader reader)
+        ByteArray bytes = writer:GetBytes(document)
+        results:Check(name + " written", bytes not= undefined and bytes:GetSize() > 0)
+        if bytes = undefined
+            return now
+        end
+        Document read = reader:Read(bytes)
+        results:CheckInteger(name + " read without problems", 0, reader:GetProblems():GetSize())
+        results:CheckInteger(name + " blocks", 2, read:GetChildCount())
+        if read:GetChildCount() = 2
+            results:Check(name + " heading", read:GetChild(0) is Heading)
+            results:CheckText(name + " heading text", "Garden notes", read:GetChild(0):GetText())
+            results:CheckText(name + " paragraph text", "Tomatoes need sun.", read:GetChild(1):GetText())
+        end
+    end
+
+    action NotAFile(text name, DocumentReader reader, ByteArray bytes)
+        Document read = reader:Read(bytes)
+        results:CheckInteger(name + " junk gives an empty document", 0, read:GetChildCount())
+        Array<DocumentProblem> problems = reader:GetProblems()
+        results:Check(name + " junk gives a serious problem", problems:GetSize() = 1 and problems:Get(0):IsSerious())
+    end
+end

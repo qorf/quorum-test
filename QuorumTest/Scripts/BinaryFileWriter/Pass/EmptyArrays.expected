@@ -1,0 +1,2 @@
+WriteBytes(a ByteArray never sized): file = []
+WriteBytes(a ByteArray of size 0): file = []

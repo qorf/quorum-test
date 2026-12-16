@@ -1,0 +1,290 @@
+/*
+    Copied from RichText's Tests/KnownBugPagesChartTests.quorum on 2026-12-15 for the
+    Documents testers. TestResults prints every check (see
+    Scripts/Documents/Support/TestResults.quorum), and fixture paths point
+    to Data/Documents.
+*/
+use Libraries.Containers.Array
+use Libraries.Containers.ByteArray
+use Libraries.System.File
+use Libraries.Data.Documents.Document
+use Libraries.Data.Compression.ZipArchiveReader
+use Libraries.Data.Compression.ZipArchiveWriter
+use Libraries.Data.Compression.ZipEntryDecompressor
+use Libraries.Data.Formats.ByteArrayBuilder
+use Libraries.Data.Formats.Pages.PagesDocumentReader
+use Libraries.Data.Formats.Pages.PagesObjectReader
+use Libraries.Data.Formats.Pages.PagesObject
+
+/*
+    Possible bugs in the Pages reader and the deflate decompressor, not
+    fixed yet. Each check states the correct behavior, so a failure here
+    confirms the bug. This suite is not in all.sh until the bugs are fixed.
+
+    The chart reader's suspected bugs aren't checked here: reading the
+    chart library showed they match what the chart and its SVG writer do
+    (see the report that came with this file).
+*/
+class Main
+    TestResults results
+    text fixtures = "../../Data/Documents/Fixtures/Pages/"
+
+    /*
+        The cell record that is cut off: version 5, a string cell (type 3),
+        and flags saying a string key follows (8), but the record ends
+        right after its 12 byte header.
+    */
+    constant integer CELL_VERSION = 5
+    constant integer STRING_CELL = 3
+    constant integer HAS_STRING_KEY = 8
+    constant integer CELL_HEADER_SIZE = 12
+    constant integer CELL_FLAGS_OFFSET = 8
+    /*
+        A cell offset that means no cell in that column.
+    */
+    constant integer NO_CELL = 32768
+
+    action Main
+        results:Begin("Deflate stored block")
+        /*
+            Section 3.2.4 of RFC 1951: a stored block's NLEN is the one's
+            complement of LEN. A first byte of 1 is a last block (1 bit)
+            that is stored (2 bits of 0); LEN is 3.
+        */
+        ByteArray good = StoredBlock(3, 65532)
+        ZipEntryDecompressor checker
+        ByteArray copied = checker:Decompress(good, 0, good:GetSize(), 0)
+        results:Check("a stored block with a correct NLEN decompresses", copied not= undefined and copied:GetSize() = 3)
+        ByteArray damaged = StoredBlock(3, 0)
+        ZipEntryDecompressor decompressor
+        ByteArray result = decompressor:Decompress(damaged, 0, damaged:GetSize(), 0)
+        /* Suspected bug: CopyStoredBlock never compares LEN with NLEN, so damaged data is accepted. */
+        results:Check("a stored block whose NLEN isn't LEN's complement is damaged data", result = undefined)
+        /* Suspected bug: same, so nothing says what went wrong. */
+        results:Check("and GetProblem says why", decompressor:HasProblem())
+
+        results:Begin("iWork chunk that isn't Snappy")
+        /*
+            pnk's docs/format/iwa.md: byte 0 of an .iwa chunk is always 0,
+            and keynote-parser, iwork and litchi all report any other chunk
+            type as an error. This chunk has type 1 and 3 bytes.
+        */
+        ByteArrayBuilder chunk
+        chunk:Add(1)
+        chunk:Add(3)
+        chunk:Add(0)
+        chunk:Add(0)
+        chunk:Add(10)
+        chunk:Add(11)
+        chunk:Add(12)
+        PagesObjectReader archive
+        boolean archiveThrew = false
+        check
+            archive:ReadArchive("Index/Document.iwa", chunk:ToByteArray())
+        detect archiveError
+            archiveThrew = true
+        end
+        results:Check("reading the chunk doesn't throw", not archiveThrew)
+        /* Suspected bug: ReadArchive skips chunks that aren't type 0 without saying so. */
+        results:Check("a chunk of an unknown type is reported as a problem", archive:GetProblems():GetSize() > 0)
+
+        results:Begin("Pages table cell cut off")
+        /*
+            fixture3.pages, which has a table, with each table tile
+            replaced by one holding a single row whose only cell is cut
+            off after its header, though its flags say a string key
+            follows.
+        */
+        ByteArray cutFile = FileWithCutCell()
+        results:Check("the fixture has a table tile to replace", cutFile not= undefined)
+        if cutFile not= undefined
+            PagesDocumentReader reader
+            Document document = undefined
+            boolean threw = false
+            check
+                document = reader:Read(cutFile)
+            detect readError
+                threw = true
+            end
+            /* Suspected bug: ReadCell reads the string key before checking it fits, past the end of the row's bytes. */
+            results:Check("a cut-off cell doesn't make Read throw", not threw)
+            results:Check("Read returns the document", document not= undefined)
+            if document not= undefined
+                results:Check("the document keeps its text", document:GetChildCount() > 0)
+            end
+        end
+
+        results:Report()
+    end
+
+    /*
+        A deflate stream of one last, stored block of LEN bytes (97, 98,
+        99 and so on) whose NLEN is given.
+    */
+    action StoredBlock(integer length, integer complement) returns ByteArray
+        ByteArrayBuilder builder
+        builder:Add(1)
+        builder:AddLittleEndian16(length)
+        builder:AddLittleEndian16(complement)
+        integer i = 0
+        repeat while i < length
+            builder:Add(97 + i)
+            i = i + 1
+        end
+        return builder:ToByteArray()
+    end
+
+    /*
+        fixture3.pages with every Index/Tables/Tile .iwa file rewritten so
+        each of its objects is a tile holding one cut-off cell. Other
+        entries are copied as they are. Returns undefined if the fixture
+        can't be read or has no tile.
+    */
+    action FileWithCutCell returns ByteArray
+        File source
+        source:SetPath(fixtures + "fixture3.pages")
+        ZipArchiveReader zip
+        if not zip:Read(source)
+            return undefined
+        end
+        ZipArchiveWriter writer
+        integer replaced = 0
+        Array<text> names = zip:GetEntryNames()
+        integer i = 0
+        repeat while i < names:GetSize()
+            text name = names:Get(i)
+            if not name:EndsWith("/")
+                ByteArray bytes = zip:GetBytes(name)
+                if name:StartsWith("Index/Tables/Tile") and name:EndsWith(".iwa")
+                    PagesObjectReader tiles
+                    tiles:ReadArchive(name, bytes)
+                    Array<PagesObject> found = tiles:GetObjects()
+                    if found:GetSize() > 0
+                        writer:AddStored(name, TileArchive(found))
+                        replaced = replaced + 1
+                    else
+                        writer:AddStored(name, bytes)
+                    end
+                else
+                    writer:AddStored(name, bytes)
+                end
+            end
+            i = i + 1
+        end
+        if replaced = 0
+            return undefined
+        end
+        return writer:GetBytes()
+    end
+
+    /*
+        An .iwa file of one Snappy chunk holding the objects, each with its
+        own identifier and type but the cut-off tile as its message.
+    */
+    action TileArchive(Array<PagesObject> found) returns ByteArray
+        ByteArrayBuilder stream
+        integer i = 0
+        repeat while i < found:GetSize()
+            PagesObject item = found:Get(i)
+            ByteArray tile = CutTile()
+            /*
+                ArchiveInfo: identifier (1), then a MessageInfo (2) with
+                the type (1) and length (3) of the message.
+            */
+            ByteArrayBuilder messageInfo
+            messageInfo:Add(8)
+            AddVarint(messageInfo, item:GetType())
+            messageInfo:Add(24)
+            AddVarint(messageInfo, tile:GetSize())
+            ByteArrayBuilder info
+            info:Add(8)
+            AddVarint(info, item:GetIdentifier())
+            info:Add(18)
+            AddVarint(info, messageInfo:GetSize())
+            info:AddBytes(messageInfo:ToByteArray())
+            AddVarint(stream, info:GetSize())
+            stream:AddBytes(info:ToByteArray())
+            stream:AddBytes(tile)
+            i = i + 1
+        end
+        ByteArray expanded = stream:ToByteArray()
+
+        /*
+            A Snappy block: the expanded length, then one literal.
+        */
+        ByteArrayBuilder block
+        integer size = expanded:GetSize()
+        AddVarint(block, size)
+        if size <= 60
+            block:Add((size - 1) * 4)
+        elseif size <= 256
+            block:Add(240)
+            block:Add(size - 1)
+        else
+            block:Add(244)
+            block:AddLittleEndian16(size - 1)
+        end
+        block:AddBytes(expanded)
+
+        /*
+            The chunk: type 0, then a three byte little-endian length.
+        */
+        ByteArrayBuilder file
+        integer length = block:GetSize()
+        file:Add(0)
+        file:Add(length mod 256)
+        file:Add((length / 256) mod 256)
+        file:Add(length / 65536)
+        file:AddBytes(block:ToByteArray())
+        return file:ToByteArray()
+    end
+
+    /*
+        A TST.Tile whose rows (5) hold one row: index 0 (1), a cell buffer
+        (6) of one cut-off string cell, and cell offsets (7) of 0 for the
+        first column and none for the second.
+    */
+    action CutTile returns ByteArray
+        ByteArrayBuilder buffer
+        buffer:Add(CELL_VERSION)
+        buffer:Add(STRING_CELL)
+        integer k = 2
+        repeat while k < CELL_FLAGS_OFFSET
+            buffer:Add(0)
+            k = k + 1
+        end
+        buffer:AddLittleEndian32(HAS_STRING_KEY)
+        ByteArrayBuilder offsets
+        offsets:AddLittleEndian16(0)
+        offsets:AddLittleEndian16(NO_CELL)
+
+        ByteArrayBuilder row
+        row:Add(8)
+        row:Add(0)
+        row:Add(50)
+        AddVarint(row, buffer:GetSize())
+        row:AddBytes(buffer:ToByteArray())
+        row:Add(58)
+        AddVarint(row, offsets:GetSize())
+        row:AddBytes(offsets:ToByteArray())
+
+        ByteArrayBuilder tile
+        tile:Add(42)
+        AddVarint(tile, row:GetSize())
+        tile:AddBytes(row:ToByteArray())
+        return tile:ToByteArray()
+    end
+
+    /*
+        Adds a protocol buffer variable-length integer: 7 bits a byte,
+        lowest first, with 128 added to every byte but the last.
+    */
+    action AddVarint(ByteArrayBuilder builder, integer amount)
+        integer left = amount
+        repeat while left >= 128
+            builder:Add(left mod 128 + 128)
+            left = left / 128
+        end
+        builder:Add(left)
+    end
+end

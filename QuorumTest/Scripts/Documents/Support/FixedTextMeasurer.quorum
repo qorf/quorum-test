@@ -1,0 +1,17 @@
+use Libraries.Interface.Controls.Support.TextMeasurer
+use Libraries.Interface.Controls.Support.TextLayoutFont
+
+// Every character is half the font's size wide, so tests can predict lines.
+class FixedTextMeasurer is TextMeasurer
+    action GetAdvance(text character, TextLayoutFont font) returns number
+        return font:GetSize() / 2
+    end
+
+    action GetAscent(TextLayoutFont font) returns number
+        return font:GetSize() * 0.8
+    end
+
+    action GetDescent(TextLayoutFont font) returns number
+        return font:GetSize() * 0.2
+    end
+end

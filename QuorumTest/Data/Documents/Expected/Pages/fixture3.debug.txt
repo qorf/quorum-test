@@ -1,0 +1,31 @@
+Document language="en-TW"
+  Paragraph
+    PlainText "See "
+    Link address="https://example.com/docs"
+      PlainText "the docs"
+    PlainText " for more."
+  Table
+    TableRow header=true
+      TableCell header=true
+        Paragraph
+          PlainText "Item"
+      TableCell header=true
+        Paragraph
+          PlainText "Qty"
+    TableRow
+      TableCell
+        Paragraph
+          PlainText "Apples"
+      TableCell
+        Paragraph
+          PlainText "12"
+    TableRow
+      TableCell
+        Paragraph
+          PlainText "Pears"
+      TableCell
+        Paragraph
+          PlainText "3.5"
+  PageBreak
+  Paragraph
+    PlainText "After the page break."

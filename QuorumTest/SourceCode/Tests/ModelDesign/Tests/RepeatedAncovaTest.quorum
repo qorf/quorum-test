@@ -86,7 +86,7 @@ class RepeatedAncovaTest is ReferenceTest
     private action RunChecks
         if route = ANXIETY
             DataFrame frame
-            frame:Load("Data/ModelDesign/RepeatedMeasures/anxiety_long.csv")
+            frame:Load("Data/ModelDesign/RepeatedMeasures/one_between_one_within_long.csv")
             RepeatedMeasuresModel model
             model:SetDataFrame(frame)
             model:SetSubject("id")
@@ -103,7 +103,7 @@ class RepeatedAncovaTest is ReferenceTest
             Sphericity(analysis, "group:time", 0.871533026997193, 0.0596786395387958, 0.886157968220407, 3.44472594260066e-16, 0.922369594403009, 9.25132972045518e-17)
         elseif route = WEIGHTLOSS
             DataFrame frame
-            frame:Load("Data/ModelDesign/RepeatedMeasures/weightloss_long.csv")
+            frame:Load("Data/ModelDesign/RepeatedMeasures/one_between_two_within_long.csv")
             RepeatedMeasuresModel model
             model:SetDataFrame(frame)
             model:SetSubject("id")
@@ -127,7 +127,7 @@ class RepeatedAncovaTest is ReferenceTest
             Sphericity(analysis, "exercises:diet:time", 0.819460007414114, 0.12360655844456, 0.847069990241986, 0.0945074996819744, 0.910210636624205, 0.090243750066544)
         elseif route = OBRIEN_KAISER
             DataFrame frame
-            frame:Load("Data/ModelDesign/RepeatedMeasures/obk_long.csv")
+            frame:Load("Data/ModelDesign/RepeatedMeasures/two_between_two_within_long.csv")
             RepeatedMeasuresModel model
             model:SetDataFrame(frame)
             model:SetSubject("id")
@@ -165,7 +165,7 @@ class RepeatedAncovaTest is ReferenceTest
             Sphericity(analysis, "treatment:gender:phase:hour", 0.0303843249424376, 0.938564961332392, 0.567332395569997, 0.500283423935704, 1.0, 0.527166573005042)
         elseif route = COVARIATE
             DataFrame frame
-            frame:Load("Data/ModelDesign/RepeatedMeasures/obk_long.csv")
+            frame:Load("Data/ModelDesign/RepeatedMeasures/two_between_two_within_long.csv")
             ModelDesign design
             design:SetSubjectIdentifier("id")
             design:AddCategoricalInput("treatment")

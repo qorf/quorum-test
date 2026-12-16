@@ -1,0 +1,10 @@
+A missing file fails, as it should
+Bytes that aren't a font fail, as they should: This isn't a font.
+No bytes fail, as they should
+Read DejaVuSans.ttf: true
+fsType 2 (restricted license): read true, MayEmbed false
+fsType 4 (preview and print): read true, MayEmbed true
+fsType 8 (editable): read true, MayEmbed true
+A one-font collection: read, IsCollection true, glyph for A 36, PostScript name [DejaVuSans]
+With a CFF table: read, HasTrueTypeOutlines false, glyph for A 36
+Subset with a CFF table fails, as it should: Fonts with PostScript outlines can't be subset yet; choose a TrueType (.ttf) font.

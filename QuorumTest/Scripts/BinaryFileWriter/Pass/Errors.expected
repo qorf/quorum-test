@@ -1,0 +1,6 @@
+WriteBytes before OpenForWrite fails, as it should: Open a file with OpenForWrite before writing bytes to it.
+WriteBytes(undefined) fails, as it should: The ByteArray to write is undefined.
+OpenForWrite in a folder that doesn't exist fails, as it should
+WriteBytes after Close fails, as it should
+Close twice does nothing the second time
+Close without opening does nothing

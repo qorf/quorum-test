@@ -1,0 +1,68 @@
+/*
+    Copied from RichText's Tests/KnownBugTests.quorum on 2026-12-15 for the
+    Documents testers. TestResults prints every check (see
+    Scripts/Documents/Support/TestResults.quorum), and fixture paths point
+    to Data/Documents.
+*/
+use Libraries.Data.Documents.all
+use Libraries.Data.Formats.Markdown.MarkdownReader
+use Libraries.Interface.Controls.Support.DocumentLayoutBuilder
+use Libraries.Interface.Controls.Support.DocumentEditor
+
+/*
+    Possible bugs found while refactoring, not fixed yet. Each check states
+    the correct behavior, so a failure here confirms the bug. This suite is
+    not in all.sh until the bugs are fixed. RichTextBox's
+    AddIndentation(integer) and RemoveIndentation(integer) aren't checked
+    here: a RichTextBox needs a running game.
+*/
+class Main
+    TestResults results
+
+    action Main
+        text lf = ""
+        lf = lf:GetLineFeed()
+
+        results:Begin("DocumentNode:Empty")
+        // Remove and RemoveAt clear a child's parent; Empty should too.
+        Paragraph paragraph
+        PlainText words
+        words:SetValue("Hello")
+        paragraph:Add(words)
+        paragraph:Empty()
+        results:Check("Empty leaves the paragraph with no children", paragraph:GetChildCount() = 0)
+        results:Check("Empty clears the removed child's parent", words:GetParentNode() = undefined)
+
+        results:Begin("Line break in a table cell")
+        // TextRun:SetNode is documented as changing only GetNode, so a run
+        // given a LineBreak that way isn't IsLineBreak. DocumentEditor makes
+        // a cell's line break with SetNode; this checks that the break still
+        // reaches the document.
+        MarkdownReader reader
+        Document document = reader:Read("| a | b |" + lf + "| - | - |" + lf + "| one | two |")
+        DocumentLayoutBuilder builder
+        DocumentEditor editor
+        editor:SetDocument(document, builder, 600)
+        text plain = editor:GetText()
+        integer at = plain:IndexOf("one") + 2
+        editor:SplitAt(at)
+        results:Check("Enter in a table cell puts a LineBreak in the cell", HasLineBreak(editor:GetDocument()))
+
+        results:Report()
+    end
+
+    // True if any node in the tree is a LineBreak.
+    action HasLineBreak(DocumentNode node) returns boolean
+        if node is LineBreak
+            return true
+        end
+        integer i = 0
+        repeat while i < node:GetChildCount()
+            if HasLineBreak(node:GetChild(i))
+                return true
+            end
+            i = i + 1
+        end
+        return false
+    end
+end

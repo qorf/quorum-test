@@ -1,0 +1,5 @@
+== DocumentNode:Empty
+Empty leaves the paragraph with no children = true
+Empty clears the removed child's parent = true
+== Line break in a table cell
+Enter in a table cell puts a LineBreak in the cell = true

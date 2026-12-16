@@ -1,0 +1,21 @@
+Read DejaVuSans.ttf: true
+Subset size = 50288, problem []
+Version = 00010000, table count = 9, search hints = 128 3 16
+Table [cvt ] length 510, checksum 00691D39, matches the table true, starts on 4 bytes true
+Table [fpgm] length 171, checksum 7134766A, matches the table true, starts on 4 bytes true
+Table [glyf] length 512, checksum 1BCFA5DB, matches the table true, starts on 4 bytes true
+Table [head] length 54, checksum F79AC5E7, matches the table true, starts on 4 bytes true
+Table [hhea] length 36, checksum 0CB81D79, matches the table true, starts on 4 bytes true
+Table [hmtx] length 23712, checksum F7E35CB8, matches the table true, starts on 4 bytes true
+Table [loca] length 23716, checksum 001FAB20, matches the table true, starts on 4 bytes true
+Table [maxp] length 32, checksum 1B950671, matches the table true, starts on 4 bytes true
+Table [prep] length 1384, checksum 3B07F100, matches the table true, starts on 4 bytes true
+head loca format = 1, checksum adjustment = 00000000
+maxp glyph count = 5928
+hmtx advance of glyph 36 = 1401, of glyph 37 = 1405
+Outline size of glyph 0 = 68
+Outline size of glyph 36 = 252
+Outline size of glyph 37 = 0
+Outline size of glyph 130 = 24
+Outline size of glyph 5640 = 168
+Outline size of glyph 5927 = 0

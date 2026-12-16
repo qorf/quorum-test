@@ -1,0 +1,174 @@
+/*
+    Copied from RichText's Tests/WordTests.quorum on 2026-12-15 for the
+    Documents testers. TestResults prints every check (see
+    Scripts/Documents/Support/TestResults.quorum), and fixture paths point
+    to Data/Documents.
+*/
+use Libraries.Containers.Array
+use Libraries.System.File
+use Libraries.Data.Formats.Markdown.MarkdownReader
+use Libraries.Data.Formats.WordDocument.WordDocumentReader
+use Libraries.Data.Formats.WordDocument.WordDocumentWriter
+use Libraries.Data.Documents.Document
+use Libraries.Data.Documents.DocumentProblem
+use Libraries.Data.Documents.DocumentNode
+use Libraries.Data.Documents.Image
+use Libraries.Data.Documents.RichTextConstants
+use Libraries.Containers.ByteArray
+use Libraries.System.BinaryFileReader
+use Libraries.Data.Formats.Images.PortableNetworkGraphicsDecoder
+
+/*
+    Word round trips. Each document is written to a .docx in the folder
+    the program runs in and read back; the trees before and after are
+    printed when they differ. The .docx files are kept so other tools can open them.
+*/
+class Main
+    TestResults results
+    text folder = "../../Data/Documents/"
+    text scratch = ""
+
+    action Main
+        results:Begin("Word round trips")
+        File source
+        source:SetPath(folder + "Fixtures/Markdown/sample.md")
+        MarkdownReader markdownReader
+        Document sample = markdownReader:Read(source)
+        File pictures
+        pictures:SetPath(folder + "Fixtures/Markdown")
+        RoundTrip("sample", sample, pictures)
+
+        Array<text> names
+        names:Add("single-paragraph")
+        names:Add("simple-list")
+        names:Add("tables")
+        names:Add("footnotes")
+        names:Add("strikethrough")
+        names:Add("underline")
+        names:Add("text-box")
+        names:Add("tiny-picture")
+        names:Add("utf8-bom")
+        integer i = 0
+        repeat while i < names:GetSize()
+            File file
+            file:SetPath(folder + "Fixtures/Word/" + names:Get(i) + ".docx")
+            WordDocumentReader reader
+            Document document = reader:Read(file)
+            RoundTrip(names:Get(i), document, undefined)
+            i = i + 1
+        end
+        results:Report()
+    end
+
+    action RoundTrip(text name, Document document, File pictures)
+        WordDocumentWriter writer
+        if pictures not= undefined
+            writer:SetSourceFolder(pictures)
+        end
+        File target
+        target:SetPath(scratch + name + ".docx")
+        writer:Write(document, target)
+        Array<DocumentProblem> problems = writer:GetProblems()
+        integer k = 0
+        repeat while k < problems:GetSize()
+            output name + " writing: " + problems:Get(k):ToText()
+            k = k + 1
+        end
+        WordDocumentReader reader
+        Document again = reader:Read(target)
+        problems = reader:GetProblems()
+        k = 0
+        repeat while k < problems:GetSize()
+            output name + " reading: " + problems:Get(k):ToText()
+            k = k + 1
+        end
+        text before = WithoutByteCounts(document:ToDebugText())
+        text after = WithoutByteCounts(again:ToDebugText())
+        if name = "sample"
+            // Word has no footnote labels or code languages, and the
+            // picture's file becomes bytes inside the .docx.
+            CompareToExpected("sample through Word", "sample.word.debug.txt", after)
+            File chart
+            chart:SetPath(folder + "Fixtures/Markdown/chart.png")
+            BinaryFileReader binary
+            binary:OpenForRead(chart)
+            results:Check("sample picture pixels", SamePixels(binary:ReadBytes(), FirstPicture(again)))
+        else
+            results:CheckText(name + " round trip", before, after)
+            Image original = FirstPicture(document)
+            if original not= undefined
+                results:Check(name + " picture pixels", SamePixels(original:GetData(), FirstPicture(again)))
+            end
+        end
+    end
+
+    action CompareToExpected(text testName, text fileName, text actual)
+        File expected
+        expected:SetPath(folder + "Expected/" + fileName)
+        if expected:Exists()
+            results:CheckText(testName, expected:Read(), actual)
+        else
+            expected:Write(actual)
+            output "Wrote new expected output " + fileName + "; check it by hand."
+        end
+    end
+
+    // Pictures are written again as PNG, so their bytes differ; their
+    // pixels must not.
+    action WithoutByteCounts(text tree) returns text
+        text result = tree
+        integer at = result:IndexOf(" data=")
+        repeat while at >= 0
+            integer finish = result:IndexOf(" bytes", at)
+            result = result:GetSubtext(0, at) + " data" + result:GetSubtext(finish + 6)
+            at = result:IndexOf(" data=")
+        end
+        return result
+    end
+
+    action FirstPicture(DocumentNode node) returns Image
+        RichTextConstants constants
+        if node:GetKind() = constants:IMAGE
+            return cast(Image, node)
+        end
+        integer i = 0
+        repeat while i < node:GetChildCount()
+            Image found = FirstPicture(node:GetChild(i))
+            if found not= undefined
+                return found
+            end
+            i = i + 1
+        end
+        return undefined
+    end
+
+    action SamePixels(ByteArray original, Image picture) returns boolean
+        if original = undefined or picture = undefined or picture:GetData() = undefined
+            return false
+        end
+        PortableNetworkGraphicsDecoder first
+        PortableNetworkGraphicsDecoder second
+        if not first:Decode(original) or not second:Decode(picture:GetData())
+            output "decoding failed: " + first:GetProblem() + " " + second:GetProblem()
+            return false
+        end
+        if first:GetWidth() not= second:GetWidth() or first:GetHeight() not= second:GetHeight()
+            return false
+        end
+        integer y = 0
+        repeat while y < first:GetHeight()
+            integer x = 0
+            repeat while x < first:GetWidth()
+                first:LoadPixel(x, y)
+                second:LoadPixel(x, y)
+                if first:GetRed() not= second:GetRed() or first:GetGreen() not= second:GetGreen() or first:GetBlue() not= second:GetBlue() or first:GetAlpha() not= second:GetAlpha()
+                    output "pixel " + x + ", " + y + " differs"
+                    return false
+                end
+                x = x + 1
+            end
+            y = y + 1
+        end
+        return true
+    end
+end

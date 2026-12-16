@@ -1,0 +1,67 @@
+Document title="Introduction" language="de-DE"
+  Paragraph
+    StrongText
+      PlainText "Table of Contents"
+  PageBreak
+  Heading level=1
+    PlainText "Introduction"
+  Paragraph
+    PlainText "Design Thinking theory is well described, but running design thinking workshops can be tricky. This guide fills that gap. It offers practical, hands-on advice for preparing, running, and documenting design thinking workshops. It’s about turning theory into practice and running effective sessions."
+  Paragraph
+    PlainText "The content is modular. You can jump into any section as needed. There is no need to read it front to back. There’s no single right way to run a workshop. Use what fits, adapt what doesn’t, and make it your own."
+  Paragraph
+    StrongText
+      PlainText "Scoping a request"
+    PlainText ". Start with "
+    EmphasizedText
+      PlainText "Design Thinking Workshops"
+    PlainText " — pick the right format before you plan anything."
+  Paragraph
+    StrongText
+      PlainText "Planning a session"
+    PlainText ". Go to "
+    EmphasizedText
+      PlainText "The Workshop Journey "
+    PlainText "— it walks you from brief to follow-up, step by step."
+  Paragraph
+    PlainText "I hope this guide helps you and your team to have a great workshop. Whether you’re planning your first session or you’re a seasoned pro."
+  Paragraph
+    PlainText "Let’s get started…"
+  PageBreak
+  Heading level=1
+    PlainText "Design Thinking"
+    LineBreak
+    PlainText "Foundations"
+  Paragraph
+    EmphasizedText
+      PlainText "Design Thinking is more than just a workshop format. It is a powerful approach to solving complex, human-centered challenges through empathy, creativity, and systematic innovation. It is a mindset, a process, and a method toolbox. This chapter introduces the core concepts of Design Thinking."
+  PageBreak
+  Heading level=2
+    PlainText "What It Is"
+  Paragraph
+    PlainText "Design Thinking is both a mindset and a structured approach to tackling complex, human-centered problems. It works particularly well for "
+    EmphasizedText
+      PlainText "wicked problems"
+      FootnoteReference label="1"
+    PlainText " – ill-defined and ambiguous challenges that resist straightforward, clear-cut approaches."
+  Paragraph
+    PlainText "Design Thinking offers a flexible process that teams can and should adapt. In addition, it’s a method toolbox that teams can draw from."
+  Paragraph
+    PlainText "Design Thinking relies on diverse perspectives. It needs interdisciplinary teams. These teams also need to be empowered to explore, decide, and act on their findings."
+  Paragraph
+    PlainText "At its core, Design Thinking is human-centric, driven by empathy. It aims to understand real user needs and translate them into tangible solutions validated with users"
+    FootnoteReference label="2"
+    PlainText " ."
+  FootnoteDefinition label="1"
+    Paragraph
+      PlainText "For more details see: Camillus: "
+      Link address="https://lennarthennigs.de/dtw/01"
+        PlainText "Strategy as a Wicked Problem"
+      PlainText " and Kolko: "
+      Link address="https://lennarthennigs.de/dtw/10"
+        PlainText "Wicked Problems, Problems Worth Solving"
+  FootnoteDefinition label="2"
+    Paragraph
+      PlainText "Because Design Thinking often focuses on innovating products and services, this guide uses the term 'user' instead of broader terms like 'people' or 'humans'. "
+      LineBreak
+      PlainText "Also, users and customers are not per-se the same person. A customer pays for a product or service. The user is the one who uses it, hence the name. In B2B products, customer and user are often different people with different needs and goals. Design Thinking focuses on the user."

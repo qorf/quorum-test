@@ -1,0 +1,21 @@
+== Text layout
+wrapped lines = 2
+first line start = 0
+first line finish = 8
+second line start = 8
+second line text = [three four]
+line height = true
+index of a point = 2
+index past a wrapped line = 7
+index on the second line = 10
+x of an index = true
+line of a wrap point = 1
+long word lines = 2
+a line per block = 29
+block starts match the text = true
+document height = true
+down from a cell reaches the cell below = 4
+the caret lands in that cell = 13
+up from that cell comes back = 2
+down from the last row leaves the table = true
+nothing above the first line = -1

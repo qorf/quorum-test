@@ -7,7 +7,7 @@
 # Run from this folder: Rscript make_data.R
 set.seed(61210)
 
-# anxiety_long.csv: 45 subjects (ids 1 to 45), 15 in each group (grp1, grp2,
+# one_between_one_within_long.csv: 45 subjects (ids 1 to 45), 15 in each group (grp1, grp2,
 # grp3, between subjects), a score at t1, t2 and t3 (within), to one decimal.
 # Every group starts near 18; grp1 stays level, grp2 falls 1 point a time and
 # grp3 2 points a time: a group effect, a time effect and an interaction.
@@ -21,9 +21,9 @@ for (k in 1:3) {
   score <- round(18 + level + (k - 1) * (drop + trend) + rnorm(n, sd = 0.5), 1)
   rows[[k]] <- data.frame(id = as.character(1:n), group = group, time = paste0("t", k), score = score)
 }
-write.csv(do.call(rbind, rows), "anxiety_long.csv", row.names = FALSE)
+write.csv(do.call(rbind, rows), "one_between_one_within_long.csv", row.names = FALSE)
 
-# weightloss_long.csv: 24 subjects (ids 1 to 24), exercises no for ids 1 to 12
+# one_between_two_within_long.csv: 24 subjects (ids 1 to 24), exercises no for ids 1 to 12
 # and yes for 13 to 24 (between), each measured on both diets (no, yes) at t1,
 # t2 and t3 (within), to two decimals. Weight lost grows over time with
 # exercise and hardly without it; the diet adds to it only with exercise, and
@@ -43,9 +43,9 @@ for (k in 1:3) {
                                            time = paste0("t", k), score = score)
   }
 }
-write.csv(do.call(rbind, rows), "weightloss_long.csv", row.names = FALSE)
+write.csv(do.call(rbind, rows), "one_between_two_within_long.csv", row.names = FALSE)
 
-# obk_long.csv: 16 subjects (ids 1 to 16) in an unbalanced treatment (control,
+# two_between_two_within_long.csv: 16 subjects (ids 1 to 16) in an unbalanced treatment (control,
 # A, B) by gender (M, F) design: control 3 M and 2 F, A 2 M and 2 F, B 3 M and
 # 4 F. Each subject has an age, whole years drawn from 18 to 34 and then
 # centered on the mean of the 16 (a covariate), and a whole-number value from
@@ -73,4 +73,4 @@ for (s in 1:16) {
                                            age = age[s], phase = phases[k], hour = as.character(1:5), value = value)
   }
 }
-write.csv(do.call(rbind, rows), "obk_long.csv", row.names = FALSE)
+write.csv(do.call(rbind, rows), "two_between_two_within_long.csv", row.names = FALSE)

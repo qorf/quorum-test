@@ -39,7 +39,7 @@ class ApaSummaryTest is ReferenceTest
         ModelDesign sleep
         sleep:AddCategoricalInput("group")
         sleep:AddNumericalOutput("extra")
-        DataFrame sleepFrame = Load("sleep.csv")
+        DataFrame sleepFrame = Load("paired_two_conditions.csv")
         text welch = sleep:Run(sleepFrame):GetFormalSummary()
         Says(welch, "We conducted a Welch's t-test using the Quorum programming language (N = 20).", "Welch")
         Says(welch, "Our model had one numerical output (extra) and one categorical input (group).", "Welch")
@@ -63,7 +63,7 @@ class ApaSummaryTest is ReferenceTest
         ModelDesign plants
         plants:AddCategoricalInput("group")
         plants:AddNumericalOutput("weight")
-        text anova = plants:Run(Load("plantgrowth.csv")):GetFormalSummary()
+        text anova = plants:Run(Load("three_groups.csv")):GetFormalSummary()
         Says(anova, "We conducted a one-way analysis of variance (ANOVA) using the Quorum programming language (N = 30).", "one-way ANOVA")
         Says(anova, "Before the test, weight had M = 6.12 (SD = 0.38, n = 10) for ctrl; M = 5.89 (SD = 0.55, n = 10) for trt1; and M = 6.68 (SD = 0.58, n = 10) for trt2.", "one-way ANOVA")
         Says(anova, "The effect of group on weight was significant, F(2, 27) = 6.26, MSE = 0.26, p = .006, η² = .32, 95% CI [.04, .51].", "one-way ANOVA")
@@ -74,7 +74,7 @@ class ApaSummaryTest is ReferenceTest
         ModelDesign cars
         cars:AddNumericalInput("wt")
         cars:AddNumericalOutput("mpg")
-        DataFrame carFrame = Load("mtcars.csv")
+        DataFrame carFrame = Load("cars.csv")
         text correlation = cars:Run(carFrame):GetFormalSummary()
         Says(correlation, "were significantly negatively correlated, r(30) = -.86, p < .001, 95% CI [-.93, -.72].", "Pearson")
 
@@ -92,7 +92,7 @@ class ApaSummaryTest is ReferenceTest
         ModelDesign survey
         survey:AddCategoricalInput("Exer")
         survey:AddCategoricalOutput("Smoke")
-        text independence = survey:Run(Load("survey.csv")):GetFormalSummary()
+        text independence = survey:Run(Load("small_expected_counts.csv")):GetFormalSummary()
         Says(independence, "Exer and Smoke were not significantly associated, χ²(6, N = 236) = 4.17, p = .653, V = .09, 95% CI [.00, .14].", "independence")
         Says(independence, "Four of the 12 expected counts were below 5, so the chi-squared approximation may be inaccurate.", "independence")
     end

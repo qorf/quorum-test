@@ -1,0 +1,25 @@
+== Reading a drawing back
+the document has two pictures = 2
+the file can be read = true
+both pictures come back = 2
+the photo keeps its image = true
+the photo has no drawing = true
+the drawn element has a drawing = true
+the drawing is the element's size = true
+the picture is the drawing's size = true
+the picture is described by the element's title = [Rainfall chart]
+the picture's block begins with the element's tags = [Sect]
+the heading's text comes back = true
+where it was drawn = true
+at its size = true
+not turned = true
+in bold = true
+the axis title comes back = true
+turned as it was = true
+where it was drawn = true
+the bar's words come back hidden = true
+the bar comes back filled in its color = true
+over the same area = true
+the grid line comes back stroked = true
+with its width = true
+and its dashes = true
