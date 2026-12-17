@@ -1,0 +1,18 @@
+one, a signature of zeros: refused, The signature is wrong
+one, no signature: refused, Part of it is missing or too long
+one, a nonsense signature: refused, Part of it couldn't be read
+one, no browser data: refused, Part of it is missing or too long
+one, nonsense browser data: refused, Part of it couldn't be read
+one, no device data: refused, Part of it is missing or too long
+one, nonsense device data: refused, Part of it couldn't be read
+one, nothing at all: refused, Part of it is missing or too long
+one, a huge signature: refused, Part of it is missing or too long
+synced, a signature of zeros: refused, The signature is wrong
+synced, no signature: refused, Part of it is missing or too long
+synced, a nonsense signature: refused, Part of it couldn't be read
+synced, no browser data: refused, Part of it is missing or too long
+synced, nonsense browser data: refused, Part of it couldn't be read
+synced, no device data: refused, Part of it is missing or too long
+synced, nonsense device data: refused, Part of it couldn't be read
+synced, nothing at all: refused, Part of it is missing or too long
+synced, a huge signature: refused, Part of it is missing or too long

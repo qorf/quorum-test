@@ -1,0 +1,151 @@
+/*
+    Where text lands when a PDF file from another writer shows a line in
+    several pieces, and whether the pieces are joined into words or split
+    correctly. Written before the feature: each check states the correct
+    behavior, so most fail until the content reader advances the text
+    position by glyph widths and follows the text state parameters. Don't
+    change the fixture or the .expected file to make a check pass.
+
+    ISO 32000-1 (and ISO 32000-2):
+    - 9.4.4: after each glyph the text matrix moves by
+      tx = ((w0 - Tj / 1000) * Tfs + Tc + Tw) * Th, where w0 is the glyph's
+      width, Tfs the font size, Tc the character spacing, Tw the word
+      spacing and Th the horizontal scaling; Tj is a number in a TJ array.
+    - 9.3.2: character spacing Tc is added to every glyph's advance.
+    - 9.3.3: word spacing Tw is added only for the single-byte code 32, not
+      for the byte 32 inside a multiple-byte code.
+    - 9.3.4: horizontal scaling Tz scales the advance (Th = Tz / 100).
+    - 9.3.7: text rise Ts moves the baseline up, without moving the text
+      matrix.
+    - 9.4.3: TJ moves the text position by each number, in thousandths of
+      a text space unit, to the left for positive numbers.
+    - 9.6.2 and 9.2.4: a simple font's glyph widths are its /Widths, from
+      /FirstChar; 9.7.4.3: a CID font's are its /W array, or /DW.
+
+    The fixture is Data/Documents/Fixtures/PortableDocument/
+    text-placement.pdf, made by make_reading_fixtures.py there. The
+    expected positions are computed from the formula in 9.4.4 and the
+    fixture's /Widths, and agree with poppler's pdftotext -bbox (word xMin
+    and xMax); the expected words are pdftotext -raw's.
+
+    Positions are given as GetDrawing gives them: x from the page's left
+    edge, and y down from the page's top (792 minus the PDF's y).
+*/
+use Libraries.System.File
+use Libraries.Data.Formats.PortableDocument.PortableDocumentReader
+use Libraries.Data.Formats.PortableDocument.PortableDocumentContentReader
+use Libraries.Data.Formats.PortableDocument.PortableDocumentValue
+use Libraries.Data.Formats.Vector.VectorDrawing
+use Libraries.Data.Formats.Vector.VectorText
+
+class Main
+    TestResults results
+    text fixtures = "../../Data/Documents/Fixtures/PortableDocument/"
+    PortableDocumentContentReader content
+    VectorDrawing drawing = undefined
+
+    action Main
+        results:Begin("PDF text placement")
+        File file
+        file:SetPath(fixtures + "text-placement.pdf")
+        PortableDocumentReader reader
+        boolean read = false
+        check
+            read = reader:Read(file)
+            content:Read(reader, FirstPage(reader))
+            drawing = content:GetDrawing(0, 0, 612, 792)
+        detect failure
+            output "reading text-placement.pdf unexpected error: " + failure:GetErrorMessage()
+        end
+        results:Check("text-placement.pdf is read", read and drawing not= undefined)
+
+        results:CheckText("(Hel) Tj (lo) Tj: lo starts where Hel ends (9.4.4) x", "115.00", X("lo"))
+        results:CheckText("(Hel) Tj (lo) Tj: read as one word", "Hello", content:GetText(0))
+        results:CheckText("2 Tc (Wor) Tj (ld) Tj: ld starts after three glyphs and three Tc (9.3.2) x", "124.33", X("ld"))
+        results:CheckText("5 Tw (Big ) Tj (cat) Tj: cat starts after the space and one Tw (9.3.3) x", "122.23", X("cat"))
+        results:CheckText("5 Tw (Big ) Tj (cat) Tj: read as two words", "Big cat", content:GetText(2))
+        results:CheckText("50 Tz (Sm) Tj (all) Tj: all starts after half of Sm's width (9.3.4) x", "107.50", X("all"))
+        results:CheckText("5 Ts (Up) Tj: Up is drawn 5 above the baseline (9.3.7) y", "187.00", Y("Up"))
+        results:CheckText("0 Ts (level) Tj: level is back on the baseline y", "192.00", Y("level"))
+        results:CheckText("5 Ts (Up) Tj 0 Ts (level) Tj: rise doesn't change the advance, level x", "112.78", X("level"))
+        results:CheckText("(Pie) Tj 14.45 0 Td (ces) Tj: Td moves from the line's start (9.4.2) x", "114.45", X("ces"))
+        results:CheckText("(Pie) Tj 14.45 0 Td (ces) Tj: ces placed where Pie ends is the same word", "Pieces", content:GetText(5))
+        results:CheckText("(Fra) Tj, then Tm to where Fra ends, (gment) Tj: the same word", "Fragment", content:GetText(6))
+        results:CheckText("(Left) Tj, then Tm 200 to the right, (Right) Tj: two words", "Left Right", content:GetText(7))
+        results:CheckText("[(Ki) -1000 (te)] TJ (Tail) Tj: Tail starts after the TJ's glyphs and its 1000 (9.4.3) x", "127.23", X("Tail"))
+        results:CheckText("/Widths 1000 for A to Z, (AB) Tj (CD) Tj: CD x (9.6.2)", "120.00", X("CD"))
+        results:CheckText("CID font /W [1 [600 700]], <00010002> Tj <0003> Tj: C x (9.7.4.3)", "113.00", X("C"))
+        results:CheckText("CID font /W, <00010002> Tj <0003> Tj: read as one word", "ABC", content:GetText(10))
+        results:CheckText("CID font /DW 1000, <0003> Tj <00010001> Tj: AA x (9.7.4.3)", "110.00", X("AA"))
+        results:CheckText("CID font, 5 Tw <00040020> Tj <0005> Tj: no Tw for the two-byte code 0x0020 (9.3.3), E x", "120.00", X("E"))
+        results:Report()
+    end
+
+    /*
+        The x of the text item showing a value, or [missing].
+    */
+    action X(text value) returns text
+        if drawing = undefined
+            return "missing"
+        end
+        VectorText item = drawing:FindText(value)
+        if item = undefined
+            return "missing"
+        end
+        return Format(item:GetX())
+    end
+
+    /*
+        The y of the text item showing a value, down from the page's top,
+        or [missing].
+    */
+    action Y(text value) returns text
+        if drawing = undefined
+            return "missing"
+        end
+        VectorText item = drawing:FindText(value)
+        if item = undefined
+            return "missing"
+        end
+        return Format(item:GetY())
+    end
+
+    /*
+        A number rounded to two decimal places, as in 115.00.
+    */
+    action Format(number value) returns text
+        number size = value
+        text sign = ""
+        if value < 0
+            size = -value
+            sign = "-"
+        end
+        integer hundredths = cast(integer, size * 100 + 0.5)
+        integer part = hundredths mod 100
+        integer whole = (hundredths - part) / 100
+        text digits = "" + part
+        if part < 10
+            digits = "0" + digits
+        end
+        return sign + whole + "." + digits
+    end
+
+    /*
+        The first page: the catalog's /Pages, its first kid.
+    */
+    action FirstPage(PortableDocumentReader reader) returns PortableDocumentValue
+        PortableDocumentValue catalog = reader:GetCatalog()
+        if catalog = undefined
+            return undefined
+        end
+        PortableDocumentValue pages = reader:Resolve(catalog:Get("Pages"))
+        if pages = undefined or not pages:IsDictionary()
+            return undefined
+        end
+        PortableDocumentValue kids = reader:Resolve(pages:Get("Kids"))
+        if kids = undefined or not kids:IsArray() or kids:GetItemCount() = 0
+            return undefined
+        end
+        return reader:Resolve(kids:GetItem(0))
+    end
+end

@@ -1,0 +1,22 @@
+one, adding: accepted
+one, identifier matches: true
+one, public key matches: true
+one, can sync: false
+one, counter: 1
+one, first sign-in: accepted
+one, counter: 2
+one, second sign-in: accepted
+one, counter: 3
+one, the first one again: refused, The counter didn't go up, so there may be a copy of this passkey
+one, counter: 3
+synced, adding: accepted
+synced, identifier matches: true
+synced, public key matches: true
+synced, can sync: true
+synced, counter: 1
+synced, first sign-in: accepted
+synced, counter: 2
+synced, second sign-in: accepted
+synced, counter: 3
+synced, the first one again: refused, The counter didn't go up, so there may be a copy of this passkey
+synced, counter: 3

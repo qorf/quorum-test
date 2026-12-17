@@ -1,0 +1,236 @@
+use Libraries.Containers.Array
+use Libraries.System.File
+use Libraries.Data.Documents.all
+use Libraries.Data.Formats.PortableDocument.PortableDocumentDocumentReader
+use Libraries.Data.Formats.PortableDocument.PortableDocumentWriter
+
+/*
+    Checks more of how PortableDocumentDocumentReader keeps where and how
+    a tagged PDF file's text was set:
+
+    - A heading takes the alignment of an element inside it, as LaTeX's
+      files put a centered title's class on the text inside its heading.
+    - A paragraph's own Layout attributes (TextAlign, SpaceBefore,
+      SpaceAfter, StartIndent and TextIndent) are kept as they are.
+    - A paragraph whose lines all start past the left margin most lines
+      on its pages share has a left indent.
+    - Text drawn with an ActualText entry reads as that text; capitals
+      drawn smaller standing for lowercase letters read as small capitals
+      at the full size.
+    - A page with no tags, such as a copyright page drawn as artifacts,
+      still gives its text, one paragraph a line, centered when its lines
+      share a center, without its page number. It starts after a page
+      break, since its text starts far below where pages start.
+    - A page break before a page that starts with a picture goes before
+      the picture.
+
+    Then a document written with PortableDocumentWriter, with a centered
+    paragraph with space before it and indents, and small capitals, is
+    read back with the same settings and text.
+
+    The fixture Data/Documents/Fixtures/PortableDocument/structure-placement.pdf
+    is made by make_placement_fixtures.py beside it, which says where each
+    line is drawn; the expected values come from those places and the
+    file's attributes. Written on 2026-12-16, before the reader features
+    it checks were built into the library.
+
+    The reader's check for fonts that aren't installed is turned off
+    (SetFontsChecked(false)): the fixtures' fonts, such as Helvetica, are
+    installed on some computers and not others, so the problems it notes
+    would differ from one computer to the next.
+    PortableDocumentLineReadingTests checks it.
+*/
+class Main
+    TestResults results
+    RichTextConstants constants
+    constant text FIXTURE = "../../Data/Documents/Fixtures/PortableDocument/structure-placement.pdf"
+    constant text WRITTEN = "placement-round-trip.pdf"
+
+    action Main
+        Fixture()
+        RoundTrip()
+        results:Report()
+    end
+
+    /*
+        Reads the fixture and checks each block.
+    */
+    action Fixture
+        results:Begin("Reading where text was set")
+        File file
+        file:SetPath(FIXTURE)
+        PortableDocumentDocumentReader reader
+        reader:SetFontsChecked(false)
+        Document document = reader:Read(file)
+        results:CheckInteger("problems", 0, reader:GetProblems():GetSize())
+        results:CheckText("blocks", "Heading, Paragraph, Paragraph, Paragraph, Paragraph, PageBreak, Paragraph, Paragraph, PageBreak, Paragraph, Paragraph", Kinds(document))
+        if document:GetChildCount() not= 11
+            return now
+        end
+
+        results:Begin("Alignment inside a heading")
+        results:CheckText("H text", "A Centered Title", document:GetChild(0):GetText())
+        results:CheckInteger("H alignment", constants:ALIGN_CENTER, FormatAt(document, 0):GetAlignment())
+
+        results:Begin("Layout attributes")
+        BlockFormat given = FormatAt(document, 1)
+        results:CheckInteger("A alignment", constants:ALIGN_LEFT, given:GetAlignment())
+        results:CheckText("A space before", "24.0", "" + given:GetSpaceBefore())
+        results:CheckText("A space after", "6.0", "" + given:GetSpaceAfter())
+        results:CheckText("A left indent", "36.0", "" + given:GetLeftIndent())
+        results:CheckText("A first line indent", "18.0", "" + given:GetFirstLineIndent())
+
+        results:Begin("Left indents from where lines start")
+        results:CheckText("B left indent", "0.0", "" + FormatAt(document, 2):GetLeftIndent())
+        results:CheckText("C left indent", "45.0", "" + FormatAt(document, 3):GetLeftIndent())
+        results:CheckText("C first line indent", "0.0", "" + FormatAt(document, 3):GetFirstLineIndent())
+
+        results:Begin("Actual text")
+        results:CheckText("D text", "By Ada Lovelace and friends.", document:GetChild(4):GetText())
+        StyledSpan capitals = FirstSmallCaps(document:GetChild(4))
+        if capitals not= undefined
+            results:CheckText("small capitals", "da", capitals:GetText())
+            results:CheckText("small capitals size", "12.0", "" + capitals:GetFontSize())
+        else
+            results:Check("D has small capitals", false)
+        end
+
+        results:Begin("A page with no tags")
+        results:CheckText("first line", "Copyright 2026 A. Writer", document:GetChild(6):GetText())
+        results:CheckInteger("first line alignment", constants:ALIGN_CENTER, FormatAt(document, 6):GetAlignment())
+        results:CheckText("second line", "All rights reserved.", document:GetChild(7):GetText())
+        results:CheckInteger("second line alignment", constants:ALIGN_CENTER, FormatAt(document, 7):GetAlignment())
+
+        results:Begin("A page starting with a picture")
+        results:Check("F holds only a picture", HoldsPicture(document:GetChild(9)))
+        results:CheckText("E text", "Text below the picture, which starts this page.", document:GetChild(10):GetText())
+    end
+
+    /*
+        Writes a document as a PDF file, reads it back, and checks its
+        paragraph's settings and small capitals.
+    */
+    action RoundTrip
+        results:Begin("Writing and reading back")
+        Document document
+        document:Heading(1, "Placed")
+        Paragraph paragraph
+        BlockFormat format = paragraph:GetFormat()
+        format:SetAlignment(constants:ALIGN_CENTER)
+        format:SetSpaceBefore(12)
+        format:SetLeftIndent(20)
+        format:SetFirstLineIndent(10)
+        PlainText words
+        words:SetValue("Written by ")
+        paragraph:Add(words)
+        StyledSpan span
+        span:SetSmallCaps(true)
+        PlainText name
+        name:SetValue("Ada Lovelace")
+        span:Add(name)
+        paragraph:Add(span)
+        document:Add(paragraph)
+
+        File file
+        file:SetPath(WRITTEN)
+        PortableDocumentWriter writer
+        writer:SetLanguage("en-US")
+        results:Check("the file is written", writer:Write(document, file))
+        PortableDocumentDocumentReader reader
+        reader:SetFontsChecked(false)
+        Document again = reader:Read(file)
+        results:CheckInteger("problems", 0, reader:GetProblems():GetSize())
+        results:CheckText("blocks", "Heading, Paragraph", Kinds(again))
+        if again:GetChildCount() = 2
+            BlockFormat read = FormatAt(again, 1)
+            results:CheckInteger("alignment", constants:ALIGN_CENTER, read:GetAlignment())
+            results:CheckText("space before", "12.0", "" + read:GetSpaceBefore())
+            results:CheckText("left indent", "20.0", "" + read:GetLeftIndent())
+            results:CheckText("first line indent", "10.0", "" + read:GetFirstLineIndent())
+            results:CheckText("text", "Written by Ada Lovelace", again:GetChild(1):GetText())
+            results:Check("small capitals", FirstSmallCaps(again:GetChild(1)) not= undefined)
+        end
+        if file:Exists()
+            file:Delete()
+        end
+    end
+
+    /*
+        The kinds of a document's top blocks, separated by commas.
+
+        Attribute: Parameter document The document.
+        Attribute: Returns The kinds, such as Heading, Paragraph.
+    */
+    action Kinds(Document document) returns text
+        text kinds = ""
+        integer i = 0
+        repeat while i < document:GetChildCount()
+            if i > 0
+                kinds = kinds + ", "
+            end
+            kinds = kinds + document:GetChild(i):GetKindName()
+            i = i + 1
+        end
+        return kinds
+    end
+
+    /*
+        Returns the format of a top block that is a paragraph or heading.
+
+        Attribute: Parameter document The document.
+        Attribute: Parameter index The block's place.
+        Attribute: Returns Its format, or a new one if it is neither.
+    */
+    action FormatAt(Document document, integer index) returns BlockFormat
+        DocumentNode node = document:GetChild(index)
+        if node is Paragraph
+            Paragraph paragraph = cast(Paragraph, node)
+            return paragraph:GetFormat()
+        elseif node is Heading
+            Heading heading = cast(Heading, node)
+            return heading:GetFormat()
+        end
+        BlockFormat none
+        return none
+    end
+
+    /*
+        Returns whether a block is a paragraph holding only a picture.
+
+        Attribute: Parameter node The block.
+        Attribute: Returns True for a picture's paragraph.
+    */
+    action HoldsPicture(DocumentNode node) returns boolean
+        if node is Paragraph
+            Paragraph paragraph = cast(Paragraph, node)
+            return paragraph:HoldsOnlyPicture()
+        end
+        return false
+    end
+
+    /*
+        Returns the first StyledSpan with small capitals inside a node, in
+        order.
+
+        Attribute: Parameter node The node to search.
+        Attribute: Returns The span, or undefined.
+    */
+    action FirstSmallCaps(DocumentNode node) returns StyledSpan
+        integer i = 0
+        repeat while i < node:GetChildCount()
+            DocumentNode child = node:GetChild(i)
+            if child is StyledSpan
+                StyledSpan span = cast(StyledSpan, child)
+                if span:IsSmallCaps()
+                    return span
+                end
+            end
+            StyledSpan inner = FirstSmallCaps(child)
+            if inner not= undefined
+                return inner
+            end
+            i = i + 1
+        end
+        return undefined
+    end
+end

@@ -1,0 +1,20 @@
+use Libraries.Security.Passkey
+
+//These were saved when the passkey was added
+text identifier = "Mvkn4aXTDQMSmd0FjA_T0A"
+text publicKey = "ES256:MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEzSRS0LHC2tPnZmWjJoSMjvMV8s8hYHLaVEQaWJoMN-kZ_BfxmG2qdM0elKQ_X8Z-YGo-st3zMdAhfpkOCYY1zw"
+
+//These come from the page
+text challenge = "KMxaIbyT0wtJvJCIwWfVfvhQSESn4e2O1hu6IeSXPSg"
+text browserData = "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiS014YUlieVQwd3RKdkpDSXdXZlZmdmhRU0VTbjRlMk8xaHU2SWVTWFBTZyIsIm9yaWdpbiI6Imh0dHBzOi8vd3d3LmV4YW1wbGUuY29tIiwiY3Jvc3NPcmlnaW4iOmZhbHNlfQ"
+text deviceData = "gPwPuSZtt7g_hYUPoOZUi21w7mjItbQS8d7qbr3vBAQFAAAAAg"
+text signature = "MEUCIQCdE9OYmsBLjZ_D2VRFS6ZCFqqEHR7PK-xTabzgDjZYlwIgI82Dyp6Ve4XsrkTzNUO7cNkSlZh3aBPMunWa0KgRHTA"
+
+Passkey passkey
+passkey:SetAddress("https://www.example.com")
+passkey:Load(identifier, publicKey, 1, false)
+if passkey:CheckSignIn(challenge, identifier, browserData, deviceData, signature)
+    output "Signed in. Save the counter, which is now " + passkey:GetCounter()
+else
+    output "Refused: " + passkey:GetProblem()
+end

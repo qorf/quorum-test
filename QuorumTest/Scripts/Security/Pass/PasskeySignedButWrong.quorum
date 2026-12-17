@@ -1,0 +1,39 @@
+use Libraries.Security.Passkey
+
+// Answers that are wrong in one way, but signed correctly by the right passkey.
+// The signature can't catch these, so each line tests one other check.
+class Main
+    PasskeySamples samples
+
+    action Main
+        Try("a good sign-in", "good")
+        Try("more from the browser", "moreentries")
+        Try("extra information", "extras")
+        Try("the wrong kind of request", "create")
+        Try("another challenge", "challenge")
+        Try("another address", "address")
+        Try("inside another website's page", "frame")
+        Try("text that only starts right", "longer")
+        Try("text that stops too soon", "unfinished")
+        Try("a device answer for another website", "site")
+        Try("no one approved it", "nothere")
+        Try("the person wasn't checked", "notchecked")
+        Try("it can sync now", "cansync")
+        Try("it synced but can't", "oddsync")
+        Try("an extra byte", "size")
+        Try("a device answer that stops too soon", "short")
+        Try("the same counter", "same")
+        Try("a lower counter", "lower")
+        Try("a counter that went to zero", "zero")
+        Try("a counter too large for an integer", "huge")
+
+        // A passkey that has never counted may go on saying 0.
+        Passkey passkey = samples:LoadMade()
+        passkey:Load(samples:Get("made.identifier"), samples:Get("made.key"), 0, false)
+        samples:SignIn("a counter that is always zero", passkey, samples:NINES, samples:Get("made.identifier"), "made.zero")
+    end
+
+    action Try(text what, text name)
+        samples:SignIn(what, samples:LoadMade(), samples:NINES, samples:Get("made.identifier"), "made." + name)
+    end
+end

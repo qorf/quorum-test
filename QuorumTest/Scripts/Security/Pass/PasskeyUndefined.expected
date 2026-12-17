@@ -1,0 +1,17 @@
+address: false, []
+signing in after that: refused, The website's address isn't set
+adding, challenge: refused, The challenge isn't one of ours
+adding, browser data: refused, Part of it is missing or too long
+adding, device data: refused, Part of it is missing or too long
+adding, everything: refused, Part of it is missing or too long
+adding, nothing undefined: accepted
+signing in, challenge: refused, The challenge isn't one of ours
+signing in, identifier: refused, It is a different passkey from the one loaded
+signing in, browser data: refused, Part of it is missing or too long
+signing in, device data: refused, Part of it is missing or too long
+signing in, signature: refused, Part of it is missing or too long
+signing in, saved identifier: refused, It is a different passkey from the one loaded
+signing in, both identifiers: refused, It is a different passkey from the one loaded
+signing in, saved public key: refused, The saved public key is a kind we don't accept
+signing in, everything: refused, It is a different passkey from the one loaded
+signing in, nothing undefined: accepted

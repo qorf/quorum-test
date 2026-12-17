@@ -1,0 +1,259 @@
+/*
+    Reading encrypted PDF files with the standard security handler and an
+    empty user password, the common case of a file anyone can open whose
+    printing or copying is restricted. Written before the feature: each
+    check states the correct behavior, so most fail until the reader
+    decrypts. Don't change the fixtures or the .expected file to make a
+    check pass.
+
+    ISO 32000-1 (and ISO 32000-2), 7.6:
+    - 7.6.1 and 7.6.2: with /Encrypt in the trailer, every string and
+      stream in the file is encrypted (except the cross-reference stream
+      and the /Encrypt dictionary itself), so the strings (/Lang, /Title)
+      and the content streams must be decrypted to be read.
+    - 7.6.2, Algorithm 1: RC4 with a 40-bit key (/V 1, /R 2) and a 128-bit
+      key (/V 2, /R 3); Algorithm 1 with the sAlT step: AES-128 (/V 4,
+      /R 4, crypt filter /AESV2).
+    - 7.6.3.3 and 7.6.3.4, Algorithms 2 and 6 (and 7.6.4.3.3 of
+      ISO 32000-2, Algorithms 2.A, 2.B and 11): the empty user password
+      opens all of these files.
+    - ISO 32000-2, 7.6.4.3: AES-256 (/V 5, /R 6, crypt filter /AESV3).
+    - A file whose user password is not empty can't be decrypted without
+      it, so reading it should report a clear problem, not throw.
+
+    The fixtures are Data/Documents/Fixtures/PortableDocument/reading-*.pdf,
+    made by make_reading_fixtures.py there: reading-original.pdf is
+    written by hand, and qpdf (Apache-2.0) encrypts it. The expected text
+    is the original's, confirmed with qpdf --show-encryption and poppler's
+    pdftotext -raw on each encrypted copy.
+
+    The reader's check for fonts that aren't installed is turned off
+    (SetFontsChecked(false)): the fixtures' fonts, such as Helvetica, are
+    installed on some computers and not others, so the problems it notes
+    would differ from one computer to the next.
+    PortableDocumentLineReadingTests checks it.
+*/
+use Libraries.Containers.Array
+use Libraries.System.File
+use Libraries.Data.Documents.Document
+use Libraries.Data.Documents.DocumentProblem
+use Libraries.Data.Formats.PortableDocument.PortableDocumentReader
+use Libraries.Data.Formats.PortableDocument.PortableDocumentDocumentReader
+use Libraries.Data.Formats.PortableDocument.PortableDocumentContentReader
+use Libraries.Data.Formats.PortableDocument.PortableDocumentValue
+use Libraries.Data.Formats.PortableDocument.PortableDocumentTextString
+
+class Main
+    TestResults results
+    text fixtures = "../../Data/Documents/Fixtures/PortableDocument/"
+    text heading = "Reading Test"
+    text words = "Plain words for decryption."
+
+    action Main
+        results:Begin("PDF decryption")
+        CheckFile("reading-original.pdf", "unencrypted original", false)
+        CheckFile("reading-rc4-40.pdf", "RC4 40-bit, R2 (7.6.2)", true)
+        CheckFile("reading-rc4-128.pdf", "RC4 128-bit, R3 (7.6.2)", true)
+        CheckFile("reading-aes-128.pdf", "AES-128, R4, AESV2 (7.6.2)", true)
+        CheckFile("reading-aes-256.pdf", "AES-256, R6, AESV3 (ISO 32000-2, 7.6.4.3)", true)
+        CheckUserPassword()
+        results:Report()
+    end
+
+    /*
+        Reads one file through PortableDocumentReader, the content reader
+        and PortableDocumentDocumentReader, and checks that each gives the
+        original's text.
+    */
+    action CheckFile(text name, text label, boolean encrypted)
+        File file
+        file:SetPath(fixtures + name)
+        PortableDocumentReader reader
+        boolean read = false
+        check
+            read = reader:Read(file)
+        detect failure
+            output label + ": Read unexpected error: " + failure:GetErrorMessage()
+        end
+        results:Check(label + ": PortableDocumentReader:Read reads the file", read)
+        results:Check(label + ": IsEncrypted is " + encrypted, reader:IsEncrypted() = encrypted)
+        CheckStrings(reader, label)
+        CheckContent(reader, label)
+        CheckDocument(file, label)
+    end
+
+    /*
+        Strings are encrypted (7.6.2): the catalog's /Lang and the
+        document information dictionary's /Title.
+    */
+    action CheckStrings(PortableDocumentReader reader, text label)
+        text language = "[unexpected error]"
+        text title = "[unexpected error]"
+        check
+            language = TextOf(reader, reader:GetCatalog(), "Lang")
+        detect failure
+            output label + ": GetCatalog /Lang unexpected error: " + failure:GetErrorMessage()
+        end
+        results:CheckText(label + ": the catalog's /Lang text string", "en-US", language)
+        check
+            PortableDocumentValue trailer = reader:GetTrailer()
+            PortableDocumentValue information = undefined
+            if trailer not= undefined
+                information = reader:Resolve(trailer:Get("Info"))
+            end
+            title = TextOf(reader, information, "Title")
+        detect failure
+            output label + ": /Info /Title unexpected error: " + failure:GetErrorMessage()
+        end
+        results:CheckText(label + ": the /Info dictionary's /Title text string", heading, title)
+    end
+
+    /*
+        Streams are encrypted (7.6.2): the page's content stream shows the
+        paragraph in marked content 1.
+    */
+    action CheckContent(PortableDocumentReader reader, text label)
+        text shown = "[unexpected error]"
+        check
+            PortableDocumentContentReader content
+            content:Read(reader, FirstPage(reader))
+            shown = content:GetText(1)
+        detect failure
+            output label + ": content Read unexpected error: " + failure:GetErrorMessage()
+        end
+        results:CheckText(label + ": the page's content stream, marked content 1", words, shown)
+    end
+
+    /*
+        The whole file read as a Document gives the original's blocks.
+    */
+    action CheckDocument(File file, text label)
+        text blocks = "[unexpected error]"
+        integer problemCount = -1
+        check
+            PortableDocumentDocumentReader documents
+            documents:SetFontsChecked(false)
+            Document document = documents:Read(file)
+            blocks = Blocks(document)
+            problemCount = documents:GetProblems():GetSize()
+        detect failure
+            output label + ": PortableDocumentDocumentReader:Read unexpected error: " + failure:GetErrorMessage()
+        end
+        results:CheckText(label + ": the document's blocks", heading + " | " + words, blocks)
+        results:CheckInteger(label + ": problems reading the document", 0, problemCount)
+    end
+
+    /*
+        A file with the user password "user" can't be decrypted without
+        it. Reading it reports the problem; it doesn't throw.
+    */
+    action CheckUserPassword
+        text label = "a file that needs a user password"
+        File file
+        file:SetPath(fixtures + "reading-user-password.pdf")
+        PortableDocumentReader reader
+        boolean read = true
+        boolean thrown = false
+        check
+            read = reader:Read(file)
+        detect failure
+            thrown = true
+            output label + ": Read unexpected error: " + failure:GetErrorMessage()
+        end
+        results:Check(label + ": PortableDocumentReader:Read doesn't throw", not thrown)
+        results:Check(label + ": Read returns false, since its strings and streams can't be decrypted", not thrown and not read)
+        results:Check(label + ": GetProblem says a password is needed", reader:GetProblem():ToLowerCase():Contains("password"))
+
+        boolean documentThrown = false
+        integer blockCount = -1
+        boolean passwordProblem = false
+        check
+            PortableDocumentDocumentReader documents
+            documents:SetFontsChecked(false)
+            Document document = documents:Read(file)
+            blockCount = document:GetChildCount()
+            Array<DocumentProblem> problems = documents:GetProblems()
+            integer i = 0
+            repeat while i < problems:GetSize()
+                DocumentProblem problem = problems:Get(i)
+                if problem:IsSerious() and problem:GetMessage():ToLowerCase():Contains("password")
+                    passwordProblem = true
+                end
+                i = i + 1
+            end
+        detect failure
+            documentThrown = true
+            output label + ": PortableDocumentDocumentReader:Read unexpected error: " + failure:GetErrorMessage()
+        end
+        results:Check(label + ": PortableDocumentDocumentReader:Read doesn't throw", not documentThrown)
+        results:CheckInteger(label + ": the document is empty", 0, blockCount)
+        results:Check(label + ": a serious problem says a password is needed", passwordProblem)
+    end
+
+    /*
+        A dictionary's text string value, decoded (7.9.2.2), or [missing].
+    */
+    action TextOf(PortableDocumentReader reader, PortableDocumentValue dictionary, text key) returns text
+        if dictionary = undefined or not dictionary:IsDictionary()
+            return "[missing]"
+        end
+        PortableDocumentValue value = reader:Resolve(dictionary:Get(key))
+        if value = undefined or not value:IsString()
+            return "[missing]"
+        end
+        PortableDocumentTextString strings
+        return Readable(strings:Decode(value:GetStringBytes()))
+    end
+
+    /*
+        The text if it is all printable ASCII, as the expected values are;
+        otherwise a description, so undecrypted bytes (which may hold line
+        feeds) don't spill over the following lines.
+    */
+    action Readable(text value) returns text
+        integer i = 0
+        repeat while i < value:GetSize()
+            integer code = value:GetUnicodeInteger(i)
+            if code < 32 or code > 126
+                return "not readable text, " + value:GetSize() + " characters"
+            end
+            i = i + 1
+        end
+        return value
+    end
+
+    /*
+        The first page: the catalog's /Pages, its first kid.
+    */
+    action FirstPage(PortableDocumentReader reader) returns PortableDocumentValue
+        PortableDocumentValue catalog = reader:GetCatalog()
+        if catalog = undefined
+            return undefined
+        end
+        PortableDocumentValue pages = reader:Resolve(catalog:Get("Pages"))
+        if pages = undefined or not pages:IsDictionary()
+            return undefined
+        end
+        PortableDocumentValue kids = reader:Resolve(pages:Get("Kids"))
+        if kids = undefined or not kids:IsArray() or kids:GetItemCount() = 0
+            return undefined
+        end
+        return reader:Resolve(kids:GetItem(0))
+    end
+
+    /*
+        Each top-level block's text, joined with " | ".
+    */
+    action Blocks(Document document) returns text
+        text joined = ""
+        integer i = 0
+        repeat while i < document:GetChildCount()
+            if i > 0
+                joined = joined + " | "
+            end
+            joined = joined + document:GetChild(i):GetText()
+            i = i + 1
+        end
+        return joined
+    end
+end

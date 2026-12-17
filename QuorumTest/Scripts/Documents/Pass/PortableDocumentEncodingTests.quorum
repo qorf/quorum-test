@@ -1,0 +1,101 @@
+/*
+    The text that simple fonts with no ToUnicode CMap show, from their
+    encodings. Written before the feature: each check states the correct
+    behavior, so most fail until the content reader follows a simple
+    font's /Encoding. Don't change the fixture or the .expected file to
+    make a check pass.
+
+    ISO 32000-1 (and ISO 32000-2):
+    - 9.10.2: with no ToUnicode CMap, a simple font's code is mapped to a
+      character through its encoding's glyph name, for the standard
+      encodings and for glyph names in the Adobe standard Latin set.
+    - 9.6.6.1 and Annex D, D.2 (Latin character set and encodings), with
+      the codes in octal: WinAnsiEncoding (223 and 224 quotedblleft and
+      quotedblright, 226 endash, 225 bullet, 200 Euro, 222 quoteright),
+      MacRomanEncoding (322 and 323 quotedblleft and quotedblright, 245
+      bullet, 216 eacute, 320 endash) and StandardEncoding (140 quoteleft,
+      047 quoteright, 252 quotedblleft, 272 quotedblright, 267 bullet, 261
+      endash).
+    - 9.6.6.1: a font with no /Encoding uses its built-in encoding, which
+      for the nonsymbolic standard font Helvetica is StandardEncoding.
+    - 9.6.6.1, Table 114: an encoding dictionary's /Differences replace
+      the codes they name, and /BaseEncoding gives the rest; with no
+      /BaseEncoding, the rest come from the font's built-in encoding.
+    - 9.10.2 and the Adobe Glyph List: uniXXXX names a character by its
+      code point (uni2192 is U+2192), and arrowright and Euro are glyph
+      list names.
+
+    The fixture is Data/Documents/Fixtures/PortableDocument/
+    simple-encodings.pdf, made by make_reading_fixtures.py there; each
+    case is one piece of marked content. The expected text is from the
+    tables in Annex D and the Adobe Glyph List, and agrees with poppler's
+    pdftotext -layout except where pdftotext drops a space after a bullet
+    (cases 11 and 13), which the encodings map to code 32, space.
+*/
+use Libraries.System.File
+use Libraries.Data.Formats.PortableDocument.PortableDocumentReader
+use Libraries.Data.Formats.PortableDocument.PortableDocumentContentReader
+use Libraries.Data.Formats.PortableDocument.PortableDocumentValue
+
+class Main
+    TestResults results
+    text fixtures = "../../Data/Documents/Fixtures/PortableDocument/"
+    PortableDocumentContentReader content
+
+    action Main
+        results:Begin("PDF simple font encodings")
+        File file
+        file:SetPath(fixtures + "simple-encodings.pdf")
+        PortableDocumentReader reader
+        boolean read = false
+        check
+            read = reader:Read(file)
+            content:Read(reader, FirstPage(reader))
+        detect failure
+            output "reading simple-encodings.pdf unexpected error: " + failure:GetErrorMessage()
+        end
+        results:Check("simple-encodings.pdf is read", read)
+
+        results:CheckText("WinAnsiEncoding <93 Quoted 94>: curly double quotes", "“Quoted”", content:GetText(0))
+        results:CheckText("WinAnsiEncoding <41 96 42>: en dash", "A–B", content:GetText(1))
+        results:CheckText("WinAnsiEncoding <95 20 Item>: bullet", "• Item", content:GetText(2))
+        results:CheckText("WinAnsiEncoding <80 35>: euro sign", "€5", content:GetText(3))
+        results:CheckText("WinAnsiEncoding <49 92 6D>: right single quote", "I’m", content:GetText(4))
+        results:CheckText("MacRomanEncoding <D2 Mac D3>: curly double quotes", "“Mac”", content:GetText(5))
+        results:CheckText("MacRomanEncoding <A5 20 Dot>: bullet", "• Dot", content:GetText(6))
+        results:CheckText("MacRomanEncoding <Caf 8E>: e with acute", "Café", content:GetText(7))
+        results:CheckText("MacRomanEncoding <31 D0 32>: en dash", "1–2", content:GetText(8))
+        results:CheckText("no /Encoding, Helvetica's StandardEncoding <60 51 27>: curly single quotes", "‘Q’", content:GetText(9))
+        results:CheckText("StandardEncoding <AA 53 BA>: curly double quotes", "“S”", content:GetText(10))
+        results:CheckText("StandardEncoding <B7 20 50>: bullet", "• P", content:GetText(11))
+        results:CheckText("StandardEncoding <33 B1 34>: en dash", "3–4", content:GetText(12))
+        results:CheckText("/Differences [1 /bullet]: <01 20 4E>", "• N", content:GetText(13))
+        results:CheckText("/Differences [2 /quotedblleft /quotedblright]: <02 44 03>", "“D”", content:GetText(14))
+        results:CheckText("/Differences [4 /uni2192]: <31 04 32>", "1→2", content:GetText(15))
+        results:CheckText("/Differences [65 /B] replaces A: <41>", "B", content:GetText(16))
+        results:CheckText("/BaseEncoding /WinAnsiEncoding gives codes not in /Differences: <93 57 94>", "“W”", content:GetText(17))
+        results:CheckText("/Differences [5 /Euro]: <05 39>", "€9", content:GetText(18))
+        results:CheckText("/Differences [6 /arrowright]: <4C 06>", "L→", content:GetText(19))
+        results:CheckText("/Differences with no /BaseEncoding, over Helvetica's StandardEncoding: <01 60 41 27>", "•‘A’", content:GetText(20))
+        results:Report()
+    end
+
+    /*
+        The first page: the catalog's /Pages, its first kid.
+    */
+    action FirstPage(PortableDocumentReader reader) returns PortableDocumentValue
+        PortableDocumentValue catalog = reader:GetCatalog()
+        if catalog = undefined
+            return undefined
+        end
+        PortableDocumentValue pages = reader:Resolve(catalog:Get("Pages"))
+        if pages = undefined or not pages:IsDictionary()
+            return undefined
+        end
+        PortableDocumentValue kids = reader:Resolve(pages:Get("Kids"))
+        if kids = undefined or not kids:IsArray() or kids:GetItemCount() = 0
+            return undefined
+        end
+        return reader:Resolve(kids:GetItem(0))
+    end
+end

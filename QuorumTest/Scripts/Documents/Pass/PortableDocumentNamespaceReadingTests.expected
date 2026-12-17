@@ -1,0 +1,4 @@
+== Standard types
+types = [Document: chapter=H1, text=P, plain=P, step-one=H2, mystery=mystery, Artifact=Artifact, DocumentFragment=DocumentFragment, float=Aside, custom=H2, P=P]
+== Document
+blocks = [Heading 1 [Chapter Heading], Paragraph [Mapped paragraph.], Paragraph [Name form paragraph.], Heading 2 [Chained heading.], Paragraph [Unmapped text.], Paragraph [Fragment paragraph.], Paragraph [Aside paragraph.], Heading 2 [Default namespace heading.], Paragraph [Standard paragraph.]]

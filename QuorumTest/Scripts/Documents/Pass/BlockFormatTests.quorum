@@ -1,0 +1,198 @@
+/*
+    Checks how paragraphs and headings are set on the page: BlockFormat
+    (alignment, line spacing, space before and after, first line indent)
+    and small capitals in the document model, TextLayout lining lines up
+    (left, centered, right and justified), its line heights and first line
+    indents, and DocumentLayoutBuilder giving blocks what their formats,
+    table cells and small capitals say. FixedTextMeasurer makes every
+    character half its font's size wide, so 16 point text is 8 wide a
+    character and 80 wide fits 10 characters.
+*/
+use Libraries.Containers.Array
+use Libraries.Data.Documents.all
+use Libraries.Interface.Controls.Support.all
+
+class Main
+    TestResults results
+    RichTextConstants constants
+
+    action Main
+        CheckModel()
+        CheckLayout()
+        CheckBuilder()
+        results:Report()
+    end
+
+    action CheckModel
+        results:Begin("Block formats")
+        Paragraph plain
+        results:CheckText("a new paragraph", "Paragraph", plain:GetDebugDescription())
+        results:Check("a new format has no spacing", not plain:GetFormat():HasSpacing())
+        Paragraph set
+        BlockFormat format = set:GetFormat()
+        format:SetAlignment(constants:ALIGN_JUSTIFY)
+        format:SetLineSpacing(1.5)
+        format:SetSpaceBefore(12)
+        format:SetSpaceAfter(0)
+        format:SetFirstLineIndent(18)
+        results:CheckText("a paragraph with every setting", "Paragraph alignment=4 lineSpacing=1.5 spaceBefore=12.0 spaceAfter=0.0 firstLineIndent=18.0", set:GetDebugDescription())
+        results:CheckInteger("the alignment is the format's", constants:ALIGN_JUSTIFY, set:GetAlignment())
+        Paragraph copied = cast(Paragraph, set:Copy())
+        results:CheckText("a copy keeps the format", set:GetDebugDescription(), copied:GetDebugDescription())
+        copied:GetFormat():SetLineSpacing(2)
+        results:Check("a copy's format is its own", set:GetFormat():GetLineSpacing() = 1.5)
+        Heading heading
+        heading:SetLevel(2)
+        heading:GetFormat():SetAlignment(constants:ALIGN_CENTER)
+        results:CheckText("a centered heading", "Heading level=2 alignment=2", heading:GetDebugDescription())
+        StyledSpan span
+        span:SetSmallCaps(true)
+        results:CheckText("a span in small capitals", "StyledSpan smallCaps=true", span:GetDebugDescription())
+        PlainText words
+        words:SetValue("Name")
+        span:Add(words)
+        Paragraph holder
+        holder:Add(span)
+        InlineFlattener flattener
+        Array<TextRun> runs = flattener:GetRuns(holder)
+        results:Check("a run in the span is in small capitals", runs:Get(0):GetStyle():IsSmallCaps())
+    end
+
+    action CheckLayout
+        results:Begin("Lining lines up")
+        TextLayoutBlock centered = Block("one two", constants:ALIGN_CENTER)
+        TextLayout centerLayout = LayOut(centered, 80)
+        results:Check("a centered line starts halfway into the space left", PieceX(centerLayout, 0, 0) = 12)
+        TextLayoutBlock right = Block("one two", constants:ALIGN_RIGHT)
+        TextLayout rightLayout = LayOut(right, 80)
+        results:Check("a line on the right ends at the right edge", PieceX(rightLayout, 0, 0) = 24)
+        TextLayoutBlock left = Block("one two", constants:ALIGN_LEFT)
+        TextLayout leftLayout = LayOut(left, 80)
+        results:Check("a line on the left starts at the left edge", PieceX(leftLayout, 0, 0) = 0)
+
+        TextLayoutBlock justified = Block("one two three four", constants:ALIGN_JUSTIFY)
+        TextLayout justifiedLayout = LayOut(justified, 80)
+        Array<TextLayoutLine> lines = justifiedLayout:GetLines()
+        results:CheckInteger("a justified block's lines", 2, lines:GetSize())
+        results:CheckInteger("a justified line's words", 2, lines:Get(0):GetPieces():GetSize())
+        results:CheckText("its first word", "one ", lines:Get(0):GetPieces():Get(0):GetText())
+        results:Check("its last word ends at the right edge", PieceX(justifiedLayout, 0, 1) = 56)
+        results:Check("the space between them grows", lines:Get(0):GetPieces():Get(0):GetWidth() = 56)
+        results:Check("a justified block's last line stays on the left", PieceX(justifiedLayout, 1, 0) = 0)
+        results:Check("the caret after the space is at the second word", justifiedLayout:GetXOf(4) = 56)
+        results:CheckInteger("a point in the moved word finds its letter", 5, justifiedLayout:GetIndexAt(60, 5))
+
+        TextLayoutBlock indented = Block("one two three four", constants:ALIGN_NONE)
+        indented:SetFirstLineIndent(16)
+        TextLayout indentedLayout = LayOut(indented, 80)
+        results:Check("an indented first line starts at its indent", PieceX(indentedLayout, 0, 0) = 16)
+        results:Check("the next line starts at the left edge", PieceX(indentedLayout, 1, 0) = 0)
+        results:CheckText("the indent leaves less room on the first line", "one two ", indentedLayout:GetLines():Get(0):GetPieces():Get(0):GetText())
+
+        TextLayoutBlock tall = Block("one", constants:ALIGN_NONE)
+        tall:SetLineHeight(1.5)
+        TextLayout tallLayout = LayOut(tall, 80)
+        results:Check("a line height of 1.5 makes 16 point lines 24 high", tallLayout:GetLines():Get(0):GetHeight() = 24)
+        TextLayoutBlock tight = Block("one", constants:ALIGN_NONE)
+        tight:SetLineHeight(0.5)
+        TextLayout tightLayout = LayOut(tight, 80)
+        results:Check("a line is never shorter than its natural height", tightLayout:GetLines():Get(0):GetHeight() = 16)
+    end
+
+    action CheckBuilder
+        results:Begin("Formats in the layout")
+        Document document
+        Paragraph paragraph
+        BlockFormat format = paragraph:GetFormat()
+        format:SetAlignment(constants:ALIGN_CENTER)
+        format:SetLineSpacing(2)
+        format:SetSpaceBefore(12)
+        format:SetSpaceAfter(0)
+        format:SetFirstLineIndent(10)
+        PlainText words
+        words:SetValue("Centered")
+        paragraph:Add(words)
+        document:Add(paragraph)
+
+        Heading heading
+        heading:GetFormat():SetAlignment(constants:ALIGN_RIGHT)
+        PlainText title
+        title:SetValue("Title")
+        heading:Add(title)
+        document:Add(heading)
+
+        Paragraph name
+        StyledSpan span
+        span:SetSmallCaps(true)
+        PlainText letters
+        letters:SetValue("Ab c")
+        span:Add(letters)
+        name:Add(span)
+        document:Add(name)
+
+        Table table
+        TableRow row
+        TableCell cell
+        Paragraph inCell
+        inCell:SetAlignment(constants:ALIGN_RIGHT)
+        PlainText cellWords
+        cellWords:SetValue("9")
+        inCell:Add(cellWords)
+        cell:Add(inCell)
+        row:Add(cell)
+        table:Add(row)
+        document:Add(table)
+
+        DocumentLayoutBuilder builder
+        builder:Build(document, 400)
+        Array<TextLayoutBlock> blocks = builder:GetBlocks()
+        DocumentLayoutStyle style = builder:GetStyle()
+        TextLayoutBlock first = blocks:Get(0)
+        results:CheckInteger("a paragraph's alignment", constants:ALIGN_CENTER, first:GetAlignment())
+        results:Check("its line spacing becomes a line height of 2.4", first:GetLineHeight() = 2 * constants:SINGLE_LINE_HEIGHT)
+        results:Check("its space before is in layout units", first:GetSpaceBefore() = style:GetSizeOfPoints(12))
+        results:Check("its space after is set", first:GetSpaceAfter() = 0)
+        results:Check("its first line indent is in layout units", first:GetFirstLineIndent() = style:GetSizeOfPoints(10))
+        results:CheckInteger("a heading's alignment", constants:ALIGN_RIGHT, blocks:Get(1):GetAlignment())
+
+        TextLayoutBlock capitals = blocks:Get(2)
+        Array<TextLayoutRun> runs = capitals:GetRuns()
+        text drawn = ""
+        integer i = 0
+        repeat while i < runs:GetSize()
+            drawn = drawn + runs:Get(i):GetText()
+            i = i + 1
+        end
+        results:CheckText("small capitals are drawn as capitals", "AB C", drawn)
+        results:CheckInteger("in runs of capitals and lowercase letters", 4, runs:GetSize())
+        results:CheckText("a lowercase run stands for its letters", "b", runs:Get(1):GetActualText())
+        results:Check("and is drawn smaller", runs:Get(1):GetFont():GetSize() < runs:Get(0):GetFont():GetSize())
+        results:CheckText("a capital stands for itself", "", runs:Get(0):GetActualText())
+        results:Check("the plain text keeps the lowercase letters", builder:GetText():Contains("Ab c"))
+        results:CheckInteger("a cell takes its paragraph's alignment", constants:ALIGN_RIGHT, blocks:Get(3):GetAlignment())
+    end
+
+    action Block(text value, integer alignment) returns TextLayoutBlock
+        TextLayoutFont font
+        TextLayoutRun run
+        run:SetText(value)
+        run:SetFont(font)
+        TextLayoutBlock block
+        block:AddRun(run)
+        block:SetAlignment(alignment)
+        return block
+    end
+
+    action LayOut(TextLayoutBlock block, number width) returns TextLayout
+        FixedTextMeasurer measurer
+        Array<TextLayoutBlock> blocks
+        blocks:Add(block)
+        TextLayout layout
+        layout:Layout(blocks, width, measurer)
+        return layout
+    end
+
+    action PieceX(TextLayout layout, integer line, integer piece) returns number
+        return layout:GetLines():Get(line):GetPieces():Get(piece):GetX()
+    end
+end

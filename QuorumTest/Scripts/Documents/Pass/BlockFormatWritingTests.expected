@@ -1,0 +1,27 @@
+== Word
+the file is written = true
+the heading is centered = true
+the paragraph's spacing = true
+its first line indent = true
+it is justified = true
+small capitals = true
+the left indent = true
+== Word read back
+heading alignment = 2
+heading space before = [36.0]
+paragraph alignment = 4
+line spacing = [1.5]
+space before = [6.0]
+space after = [0.0]
+first line indent = [18.0]
+small capitals = true
+left indent = [36.0]
+its first line indent = [18.0]
+== Web
+the heading's style = true
+the paragraph's style = true
+small capitals = true
+the left indent = true
+== PDF
+the file is written = true
+small capitals say what they stand for = true

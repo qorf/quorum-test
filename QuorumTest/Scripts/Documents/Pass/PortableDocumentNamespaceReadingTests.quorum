@@ -1,0 +1,117 @@
+use Libraries.System.File
+use Libraries.Data.Documents.all
+use Libraries.Data.Formats.PortableDocument.PortableDocumentReader
+use Libraries.Data.Formats.PortableDocument.PortableDocumentDocumentReader
+use Libraries.Data.Formats.PortableDocument.PortableDocumentStructureReader
+use Libraries.Data.Formats.PortableDocument.PortableDocumentStructureTree
+use Libraries.Data.Formats.PortableDocument.PortableDocumentStructureNode
+use Libraries.Data.Formats.PortableDocument.PortableDocumentStructureElement
+
+/*
+    Checks how the PDF readers map structure types through PDF 2.0
+    namespaces (ISO 32000-2, 14.7.4):
+
+    - An element's namespace (/NS) role map (/RoleMapNS) maps its type to
+      a type and namespace, step by step, until a standard namespace is
+      reached: PDF 1.7's, PDF 2.0's or MathML's.
+    - A role map entry that is a name alone is a type in the default
+      namespace, PDF 1.7's.
+    - A type its namespace's role map has no entry for is not mapped. The
+      tree's role map (/RoleMap) is for elements with no namespace only.
+    - A type in a standard namespace is standard as it is.
+
+    And how PortableDocumentDocumentReader reads the PDF 2.0 types this
+    gives: an Artifact element's content is not part of the document's
+    text, and DocumentFragment and Aside group the elements inside them.
+
+    The fixture Data/Documents/Fixtures/PortableDocument/structure-namespaces.pdf
+    is made by make_namespace_fixtures.py beside it, which says what each
+    element is. Written on 2026-12-16, before these reader features were
+    built into the library.
+*/
+class Main
+    TestResults results
+    constant text FIXTURE = "../../Data/Documents/Fixtures/PortableDocument/structure-namespaces.pdf"
+
+    action Main
+        File file
+        file:SetPath(FIXTURE)
+
+        results:Begin("Standard types")
+        PortableDocumentReader pdf
+        if not pdf:Read(file)
+            results:Check("the fixture is read", false)
+            results:Report()
+            return now
+        end
+        PortableDocumentStructureReader structure
+        PortableDocumentStructureTree tree = structure:Read(pdf)
+        if tree = undefined or tree:GetChildCount() not= 1
+            results:Check("the tree has one Document element", false)
+            results:Report()
+            return now
+        end
+        results:CheckText("types", "Document: chapter=H1, text=P, plain=P, step-one=H2, mystery=mystery, Artifact=Artifact, DocumentFragment=DocumentFragment, float=Aside, custom=H2, P=P", TypesOf(tree:GetChild(0)))
+
+        results:Begin("Document")
+        PortableDocumentDocumentReader reader
+        reader:SetFontsChecked(false)
+        Document document = reader:Read(file)
+        results:CheckText("blocks", "Heading 1 [Chapter Heading], Paragraph [Mapped paragraph.], Paragraph [Name form paragraph.], Heading 2 [Chained heading.], Paragraph [Unmapped text.], Paragraph [Fragment paragraph.], Paragraph [Aside paragraph.], Heading 2 [Default namespace heading.], Paragraph [Standard paragraph.]", BlocksOf(document))
+        results:Report()
+    end
+
+    /*
+        The type and standard type of an element's child elements, after
+        its own standard type.
+
+        Attribute: Parameter node The element, such as the Document element.
+        Attribute: Returns The types, such as Document: chapter=H1, text=P.
+    */
+    action TypesOf(PortableDocumentStructureNode node) returns text
+        if not (node is PortableDocumentStructureElement)
+            return "not an element"
+        end
+        PortableDocumentStructureElement parentElement = cast(PortableDocumentStructureElement, node)
+        text result = parentElement:GetStandardType() + ":"
+        integer i = 0
+        repeat while i < node:GetChildCount()
+            PortableDocumentStructureNode child = node:GetChild(i)
+            if child is PortableDocumentStructureElement
+                PortableDocumentStructureElement element = cast(PortableDocumentStructureElement, child)
+                if i > 0
+                    result = result + ","
+                end
+                result = result + " " + element:GetType() + "=" + element:GetStandardType()
+            end
+            i = i + 1
+        end
+        return result
+    end
+
+    /*
+        Each block of a document: its kind, a heading's level, and its text
+        in brackets, separated by commas.
+
+        Attribute: Parameter document The document.
+        Attribute: Returns The blocks, such as Heading 1 [Chapter Heading].
+    */
+    action BlocksOf(Document document) returns text
+        text result = ""
+        integer i = 0
+        repeat while i < document:GetChildCount()
+            DocumentNode block = document:GetChild(i)
+            if i > 0
+                result = result + ", "
+            end
+            result = result + block:GetKindName()
+            if block is Heading
+                Heading heading = cast(Heading, block)
+                result = result + " " + heading:GetLevel()
+            end
+            result = result + " [" + block:GetText() + "]"
+            i = i + 1
+        end
+        return result
+    end
+end

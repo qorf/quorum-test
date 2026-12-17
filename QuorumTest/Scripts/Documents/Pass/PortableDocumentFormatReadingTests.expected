@@ -1,0 +1,35 @@
+== Reading how blocks were set
+problems = 0
+blocks = [Paragraph, Paragraph, PageBreak, Paragraph, Paragraph, Paragraph, Paragraph, Paragraph]
+== Title page
+title alignment = 2
+title space before = [120.0]
+title font size = [20.0]
+author alignment = 2
+author space before = [25.5]
+small capitals = [A. Writer]
+== Justified paragraphs
+A alignment = 4
+A line spacing = [1.5]
+A first line indent = [18.0]
+A space before = [0.0]
+A space after = [0.0]
+B alignment = 4
+B line spacing = [1.5]
+B first line indent = [18.0]
+B space before = [0.0]
+emphasized = [slanted]
+strong = [heavy]
+== Other paragraphs
+C alignment = 3
+C line spacing = [0.0]
+C first line indent = [0.0]
+C space before = [31.0]
+D alignment = 0
+D line spacing = [1.5]
+D first line indent = [0.0]
+D space before = [12.0]
+E alignment = 0
+E line spacing = [1.5]
+E first line indent = [0.0]
+E space before = [0.0]

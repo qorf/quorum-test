@@ -1,0 +1,25 @@
+use Libraries.Network.NetworkExchange
+
+// Hashes that start with zeros, which must be kept. MD5 is always 32 digits,
+// SHA-1 is 40, and SHA-256 is 64. zero29, zero26 and zero9 start with one zero,
+// for MD5, SHA-1 and SHA-256, and the rest start with four, in the same order.
+// The expected hashes are from Python.
+class Main
+    NetworkExchange exchange
+
+    action Main
+        Show("zero29")
+        Show("zero26")
+        Show("zero9")
+        Show("zero42953")
+        Show("zero12057")
+        Show("zero65848")
+    end
+
+    action Show(text value)
+        output "[" + value + "]"
+        output "MD5: " + exchange:HashString("MD5", value)
+        output "SHA-1: " + exchange:HashString("SHA-1", value)
+        output "SHA-256: " + exchange:HashString("SHA-256", value)
+    end
+end

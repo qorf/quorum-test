@@ -1,0 +1,35 @@
+use Libraries.Security.Passkey
+
+// Which addresses can be used, and the website's name from each.
+class Main
+    action Main
+        Try("https://www.example.com")
+        Try("https://www.example.com:8443")
+        Try("http://localhost:8080")
+        Try("http://localhost")
+        Try("http://www.example.com")
+        Try("https://www.example.com/")
+        Try("https://www.example.com/page")
+        Try("https://WWW.example.com")
+        Try("https://example")
+        Try("https://user@example.com")
+        Try("http://localhost.example.com")
+        Try(" https://www.example.com")
+        Try("www.example.com")
+        Try("")
+
+        // A quote could change the text that a browser's answer is compared with.
+        text quote = ""
+        quote = quote:GetDoubleQuote()
+        Passkey passkey
+        output "with a quote in it: " + passkey:SetAddress("https://www.example.com" + quote + ",")
+    end
+
+    action Try(text address)
+        Passkey passkey
+        // Start with a good address, to see that a bad one clears it.
+        passkey:SetAddress("https://www.example.org")
+        boolean good = passkey:SetAddress(address)
+        output "[" + address + "]: " + good + ", [" + passkey:GetSite() + "]"
+    end
+end

@@ -1,0 +1,106 @@
+== Reading a tagged file's structure
+fixture problems = 0
+fixture tree = [Document title="First chapter"
+  Heading level=1
+    PlainText "First chapter"
+  Paragraph
+    PlainText "Some text with an "
+    EmphasizedText
+      PlainText "emphasized"
+    PlainText " word and a "
+    StrongText
+      PlainText "strong"
+    PlainText " word."
+  Paragraph
+    PlainText "References:"
+  Paragraph
+    PlainText "[1] Alpha reference."
+  Paragraph
+    PlainText "[2] Beta reference."
+  BulletList
+    ListItem
+      Paragraph
+        PlainText "Bullet one."
+    ListItem
+      Paragraph
+        PlainText "Bullet two."
+  NumberedList start=3
+    ListItem
+      Paragraph
+        PlainText "Item three."
+    ListItem
+      Paragraph
+        PlainText "Item four."
+  PageBreak
+  Heading level=1
+    PlainText "Second chapter"
+  Paragraph
+    PlainText "Text before the figure."
+  Paragraph
+    Image description="A small square." width=100.0 height=100.0 has data=true mediaType="image/png"
+  Paragraph
+    PlainText "Figure 1: A small picture."
+  Paragraph
+    PlainText "Text after the figure."
+  PageBreak
+  Heading level=1
+    PlainText "Third chapter"
+  Paragraph
+    PlainText "Last text."
+  Paragraph
+    PlainText "A soft hyphen splits professional words, and a hyphen splits self-accessibility."
+]
+== Writing and reading back
+the file is written = true
+round trip problems = 0
+round trip tree = [Document title="Title"
+  Heading level=1
+    PlainText "Title"
+  Paragraph
+    PlainText "Plain text and "
+    Link address="https://example.com"
+      PlainText "a link"
+    PlainText "."
+  BulletList
+    ListItem
+      Paragraph
+        PlainText "Apple"
+      NumberedList
+        ListItem
+          Paragraph
+            PlainText "One"
+        ListItem
+          Paragraph
+            PlainText "Two"
+    ListItem
+      Paragraph
+        PlainText "Pear"
+  NumberedList start=3
+    ListItem
+      Paragraph
+        PlainText "Three"
+    ListItem
+      Paragraph
+        PlainText "Four"
+  Table caption="Fruit counted"
+    TableRow header=true
+      TableCell header=true
+        Paragraph
+          PlainText "Name"
+      TableCell header=true
+        Paragraph
+          PlainText "Count"
+    TableRow
+      TableCell
+        Paragraph
+          PlainText "Apples"
+      TableCell
+        Paragraph
+          PlainText "3"
+  BlockQuote
+    Paragraph
+      PlainText "Quoted words."
+  CodeBlock value="integer a = 1"
+  Paragraph
+    PlainText "After."
+]

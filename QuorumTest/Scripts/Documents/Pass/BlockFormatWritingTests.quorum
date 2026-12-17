@@ -1,0 +1,189 @@
+/*
+    Checks that Word, web and PDF files keep how paragraphs and headings
+    are set on the page (BlockFormat) and small capitals. Word gets
+    w:spacing (space before and after in twips, line spacing in 240ths of
+    a line), w:ind with w:firstLine, w:jc and w:smallCaps; web pages get
+    text-align, line-height, margins, text-indent and font-variant; a PDF
+    file says what text drawn in small capitals stands for, in an
+    ActualText entry. A left indent is w:ind's w:left in twips in Word,
+    and margin-left on the web. The Word file is then read back with
+    WordDocumentReader, which must give the same settings and small
+    capitals. The .docx and .pdf files are written in the folder the
+    program runs in.
+*/
+use Libraries.Containers.ByteArray
+use Libraries.Data.Compression.ZipReader
+use Libraries.Data.Documents.all
+use Libraries.Data.Formats.WordDocument.WordDocumentWriter
+use Libraries.Data.Formats.WordDocument.WordDocumentReader
+use Libraries.Data.Formats.WebDocument.WebDocumentWriter
+use Libraries.Data.Formats.PortableDocument.PortableDocumentWriter
+use Libraries.System.File
+use Libraries.Web.Page.Division
+
+class Main
+    TestResults results
+    RichTextConstants constants
+
+    action Main
+        Document document = Sample()
+        CheckWord(document)
+        CheckWeb(document)
+        CheckPortableDocument(document)
+        results:Report()
+    end
+
+    action Sample returns Document
+        Document document
+        document:SetTitle("Formats")
+        Heading heading
+        heading:SetLevel(1)
+        heading:GetFormat():SetAlignment(constants:ALIGN_CENTER)
+        heading:GetFormat():SetSpaceBefore(36)
+        PlainText title
+        title:SetValue("Formats")
+        heading:Add(title)
+        document:Add(heading)
+
+        Paragraph paragraph
+        BlockFormat format = paragraph:GetFormat()
+        format:SetAlignment(constants:ALIGN_JUSTIFY)
+        format:SetLineSpacing(1.5)
+        format:SetSpaceBefore(6)
+        format:SetSpaceAfter(0)
+        format:SetFirstLineIndent(18)
+        PlainText words
+        words:SetValue("Written by ")
+        paragraph:Add(words)
+        StyledSpan span
+        span:SetSmallCaps(true)
+        PlainText name
+        name:SetValue("Ada Lovelace")
+        span:Add(name)
+        paragraph:Add(span)
+        document:Add(paragraph)
+
+        Paragraph indented
+        indented:GetFormat():SetLeftIndent(36)
+        indented:GetFormat():SetFirstLineIndent(18)
+        PlainText set
+        set:SetValue("Set in from the margin.")
+        indented:Add(set)
+        document:Add(indented)
+        return document
+    end
+
+    action CheckWord(Document document)
+        results:Begin("Word")
+        WordDocumentWriter writer
+        File file
+        file:SetPath("formats.docx")
+        results:Check("the file is written", writer:Write(document, file))
+        ZipReader zip
+        text xml = zip:ReadText(file:GetPath(), "word/document.xml")
+        results:Check("the heading is centered", xml:Contains(Quoted("<w:pStyle w:val='Heading1'/><w:spacing w:before='720'/><w:jc w:val='center'/>")))
+        results:Check("the paragraph's spacing", xml:Contains(Quoted("<w:spacing w:before='120' w:after='0' w:line='360' w:lineRule='auto'/>")))
+        results:Check("its first line indent", xml:Contains(Quoted("<w:ind w:firstLine='360'/>")))
+        results:Check("it is justified", xml:Contains(Quoted("<w:jc w:val='both'/>")))
+        results:Check("small capitals", xml:Contains("<w:smallCaps/>"))
+        results:Check("the left indent", xml:Contains(Quoted("<w:ind w:left='720' w:firstLine='360'/>")))
+        CheckWordReading(file)
+    end
+
+    action CheckWordReading(File file)
+        results:Begin("Word read back")
+        WordDocumentReader reader
+        Document document = reader:Read(file)
+        if document:GetChildCount() not= 3
+            results:CheckInteger("blocks", 3, document:GetChildCount())
+            return now
+        end
+        if document:GetChild(0) is Heading
+            Heading heading = cast(Heading, document:GetChild(0))
+            results:CheckInteger("heading alignment", constants:ALIGN_CENTER, heading:GetFormat():GetAlignment())
+            results:CheckText("heading space before", "36.0", "" + heading:GetFormat():GetSpaceBefore())
+        else
+            results:Check("the first block is a heading", false)
+        end
+        BlockFormat format = FormatOf(document:GetChild(1))
+        results:CheckInteger("paragraph alignment", constants:ALIGN_JUSTIFY, format:GetAlignment())
+        results:CheckText("line spacing", "1.5", "" + format:GetLineSpacing())
+        results:CheckText("space before", "6.0", "" + format:GetSpaceBefore())
+        results:CheckText("space after", "0.0", "" + format:GetSpaceAfter())
+        results:CheckText("first line indent", "18.0", "" + format:GetFirstLineIndent())
+        results:Check("small capitals", HasSmallCaps(document:GetChild(1)))
+        BlockFormat indented = FormatOf(document:GetChild(2))
+        results:CheckText("left indent", "36.0", "" + indented:GetLeftIndent())
+        results:CheckText("its first line indent", "18.0", "" + indented:GetFirstLineIndent())
+    end
+
+    /*
+        Returns a paragraph's format, or a new one for another block.
+
+        Attribute: Parameter node The block.
+        Attribute: Returns Its format.
+    */
+    action FormatOf(DocumentNode node) returns BlockFormat
+        if node is Paragraph
+            Paragraph paragraph = cast(Paragraph, node)
+            return paragraph:GetFormat()
+        end
+        BlockFormat none
+        return none
+    end
+
+    /*
+        Returns whether a node holds a StyledSpan with small capitals.
+
+        Attribute: Parameter node The node to search.
+        Attribute: Returns True if one is inside it.
+    */
+    action HasSmallCaps(DocumentNode node) returns boolean
+        integer i = 0
+        repeat while i < node:GetChildCount()
+            DocumentNode child = node:GetChild(i)
+            if child is StyledSpan
+                StyledSpan span = cast(StyledSpan, child)
+                if span:IsSmallCaps()
+                    return true
+                end
+            end
+            if HasSmallCaps(child)
+                return true
+            end
+            i = i + 1
+        end
+        return false
+    end
+
+    action CheckWeb(Document document)
+        results:Begin("Web")
+        WebDocumentWriter writer
+        Division division = writer:Write(document)
+        text html = division:Generate()
+        results:Check("the heading's style", html:Contains(Quoted("'text-align: center; margin-top: 36.0pt'")))
+        results:Check("the paragraph's style", html:Contains(Quoted("'text-align: justify; line-height: 1.8; margin-top: 6.0pt; margin-bottom: 0.0pt; text-indent: 18.0pt'")))
+        results:Check("small capitals", html:Contains("font-variant: small-caps"))
+        results:Check("the left indent", html:Contains("margin-left: 36.0pt; text-indent: 18.0pt"))
+    end
+
+    action CheckPortableDocument(Document document)
+        results:Begin("PDF")
+        PortableDocumentWriter writer
+        File file
+        file:SetPath("formats.pdf")
+        results:Check("the file is written", writer:Write(document, file))
+        text written = file:Read()
+        results:Check("small capitals say what they stand for", written:Contains("/Span << /ActualText"))
+    end
+    /*
+        Returns a text with each single quote made a double quote, since a
+        Quorum text can't hold a double quote directly.
+
+        Attribute: Parameter value The text, such as w:val='both'.
+        Attribute: Returns The text with double quotes.
+    */
+    action Quoted(text value) returns text
+        return value:Replace("'", value:GetDoubleQuote())
+    end
+end

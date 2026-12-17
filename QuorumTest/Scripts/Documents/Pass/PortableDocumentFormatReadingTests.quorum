@@ -1,0 +1,194 @@
+use Libraries.Containers.Array
+use Libraries.System.File
+use Libraries.Data.Documents.all
+use Libraries.Data.Formats.PortableDocument.PortableDocumentDocumentReader
+
+/*
+    Checks that PortableDocumentDocumentReader keeps how a tagged PDF
+    file's blocks were set, so the document can be written again looking
+    like it:
+
+    - Alignment from the structure tree's class map, or from an element's
+      own Layout attribute object.
+    - Line spacing, as a multiple of single spacing, from how far apart a
+      block's lines are drawn.
+    - First line indents, from how far a block's first line starts past
+      its other lines. Right-aligned blocks have none.
+    - The space above each block, less one of its lines, and a page break
+      before a block when the page before it ended early, as a title page
+      does. A full page followed by another has no page break.
+    - Fonts: a font size, an italic font as emphasized text, a bold font as
+      strong text, and a small capitals font as a span with small capitals,
+      none of them tagged as such.
+
+    The fixture Data/Documents/Fixtures/PortableDocument/structure-format.pdf
+    is made by make_format_fixtures.py beside it, which says where each
+    line is drawn; the expected values come from those places. It was
+    written with these reader features, on 2026-12-16.
+
+    The reader's check for fonts that aren't installed is turned off
+    (SetFontsChecked(false)): the fixtures' fonts, such as Helvetica, are
+    installed on some computers and not others, so the problems it notes
+    would differ from one computer to the next.
+    PortableDocumentLineReadingTests checks it.
+*/
+class Main
+    TestResults results
+    RichTextConstants constants
+    constant text FIXTURE = "../../Data/Documents/Fixtures/PortableDocument/structure-format.pdf"
+
+    action Main
+        results:Begin("Reading how blocks were set")
+        File file
+        file:SetPath(FIXTURE)
+        PortableDocumentDocumentReader reader
+        reader:SetFontsChecked(false)
+        Document document = reader:Read(file)
+        results:CheckInteger("problems", 0, reader:GetProblems():GetSize())
+
+        text kinds = ""
+        integer i = 0
+        repeat while i < document:GetChildCount()
+            if i > 0
+                kinds = kinds + ", "
+            end
+            kinds = kinds + document:GetChild(i):GetKindName()
+            i = i + 1
+        end
+        results:CheckText("blocks", "Paragraph, Paragraph, PageBreak, Paragraph, Paragraph, Paragraph, Paragraph, Paragraph", kinds)
+        if document:GetChildCount() not= 8
+            results:Report()
+            return now
+        end
+
+        results:Begin("Title page")
+        BlockFormat title = FormatAt(document, 0)
+        results:CheckInteger("title alignment", constants:ALIGN_CENTER, title:GetAlignment())
+        results:CheckText("title space before", "120.0", "" + title:GetSpaceBefore())
+        StyledSpan titleSpan = FirstSpan(document:GetChild(0), false)
+        if titleSpan not= undefined
+            results:CheckText("title font size", "20.0", "" + titleSpan:GetFontSize())
+        else
+            results:Check("the title has a span", false)
+        end
+        BlockFormat author = FormatAt(document, 1)
+        results:CheckInteger("author alignment", constants:ALIGN_CENTER, author:GetAlignment())
+        results:CheckText("author space before", "25.5", "" + author:GetSpaceBefore())
+        StyledSpan capitals = FirstSpan(document:GetChild(1), true)
+        if capitals not= undefined
+            results:CheckText("small capitals", "A. Writer", capitals:GetText())
+        else
+            results:Check("the author has small capitals", false)
+        end
+
+        results:Begin("Justified paragraphs")
+        CheckBlock(document, 3, "A", constants:ALIGN_JUSTIFY, "1.5", "18.0", "0.0")
+        results:CheckText("A space after", "0.0", "" + FormatAt(document, 3):GetSpaceAfter())
+        CheckBlock(document, 4, "B", constants:ALIGN_JUSTIFY, "1.5", "18.0", "0.0")
+        DocumentNode slanted = FirstOfKind(document:GetChild(3), "EmphasizedText")
+        if slanted not= undefined
+            results:CheckText("emphasized", "slanted", slanted:GetText())
+        else
+            results:Check("A has emphasized text", false)
+        end
+        DocumentNode heavy = FirstOfKind(document:GetChild(3), "StrongText")
+        if heavy not= undefined
+            results:CheckText("strong", "heavy", heavy:GetText())
+        else
+            results:Check("A has strong text", false)
+        end
+
+        results:Begin("Other paragraphs")
+        CheckBlock(document, 5, "C", constants:ALIGN_RIGHT, "0.0", "0.0", "31.0")
+        CheckBlock(document, 6, "D", constants:ALIGN_NONE, "1.5", "0.0", "12.0")
+        CheckBlock(document, 7, "E", constants:ALIGN_NONE, "1.5", "0.0", "0.0")
+        results:Report()
+    end
+
+    /*
+        Prints a block's alignment, line spacing, first line indent and
+        space before.
+
+        Attribute: Parameter document The document.
+        Attribute: Parameter index The block's place among the top blocks.
+        Attribute: Parameter name The block's name in the fixture.
+        Attribute: Parameter alignment The correct alignment.
+        Attribute: Parameter spacing The correct line spacing, as text.
+        Attribute: Parameter indent The correct first line indent, as text.
+        Attribute: Parameter before The correct space before, as text.
+    */
+    action CheckBlock(Document document, integer index, text name, integer alignment, text spacing, text indent, text before)
+        BlockFormat format = FormatAt(document, index)
+        results:CheckInteger(name + " alignment", alignment, format:GetAlignment())
+        results:CheckText(name + " line spacing", spacing, "" + format:GetLineSpacing())
+        results:CheckText(name + " first line indent", indent, "" + format:GetFirstLineIndent())
+        results:CheckText(name + " space before", before, "" + format:GetSpaceBefore())
+    end
+
+    /*
+        Returns the format of a top block that is a paragraph.
+
+        Attribute: Parameter document The document.
+        Attribute: Parameter index The block's place.
+        Attribute: Returns Its format, or a new one if it isn't a paragraph.
+    */
+    action FormatAt(Document document, integer index) returns BlockFormat
+        DocumentNode node = document:GetChild(index)
+        if node is Paragraph
+            Paragraph paragraph = cast(Paragraph, node)
+            return paragraph:GetFormat()
+        end
+        BlockFormat none
+        return none
+    end
+
+    /*
+        Returns the first StyledSpan inside a node, in order.
+
+        Attribute: Parameter node The node to search.
+        Attribute: Parameter smallCaps True to find only one with small
+        capitals.
+        Attribute: Returns The span, or undefined.
+    */
+    action FirstSpan(DocumentNode node, boolean smallCaps) returns StyledSpan
+        integer i = 0
+        repeat while i < node:GetChildCount()
+            DocumentNode child = node:GetChild(i)
+            if child is StyledSpan
+                StyledSpan span = cast(StyledSpan, child)
+                if not smallCaps or span:IsSmallCaps()
+                    return span
+                end
+            end
+            StyledSpan inner = FirstSpan(child, smallCaps)
+            if inner not= undefined
+                return inner
+            end
+            i = i + 1
+        end
+        return undefined
+    end
+
+    /*
+        Returns the first node of a kind inside a node, in order.
+
+        Attribute: Parameter node The node to search.
+        Attribute: Parameter kind The kind's name, such as StrongText.
+        Attribute: Returns The node, or undefined.
+    */
+    action FirstOfKind(DocumentNode node, text kind) returns DocumentNode
+        integer i = 0
+        repeat while i < node:GetChildCount()
+            DocumentNode child = node:GetChild(i)
+            if child:GetKindName() = kind
+                return child
+            end
+            DocumentNode inner = FirstOfKind(child, kind)
+            if inner not= undefined
+                return inner
+            end
+            i = i + 1
+        end
+        return undefined
+    end
+end

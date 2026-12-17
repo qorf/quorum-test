@@ -1,0 +1,37 @@
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Interface.Controls.Charts.ScatterPlot
+
+/*
+    Saves a scatter plot with its regression line as a tagged PDF with
+    ChartPortableDocumentWriter, reads it back and prints the file's page,
+    language and structure tree, through Scripts/Charts/Support/ChartPortableDocumentCheck.quorum.
+    A window shows the chart while it is laid out and closes by itself.
+
+    The data is imaginary: rain and sun for four months.
+    Each point is a month: sun across, rain up.
+
+    The chart shows its regression line (ShowLinearRegression). In the
+    chart's keyboard tree, each point leads to the line; the PDF lists it
+    once, after the points, with the chart's words for it: its name and
+    its equation. Each point's description says how far it is from the
+    line. Written 2026-12-17.
+*/
+class Main
+    action Main
+        check
+            text lf = ""
+            lf = lf:GetLineFeed()
+            DataFrame frame
+            frame:LoadFromCommaSeparatedValue("Month,Rain,Sun" + lf + "April,3,6" + lf + "May,5,4" + lf + "June,2,8" + lf + "July,4,7" + lf)
+            frame:AddSelectedColumns("Sun")
+            frame:AddSelectedColumns("Rain")
+            ScatterPlot chart = frame:ScatterPlot()
+            chart:ShowLinearRegression(true)
+            chart:SetTitle("Rainfall")
+            ChartPortableDocumentCheck pdf
+            pdf:Check(chart, "ScatterRegression")
+        detect e
+            output "ScatterRegression unexpected error: " + e:GetErrorMessage()
+        end
+    end
+end

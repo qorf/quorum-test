@@ -1,0 +1,5 @@
+use Libraries.Security.Passkey
+
+Passkey passkey
+passkey:SetAddress("https://www.example.com:8443")
+output passkey:GetSite()

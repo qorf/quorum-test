@@ -1,0 +1,13 @@
+== PDF form XObjects
+form-xobjects.pdf is read = true
+the page's own text, marked content 2 = [Form XObjects]
+page marked content 0 holds the text Fm1 draws (8.10.1, 14.6) = [Inside a form]
+page marked content 1 holds the text of Fm3, nested in Fm2 = [Nested form text]
+Fm1's text x, after its /Matrix and the cm (8.10.2) = [115.00]
+Fm1's text y = [162.00]
+nested Fm3's text x, after both /Matrix entries = [120.00]
+nested Fm3's text y = [362.00]
+nested Fm3's text size, scaled 2 by its /Matrix = [24.00]
+Fm4's text, in its own marked content, x = [72.00]
+Fm4's text y = [492.00]
+the document's blocks, with the forms' text and the MCR with /Stm (14.7.4.3) = [Form XObjects | Inside a form | Nested form text | Form own MCID]

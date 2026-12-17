@@ -1,0 +1,76 @@
+use Libraries.Containers.Array
+use Libraries.Containers.HashTable
+use Libraries.Security.Passkey
+use Libraries.System.File
+
+/*
+    Shared by the Passkey scripts. It reads the made-up values in
+    Data/Security/passkeys.txt, and prints one line for each check: what was
+    tried, whether it was accepted, and if not, why.
+*/
+class PasskeySamples
+    // 32 bytes that are all 7, 8, 9 or 10, as Passkey writes a challenge.
+    public constant text SEVENS = "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc"
+    public constant text EIGHTS = "CAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg"
+    public constant text NINES = "CQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQk"
+    public constant text TENS = "CgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgo"
+    public constant text CHROME_ADDRESS = "http://localhost:8807"
+    public constant text MADE_ADDRESS = "https://www.example.com"
+
+    HashTable<text, text> values
+
+    on create
+        File file
+        file:SetPath("../../Data/Security/passkeys.txt")
+        text lineFeed = ""
+        Array<text> lines = file:Read():Split(lineFeed:GetLineFeed())
+        integer i = 0
+        repeat while i < lines:GetSize()
+            text line = lines:Get(i):Trim()
+            integer equals = line:IndexOf("=")
+            if equals > 0 and not line:StartsWith("#")
+                values:Add(line:GetSubtext(0, equals), line:GetSubtext(equals + 1, line:GetSize()))
+            end
+            i = i + 1
+        end
+    end
+
+    /* A value by its name. A name that isn't there stops the script, so a typing mistake can't look like a refusal. */
+    action Get(text name) returns text
+        if not values:HasKey(name)
+            alert("There is no sample named " + name)
+        end
+        return values:GetValue(name)
+    end
+
+    /* A passkey from Chrome, as a website would load it before its first sign-in. The name is one or synced. */
+    action LoadChrome(text name) returns Passkey
+        Passkey passkey
+        passkey:SetAddress(CHROME_ADDRESS)
+        passkey:Load(Get(name + ".identifier"), Get(name + ".key"), 1, name = "synced")
+        return passkey
+    end
+
+    /* The passkey from MakePasskeys.java, after 5 uses. */
+    action LoadMade returns Passkey
+        Passkey passkey
+        passkey:SetAddress(MADE_ADDRESS)
+        passkey:Load(Get("made.identifier"), Get("made.key"), 5, false)
+        return passkey
+    end
+
+    /* Signs in with the browser, device and signature values that start with this name. */
+    action SignIn(text what, Passkey passkey, text challenge, text identifier, text name)
+        boolean accepted = passkey:CheckSignIn(challenge, identifier, Get(name + ".browser"), Get(name + ".device"), Get(name + ".signature"))
+        Show(what, accepted, passkey)
+    end
+
+    action Show(text what, boolean accepted, Passkey passkey)
+        if accepted
+            // A good check must clear the reason from any earlier one.
+            output what + ": accepted" + passkey:GetProblem()
+        else
+            output what + ": refused, " + passkey:GetProblem()
+        end
+    end
+end

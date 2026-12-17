@@ -1,0 +1,14 @@
+one, another identifier: refused, It is a different passkey from the one loaded
+one, nothing loaded: refused, It is a different passkey from the one loaded
+one, nothing loaded and no identifier: refused, It is a different passkey from the one loaded
+one, someone else's public key: refused, The signature is wrong
+one, an unknown kind of key: refused, The saved public key is a kind we don't accept
+one, sync changed: refused, Whether the passkey can sync has changed
+one, an old counter: refused, The counter didn't go up, so there may be a copy of this passkey
+synced, another identifier: refused, It is a different passkey from the one loaded
+synced, nothing loaded: refused, It is a different passkey from the one loaded
+synced, nothing loaded and no identifier: refused, It is a different passkey from the one loaded
+synced, someone else's public key: refused, The signature is wrong
+synced, an unknown kind of key: refused, The saved public key is a kind we don't accept
+synced, sync changed: refused, Whether the passkey can sync has changed
+synced, an old counter: refused, The counter didn't go up, so there may be a copy of this passkey

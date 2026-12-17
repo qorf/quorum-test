@@ -1,0 +1,78 @@
+package Libraries.Language.Compile.Test
+
+use Libraries.Containers.Array
+use Libraries.Testing.QuorumTest
+use Libraries.Testing.ScriptCheck
+
+/*
+Tests Libraries.Security.Passkey, which checks passkeys on a server. Each
+script prints one line per case, with the reason for each refusal, so a case
+can't pass by being refused for the wrong reason.
+
+The scripts use made-up passkeys from Data/Security/passkeys.txt, so they need
+no browser or device. MakePasskeys.java, beside that file, says where the
+values came from. The PasskeyExample scripts are copies of the examples in
+Passkey's documentation, so change both together.
+
+Passkey works only in programs that run on Java, so these run on bytecode.
+
+This is the first tester in the Security group. To add another, put its
+scripts in Scripts/Security and add it to TesterCatalog and QuorumTest.
+*/
+class PasskeyTester
+    QuorumTest suite = undefined
+    ScriptCheck scripts
+    text path = "Scripts/Security/Pass/"
+    text supportPath = "Scripts/Security/Support/"
+
+    action Test
+        scripts:SetSuite(suite)
+        Check("PasskeyAccepted")
+        Check("PasskeyAddresses")
+        Check("PasskeyBadNew")
+        Check("PasskeyChallenges")
+        Check("PasskeyDamaged")
+        Check("PasskeyMissingValues")
+        Check("PasskeyRS256")
+        Check("PasskeySignedButWrong")
+        Check("PasskeyUndefined")
+        Check("PasskeyWrongPasskey")
+        Check("PasskeyWrongRequest")
+
+        // GenerateChallenge's example isn't here, because what it prints is
+        // different every time. PasskeyChallenges tests that action.
+        CheckExample("CanSync")
+        CheckExample("CheckNew")
+        CheckExample("CheckSignIn")
+        CheckExample("Class")
+        CheckExample("GetCounter")
+        CheckExample("GetIdentifier")
+        CheckExample("GetProblem")
+        CheckExample("GetPublicKey")
+        CheckExample("GetSite")
+        CheckExample("Load")
+        CheckExample("SetAddress")
+    end
+
+    private action Check(text name)
+        Array<text> helpers
+        helpers:Add(supportPath + "PasskeySamples.quorum")
+        scripts:Check(path + name, helpers, false, false)
+    end
+
+    private action CheckExample(text name)
+        scripts:Check(path + "PasskeyExample" + name, false, false)
+    end
+
+    action GetName returns text
+        return "Passkey Tests"
+    end
+
+    action GetCompilerTestSuite returns QuorumTest
+        return suite
+    end
+
+    action SetCompilerTestSuite(QuorumTest suite)
+        me:suite = suite
+    end
+end

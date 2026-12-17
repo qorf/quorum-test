@@ -1,0 +1,38 @@
+== Reading where text was set
+problems = 0
+blocks = [Heading, Paragraph, Paragraph, Paragraph, Paragraph, PageBreak, Paragraph, Paragraph, PageBreak, Paragraph, Paragraph]
+== Alignment inside a heading
+H text = [A Centered Title]
+H alignment = 2
+== Layout attributes
+A alignment = 1
+A space before = [24.0]
+A space after = [6.0]
+A left indent = [36.0]
+A first line indent = [18.0]
+== Left indents from where lines start
+B left indent = [0.0]
+C left indent = [45.0]
+C first line indent = [0.0]
+== Actual text
+D text = [By Ada Lovelace and friends.]
+small capitals = [da]
+small capitals size = [12.0]
+== A page with no tags
+first line = [Copyright 2026 A. Writer]
+first line alignment = 2
+second line = [All rights reserved.]
+second line alignment = 2
+== A page starting with a picture
+F holds only a picture = true
+E text = [Text below the picture, which starts this page.]
+== Writing and reading back
+the file is written = true
+problems = 0
+blocks = [Heading, Paragraph]
+alignment = 2
+space before = [12.0]
+left indent = [20.0]
+first line indent = [10.0]
+text = [Written by Ada Lovelace]
+small capitals = true

@@ -1,0 +1,36 @@
+use Libraries.Security.Passkey
+
+// Good answers, given to the wrong request: another challenge or website, or
+// adding and signing in swapped.
+class Main
+    PasskeySamples samples
+
+    action Main
+        Try("one")
+        Try("synced")
+    end
+
+    action Try(text name)
+        text identifier = samples:Get(name + ".identifier")
+        text first = name + ".first"
+        samples:SignIn(name + ", another challenge", samples:LoadChrome(name), samples:EIGHTS, identifier, first)
+        samples:SignIn(name + ", an empty challenge", samples:LoadChrome(name), "", identifier, first)
+
+        Passkey elsewhere = samples:LoadChrome(name)
+        elsewhere:SetAddress(samples:MADE_ADDRESS)
+        samples:SignIn(name + ", another website", elsewhere, samples:NINES, identifier, first)
+
+        // A bad address must not leave the good one in place.
+        Passkey nowhere = samples:LoadChrome(name)
+        nowhere:SetAddress("http://www.example.com")
+        samples:SignIn(name + ", no address", nowhere, samples:NINES, identifier, first)
+
+        Passkey signing = samples:LoadChrome(name)
+        boolean accepted = signing:CheckSignIn(samples:SEVENS, identifier, samples:Get(name + ".new.browser"), samples:Get(first + ".device"), samples:Get(first + ".signature"))
+        samples:Show(name + ", adding used to sign in", accepted, signing)
+
+        Passkey adding = samples:LoadChrome(name)
+        accepted = adding:CheckNew(samples:NINES, samples:Get(first + ".browser"), samples:Get(name + ".new.device"))
+        samples:Show(name + ", signing in used to add", accepted, adding)
+    end
+end

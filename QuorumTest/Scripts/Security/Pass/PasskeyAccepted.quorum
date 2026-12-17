@@ -1,0 +1,32 @@
+use Libraries.Security.Passkey
+
+// Passkeys from Chrome's pretend device: adding each one, what it gives to
+// save, and two sign-ins in a row.
+class Main
+    PasskeySamples samples
+
+    action Main
+        Try("one")
+        Try("synced")
+    end
+
+    action Try(text name)
+        Passkey passkey
+        passkey:SetAddress(samples:CHROME_ADDRESS)
+        boolean added = passkey:CheckNew(samples:SEVENS, samples:Get(name + ".new.browser"), samples:Get(name + ".new.device"))
+        samples:Show(name + ", adding", added, passkey)
+        // What Chrome itself said the identifier and public key are.
+        output name + ", identifier matches: " + (passkey:GetIdentifier() = samples:Get(name + ".identifier"))
+        output name + ", public key matches: " + (passkey:GetPublicKey() = samples:Get(name + ".key"))
+        output name + ", can sync: " + passkey:CanSync()
+        output name + ", counter: " + passkey:GetCounter()
+
+        text identifier = passkey:GetIdentifier()
+        samples:SignIn(name + ", first sign-in", passkey, samples:NINES, identifier, name + ".first")
+        output name + ", counter: " + passkey:GetCounter()
+        samples:SignIn(name + ", second sign-in", passkey, samples:TENS, identifier, name + ".second")
+        output name + ", counter: " + passkey:GetCounter()
+        samples:SignIn(name + ", the first one again", passkey, samples:NINES, identifier, name + ".first")
+        output name + ", counter: " + passkey:GetCounter()
+    end
+end

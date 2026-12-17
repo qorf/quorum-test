@@ -1,0 +1,254 @@
+use Libraries.Containers.Array
+use Libraries.System.File
+use Libraries.Data.Documents.all
+use Libraries.Data.Formats.PortableDocument.PortableDocumentDocumentReader
+use Libraries.Data.Formats.PortableDocument.PortableDocumentWriter
+
+/*
+    Checks that PortableDocumentDocumentReader turns a tagged PDF file's
+    structure into the document's own structure, not just headings and
+    paragraphs:
+
+    - Lists become bulleted or numbered lists, numbered from their first
+      label. A list whose labels are neither bullets nor numbers, such as
+      [1], keeps each label as text at the start of its item's paragraph.
+    - Tables become tables, with their caption, header cells and rows.
+    - Em and Strong become emphasized and strong text, even when the role
+      map maps them to Span, as LaTeX's files do. Link becomes a link with
+      its annotation's address. Code becomes a code block. BlockQuote
+      becomes a block quote. Neighboring pieces of plain text join.
+    - A figure tagged out of place, after text on a later page, moves to
+      where it is drawn: after the last block above it on its page.
+    - A heading level whose headings each start a new page gets a page
+      break before each of them.
+    - A caption's label and text make one paragraph.
+    - A word broken across lines by a soft hyphen or a hyphen is joined
+      again: the soft hyphen goes, the hyphen stays, and no space is
+      added.
+
+    The fixture Data/Documents/Fixtures/PortableDocument/structure-layout.pdf
+    is made by make_structure_fixtures.py beside it, which says what it
+    holds. The round trip writes a document with PortableDocumentWriter
+    and reads it back; it leaves out strong, emphasized and inline code
+    text, which the writer doesn't tag.
+
+    Pictures are printed without their data's size, which depends on the
+    PNG encoder; whether a picture has data is printed instead.
+
+    Trees are printed and compared by their structure only: the styled
+    spans that keep each run's font are left out, with their text kept in
+    their place, and so are the paragraphs', headings' and cells' format
+    settings (alignment, spacing and indents). Fonts depend on what the
+    writer finds installed, and PortableDocumentFormatReadingTests checks
+    formats on a fixture of its own.
+
+    The reader's check for fonts that aren't installed is turned off
+    (SetFontsChecked(false)): the fixtures' fonts, such as Helvetica, are
+    installed on some computers and not others, so the problems it notes
+    would differ from one computer to the next.
+    PortableDocumentLineReadingTests checks it.
+*/
+class Main
+    TestResults results
+    constant text FIXTURE = "../../Data/Documents/Fixtures/PortableDocument/structure-layout.pdf"
+    constant text WRITTEN = "structure-round-trip.pdf"
+    constant text SPAN_START = "StyledSpan"
+    constant text FORMAT_SETTINGS = "alignment=,lineSpacing=,spaceBefore=,spaceAfter=,firstLineIndent=,leftIndent="
+    constant text FORMATTED_NODES = "Paragraph,Heading,TableCell"
+    constant text LIST_SEPARATOR = ","
+    constant integer INDENT_STEP = 2
+
+    action Main
+        Fixture()
+        RoundTrip()
+        results:Report()
+    end
+
+    /*
+        Reads the fixture and prints its tree.
+    */
+    action Fixture
+        results:Begin("Reading a tagged file's structure")
+        File file
+        file:SetPath(FIXTURE)
+        PortableDocumentDocumentReader reader
+        reader:SetFontsChecked(false)
+        Document document = reader:Read(file)
+        results:CheckInteger("fixture problems", 0, reader:GetProblems():GetSize())
+        output "fixture tree = [" + Outline(document) + "]"
+    end
+
+    /*
+        Writes a document as a PDF file, reads it back, and checks the tree
+        read back is the one written, with the title the reader takes from
+        the first heading.
+    */
+    action RoundTrip
+        results:Begin("Writing and reading back")
+        Document document
+        document:Heading(1, "Title")
+        document:Paragraph("Plain text and "):Link("a link", "https://example.com"):Text(".")
+        document:BulletList()
+        document:ListItem("Apple")
+        document:NestedNumberedList()
+        document:ListItem("One")
+        document:ListItem("Two")
+        document:EndNestedList()
+        document:ListItem("Pear")
+        NumberedList numbers = document:NumberedList()
+        numbers:SetStart(3)
+        document:ListItem("Three")
+        document:ListItem("Four")
+        Table table
+        table:SetCaption("Fruit counted")
+        TableRow header
+        header:SetHeader(true)
+        header:Add(Cell("Name", true))
+        header:Add(Cell("Count", true))
+        table:Add(header)
+        TableRow row
+        row:Add(Cell("Apples", false))
+        row:Add(Cell("3", false))
+        table:Add(row)
+        document:AddBlock(table)
+        BlockQuote quote
+        quote:Add(Words("Quoted words."))
+        document:AddBlock(quote)
+        document:CodeBlock("", "integer a = 1")
+        document:Paragraph("After.")
+
+        File file
+        file:SetPath(WRITTEN)
+        PortableDocumentWriter writer
+        writer:SetLanguage("en-US")
+        results:Check("the file is written", writer:Write(document, file))
+        PortableDocumentDocumentReader reader
+        reader:SetFontsChecked(false)
+        Document again = reader:Read(file)
+        results:CheckInteger("round trip problems", 0, reader:GetProblems():GetSize())
+        document:SetTitle("Title")
+        results:CheckText("round trip tree", Outline(document), Outline(again))
+        if file:Exists()
+            file:Delete()
+        end
+    end
+
+    /*
+        A table cell holding one paragraph.
+
+        Attribute: Parameter words The cell's text.
+        Attribute: Parameter heading Whether it is a header cell.
+        Attribute: Returns The cell.
+    */
+    action Cell(text words, boolean heading) returns TableCell
+        TableCell cell
+        cell:SetHeader(heading)
+        cell:Add(Words(words))
+        return cell
+    end
+
+    /*
+        A paragraph holding plain text.
+
+        Attribute: Parameter words The text.
+        Attribute: Returns The paragraph.
+    */
+    action Words(text words) returns Paragraph
+        Paragraph paragraph
+        PlainText plain
+        plain:SetValue(words)
+        paragraph:Add(plain)
+        return paragraph
+    end
+
+    /*
+        The document's tree, as ToDebugText gives it, except that a picture
+        says whether it has data instead of how many bytes, and that styled
+        spans and format settings are left out (see the class comment).
+
+        Attribute: Parameter document The document.
+        Attribute: Returns The tree as text.
+    */
+    action Outline(Document document) returns text
+        text tree = ""
+        text lineFeed = tree:GetLineFeed()
+        Array<text> lines = document:ToDebugText():Split(lineFeed)
+        Array<integer> spanIndents
+        integer i = 0
+        repeat while i < lines:GetSize()
+            text line = lines:Get(i)
+            integer indent = Indent(line)
+            repeat while not spanIndents:IsEmpty() and spanIndents:Get(spanIndents:GetSize() - 1) >= indent
+                spanIndents:RemoveFromEnd()
+            end
+            text content = line:GetSubtext(indent)
+            if content:StartsWith(SPAN_START + " ") or content = SPAN_START
+                spanIndents:Add(indent)
+            elseif not line:IsEmpty()
+                integer data = content:IndexOf(" data=")
+                if data >= 0
+                    integer bytes = content:IndexOf(" bytes", data)
+                    content = content:GetSubtext(0, data) + " has data=true" + content:GetSubtext(bytes + 6)
+                end
+                content = WithoutFormat(content)
+                integer kept = indent - INDENT_STEP * spanIndents:GetSize()
+                text spaces = ""
+                integer s = 0
+                repeat while s < kept
+                    spaces = spaces + " "
+                    s = s + 1
+                end
+                tree = tree + spaces + content + lineFeed
+            end
+            i = i + 1
+        end
+        return tree
+    end
+
+    /*
+        How many spaces start a line.
+
+        Attribute: Parameter line The line.
+        Attribute: Returns The number of leading spaces.
+    */
+    action Indent(text line) returns integer
+        integer count = 0
+        repeat while count < line:GetSize() and line:GetCharacter(count) = " "
+            count = count + 1
+        end
+        return count
+    end
+
+    /*
+        A paragraph's, heading's or cell's line without its format
+        settings, which come last on the line. Other lines are unchanged.
+
+        Attribute: Parameter content The line without its indent.
+        Attribute: Returns The line without format settings.
+    */
+    action WithoutFormat(text content) returns text
+        Array<text> nodes = FORMATTED_NODES:Split(LIST_SEPARATOR)
+        boolean formatted = false
+        integer n = 0
+        repeat while n < nodes:GetSize()
+            if content = nodes:Get(n) or content:StartsWith(nodes:Get(n) + " ")
+                formatted = true
+            end
+            n = n + 1
+        end
+        if not formatted
+            return content
+        end
+        Array<text> settings = FORMAT_SETTINGS:Split(LIST_SEPARATOR)
+        integer cut = content:GetSize()
+        n = 0
+        repeat while n < settings:GetSize()
+            integer place = content:IndexOf(settings:Get(n))
+            if place > 0 and place - 1 < cut
+                cut = place - 1
+            end
+            n = n + 1
+        end
+        return content:GetSubtext(0, cut)
+    end
+end

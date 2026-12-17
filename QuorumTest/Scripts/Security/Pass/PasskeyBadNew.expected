@@ -1,0 +1,19 @@
+one, a key that isn't on the curve: refused, The public key isn't a real one
+one, person not checked: refused, The device didn't check who was there
+one, an extra byte: refused, The public key is the wrong size
+one, cut short: accepted 0 of 219
+synced, a key that isn't on the curve: refused, The public key isn't a real one
+synced, person not checked: refused, The device didn't check who was there
+synced, an extra byte: refused, The public key is the wrong size
+synced, cut short: accepted 0 of 219
+the usual kind: accepted
+extra information: accepted
+the longest identifier: accepted
+an identifier that is too long: refused, The identifier's size is wrong
+no identifier: refused, The identifier's size is wrong
+an identifier longer than what was sent: refused, The identifier's size is wrong
+no key: refused, There is no new passkey in it
+a key that the flags don't mention: refused, There is no new passkey in it
+a key that stops too soon: refused, There is no new passkey in it
+an Ed25519 key: refused, The public key is a kind we don't accept
+an RSA key of 1024 bits: refused, The public key is a kind we don't accept

@@ -1,0 +1,14 @@
+== Reading lines
+problems = 1
+missing font = [The font Quorum Test Missing is used in the file but isn't installed on this computer, so its text will be drawn in another font.]
+== Headings
+chapter pieces = [StyledSpan, LineBreak, StyledSpan]
+chapter text = [Chapter 1Introduction]
+the chapter is bold = true
+the plain title is in the regular weight = true
+== Joining lines and runs
+soft hyphen = [A word broken by a soft hyphen joins again.]
+hyphen = [A well-known word keeps its hyphen.]
+runs = [Plain and bold]
+strong = [bold]
+missing font text = [Text in a missing font.]

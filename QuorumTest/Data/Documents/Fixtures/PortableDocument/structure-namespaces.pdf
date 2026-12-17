@@ -1,0 +1,115 @@
+%PDF-2.0
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 3 0 R /MarkInfo << /Marked true >> >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [6 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /StructTreeRoot /K [11 0 R] /RoleMap << /chapter /P /text /H3 /mystery /H4 /custom /H2 >> /Namespaces [7 0 R 8 0 R 10 0 R 9 0 R] >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding /FirstChar 32 /LastChar 126 /Widths [278 278 355 556 556 889 667 191 333 333 389 584 278 333 278 278 556 556 556 556 556 556 556 556 556 556 278 278 584 584 584 556 1015 667 667 722 722 667 611 778 722 278 500 667 556 833 722 778 667 778 722 667 611 722 667 944 667 667 611 278 278 278 469 556 333 556 556 500 556 556 278 556 556 222 222 500 222 833 556 556 556 556 333 500 278 556 500 722 500 500 500 334 260 334 584] >>
+endobj
+5 0 obj
+<<  /Length 806 >>
+stream
+/P <</MCID 0>> BDC BT /F1 12 Tf 1 0 0 1 72 720 Tm (Chapter Heading) Tj ET EMC
+/P <</MCID 1>> BDC BT /F1 12 Tf 1 0 0 1 72 696 Tm (Mapped paragraph.) Tj ET EMC
+/P <</MCID 2>> BDC BT /F1 12 Tf 1 0 0 1 72 672 Tm (Name form paragraph.) Tj ET EMC
+/P <</MCID 3>> BDC BT /F1 12 Tf 1 0 0 1 72 648 Tm (Chained heading.) Tj ET EMC
+/P <</MCID 4>> BDC BT /F1 12 Tf 1 0 0 1 72 624 Tm (Unmapped text.) Tj ET EMC
+/P <</MCID 5>> BDC BT /F1 12 Tf 1 0 0 1 72 600 Tm (Artifact text.) Tj ET EMC
+/P <</MCID 6>> BDC BT /F1 12 Tf 1 0 0 1 72 576 Tm (Fragment paragraph.) Tj ET EMC
+/P <</MCID 7>> BDC BT /F1 12 Tf 1 0 0 1 72 552 Tm (Aside paragraph.) Tj ET EMC
+/P <</MCID 8>> BDC BT /F1 12 Tf 1 0 0 1 72 528 Tm (Default namespace heading.) Tj ET EMC
+/P <</MCID 9>> BDC BT /F1 12 Tf 1 0 0 1 72 504 Tm (Standard paragraph.) Tj ET EMC
+
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>
+endobj
+7 0 obj
+<< /Type /Namespace /NS (http://iso.org/pdf2/ssn) >>
+endobj
+8 0 obj
+<< /Type /Namespace /NS (http://iso.org/pdf/ssn) >>
+endobj
+9 0 obj
+<< /Type /Namespace /NS (https://example.org/ns/two) /RoleMapNS << /step-two [/H2 7 0 R] >> >>
+endobj
+10 0 obj
+<< /Type /Namespace /NS (https://example.org/ns/one) /RoleMapNS << /chapter [/H1 7 0 R] /text [/P 7 0 R] /float [/Aside 7 0 R] /plain /P /step-one [/step-two 9 0 R] >> >>
+endobj
+11 0 obj
+<< /Type /StructElem /S /Document /NS 7 0 R /P 3 0 R /K [12 0 R 13 0 R 14 0 R 15 0 R 16 0 R 17 0 R 18 0 R 20 0 R 22 0 R 23 0 R] >>
+endobj
+12 0 obj
+<< /Type /StructElem /S /chapter /NS 10 0 R /P 11 0 R /Pg 6 0 R /K [0] >>
+endobj
+13 0 obj
+<< /Type /StructElem /S /text /NS 10 0 R /P 11 0 R /Pg 6 0 R /K [1] >>
+endobj
+14 0 obj
+<< /Type /StructElem /S /plain /NS 10 0 R /P 11 0 R /Pg 6 0 R /K [2] >>
+endobj
+15 0 obj
+<< /Type /StructElem /S /step-one /NS 10 0 R /P 11 0 R /Pg 6 0 R /K [3] >>
+endobj
+16 0 obj
+<< /Type /StructElem /S /mystery /NS 10 0 R /P 11 0 R /Pg 6 0 R /K [4] >>
+endobj
+17 0 obj
+<< /Type /StructElem /S /Artifact /NS 7 0 R /P 11 0 R /Pg 6 0 R /K [5] >>
+endobj
+18 0 obj
+<< /Type /StructElem /S /DocumentFragment /NS 7 0 R /P 11 0 R /K [19 0 R] >>
+endobj
+19 0 obj
+<< /Type /StructElem /S /P /NS 7 0 R /P 18 0 R /Pg 6 0 R /K [6] >>
+endobj
+20 0 obj
+<< /Type /StructElem /S /float /NS 10 0 R /P 11 0 R /K [21 0 R] >>
+endobj
+21 0 obj
+<< /Type /StructElem /S /P /NS 7 0 R /P 20 0 R /Pg 6 0 R /K [7] >>
+endobj
+22 0 obj
+<< /Type /StructElem /S /custom /P 11 0 R /Pg 6 0 R /K [8] >>
+endobj
+23 0 obj
+<< /Type /StructElem /S /P /NS 8 0 R /P 11 0 R /Pg 6 0 R /K [9] >>
+endobj
+xref
+0 24
+0000000000 65535 f 
+0000000015 00000 n 
+0000000115 00000 n 
+0000000172 00000 n 
+0000000328 00000 n 
+0000000844 00000 n 
+0000001702 00000 n 
+0000001828 00000 n 
+0000001896 00000 n 
+0000001963 00000 n 
+0000002073 00000 n 
+0000002260 00000 n 
+0000002407 00000 n 
+0000002497 00000 n 
+0000002584 00000 n 
+0000002672 00000 n 
+0000002763 00000 n 
+0000002853 00000 n 
+0000002943 00000 n 
+0000003036 00000 n 
+0000003119 00000 n 
+0000003202 00000 n 
+0000003285 00000 n 
+0000003363 00000 n 
+trailer
+<< /Size 24 /Root 1 0 R /ID [<00112233445566778899AABBCCDDEEFF> <00112233445566778899AABBCCDDEEFF>] >>
+startxref
+3446
+%%EOF

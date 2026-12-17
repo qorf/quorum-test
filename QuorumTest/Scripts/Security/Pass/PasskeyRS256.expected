@@ -1,0 +1,9 @@
+an extra byte: refused, The public key is the wrong size
+a number that is too small: refused, The public key isn't a real one
+an even number: refused, The public key isn't a real one
+adding: accepted
+public key matches: true
+inside another website's page: refused, The challenge, the website, or the kind of request is wrong
+the signature of another answer: refused, The signature is wrong
+a good sign-in: accepted
+counter: 6

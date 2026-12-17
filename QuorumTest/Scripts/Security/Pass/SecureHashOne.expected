@@ -1,0 +1,7 @@
+SecureHash1([]) = da39a3ee5e6b4b0d3255bfef95601890afd80709 (20 bytes)
+SecureHash1([abc]) = a9993e364706816aba3e25717850c26c9cd0d89d (20 bytes)
+SecureHash1([two block example]) = 84983e441c3bd26ebaae4aa1f95129e5e54670f1 (20 bytes)
+SecureHash1([55 a's]) = c1c8bbdc22796e28c0e15163d20899b65621d65a (20 bytes)
+SecureHash1([56 a's]) = c2db330f6083854c99d4b5bfb6e8f29f201be699 (20 bytes)
+SecureHash1([64 a's]) = 0098ba824b5c16427bd7a1122a5a442a25ec644d (20 bytes)
+SecureHash1([1000 a's]) = 291e9a6c66994949b57ba5e650361e98fc36b1ba (20 bytes)

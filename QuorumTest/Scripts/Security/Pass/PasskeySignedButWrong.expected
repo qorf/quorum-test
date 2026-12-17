@@ -1,0 +1,21 @@
+a good sign-in: accepted
+more from the browser: accepted
+extra information: accepted
+the wrong kind of request: refused, The challenge, the website, or the kind of request is wrong
+another challenge: refused, The challenge, the website, or the kind of request is wrong
+another address: refused, The challenge, the website, or the kind of request is wrong
+inside another website's page: refused, The challenge, the website, or the kind of request is wrong
+text that only starts right: refused, The challenge, the website, or the kind of request is wrong
+text that stops too soon: refused, The challenge, the website, or the kind of request is wrong
+a device answer for another website: refused, The passkey is for another website
+no one approved it: refused, No one approved it on the device
+the person wasn't checked: refused, The device didn't check who was there
+it can sync now: refused, Whether the passkey can sync has changed
+it synced but can't: refused, The device says the passkey was copied, but that it can't be
+an extra byte: refused, The device data is the wrong size
+a device answer that stops too soon: refused, The device data is too short
+the same counter: refused, The counter didn't go up, so there may be a copy of this passkey
+a lower counter: refused, The counter didn't go up, so there may be a copy of this passkey
+a counter that went to zero: refused, The counter didn't go up, so there may be a copy of this passkey
+a counter too large for an integer: refused, The counter is too large
+a counter that is always zero: accepted

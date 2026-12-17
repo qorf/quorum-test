@@ -1,0 +1,41 @@
+== Block formats
+a new paragraph = [Paragraph]
+a new format has no spacing = true
+a paragraph with every setting = [Paragraph alignment=4 lineSpacing=1.5 spaceBefore=12.0 spaceAfter=0.0 firstLineIndent=18.0]
+the alignment is the format's = 4
+a copy keeps the format = [Paragraph alignment=4 lineSpacing=1.5 spaceBefore=12.0 spaceAfter=0.0 firstLineIndent=18.0]
+a copy's format is its own = true
+a centered heading = [Heading level=2 alignment=2]
+a span in small capitals = [StyledSpan smallCaps=true]
+a run in the span is in small capitals = true
+== Lining lines up
+a centered line starts halfway into the space left = true
+a line on the right ends at the right edge = true
+a line on the left starts at the left edge = true
+a justified block's lines = 2
+a justified line's words = 2
+its first word = [one ]
+its last word ends at the right edge = true
+the space between them grows = true
+a justified block's last line stays on the left = true
+the caret after the space is at the second word = true
+a point in the moved word finds its letter = 5
+an indented first line starts at its indent = true
+the next line starts at the left edge = true
+the indent leaves less room on the first line = [one two ]
+a line height of 1.5 makes 16 point lines 24 high = true
+a line is never shorter than its natural height = true
+== Formats in the layout
+a paragraph's alignment = 2
+its line spacing becomes a line height of 2.4 = true
+its space before is in layout units = true
+its space after is set = true
+its first line indent is in layout units = true
+a heading's alignment = 3
+small capitals are drawn as capitals = [AB C]
+in runs of capitals and lowercase letters = 4
+a lowercase run stands for its letters = [b]
+and is drawn smaller = true
+a capital stands for itself = []
+the plain text keeps the lowercase letters = true
+a cell takes its paragraph's alignment = 3

@@ -1,0 +1,88 @@
+%PDF-1.7
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R /F2 5 0 R /F3 6 0 R >> >> /Contents 7 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding /FirstChar 32 /LastChar 126 /Widths [278 278 355 556 556 889 667 191 333 333 389 584 278 333 278 278 556 556 556 556 556 556 556 556 556 556 278 278 584 584 584 556 1015 667 667 722 722 667 611 778 722 278 500 667 556 833 722 778 667 778 722 667 611 722 667 944 667 667 611 278 278 278 469 556 333 556 556 500 556 556 278 556 556 222 222 500 222 833 556 556 556 556 333 500 278 556 500 722 500 500 500 334 260 334 584] >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type0 /BaseFont /Helvetica /Encoding /Identity-H /DescendantFonts [8 0 R] /ToUnicode 10 0 R >>
+endobj
+6 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding /FirstChar 65 /LastChar 90 /Widths [1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000] >>
+endobj
+7 0 obj
+<<  /Length 1415 >>
+stream
+/P << /MCID 0 >> BDC BT 0 Tc 0 Tw 100 Tz 0 Ts /F1 10 Tf 1 0 0 1 100 700 Tm (Hel) Tj (lo) Tj ET EMC
+/P << /MCID 1 >> BDC BT 0 Tc 0 Tw 100 Tz 0 Ts /F1 10 Tf 2 Tc 1 0 0 1 100 680 Tm (Wor) Tj (ld) Tj ET EMC
+/P << /MCID 2 >> BDC BT 0 Tc 0 Tw 100 Tz 0 Ts /F1 10 Tf 5 Tw 1 0 0 1 100 660 Tm (Big ) Tj (cat) Tj ET EMC
+/P << /MCID 3 >> BDC BT 0 Tc 0 Tw 100 Tz 0 Ts /F1 10 Tf 50 Tz 1 0 0 1 100 640 Tm (Sm) Tj (all) Tj ET EMC
+/P << /MCID 4 >> BDC BT 0 Tc 0 Tw 100 Tz 0 Ts /F1 10 Tf 1 0 0 1 100 600 Tm 5 Ts (Up) Tj 0 Ts (level) Tj ET EMC
+/P << /MCID 5 >> BDC BT 0 Tc 0 Tw 100 Tz 0 Ts /F1 10 Tf 1 0 0 1 100 560 Tm (Pie) Tj 14.45 0 Td (ces) Tj ET EMC
+/P << /MCID 6 >> BDC BT 0 Tc 0 Tw 100 Tz 0 Ts /F1 10 Tf 1 0 0 1 100 540 Tm (Fra) Tj 1 0 0 1 115 540 Tm (gment) Tj ET EMC
+/P << /MCID 7 >> BDC BT 0 Tc 0 Tw 100 Tz 0 Ts /F1 10 Tf 1 0 0 1 100 520 Tm (Left) Tj 1 0 0 1 300 520 Tm (Right) Tj ET EMC
+/P << /MCID 8 >> BDC BT 0 Tc 0 Tw 100 Tz 0 Ts /F1 10 Tf 1 0 0 1 100 500 Tm [(Ki) -1000 (te)] TJ (Tail) Tj ET EMC
+/P << /MCID 9 >> BDC BT 0 Tc 0 Tw 100 Tz 0 Ts /F3 10 Tf 1 0 0 1 100 480 Tm (AB) Tj (CD) Tj ET EMC
+/P << /MCID 10 >> BDC BT 0 Tc 0 Tw 100 Tz 0 Ts /F2 10 Tf 1 0 0 1 100 460 Tm <00010002> Tj <0003> Tj ET EMC
+/P << /MCID 11 >> BDC BT 0 Tc 0 Tw 100 Tz 0 Ts /F2 10 Tf 1 0 0 1 100 440 Tm <0003> Tj <00010001> Tj ET EMC
+/P << /MCID 12 >> BDC BT 0 Tc 0 Tw 100 Tz 0 Ts /F2 10 Tf 5 Tw 1 0 0 1 100 420 Tm <00040020> Tj <0005> Tj ET EMC
+endstream
+endobj
+8 0 obj
+<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Helvetica /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor 9 0 R /DW 1000 /W [1 [600 700]] /CIDToGIDMap /Identity >>
+endobj
+9 0 obj
+<< /Type /FontDescriptor /FontName /Helvetica /Flags 32 /FontBBox [-166 -225 1000 931] /ItalicAngle 0 /Ascent 718 /Descent -207 /CapHeight 718 /StemV 88 >>
+endobj
+10 0 obj
+<<  /Length 407 >>
+stream
+/CIDInit /ProcSet findresource begin
+12 dict begin
+begincmap
+/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def
+/CMapName /Adobe-Identity-UCS def
+/CMapType 2 def
+1 begincodespacerange
+<0000> <FFFF>
+endcodespacerange
+6 beginbfchar
+<0001> <0041>
+<0002> <0042>
+<0003> <0043>
+<0004> <0044>
+<0005> <0045>
+<0020> <0020>
+endbfchar
+endcmap
+CMapName currentdict /CMap defineresource pop
+end
+end
+endstream
+endobj
+xref
+0 11
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000267 00000 n 
+0000000783 00000 n 
+0000000918 00000 n 
+0000001182 00000 n 
+0000002650 00000 n 
+0000002872 00000 n 
+0000003043 00000 n 
+trailer
+<< /Size 11 /Root 1 0 R /ID [<0123456789ABCDEF0123456789ABCDEF> <0123456789ABCDEF0123456789ABCDEF>] >>
+startxref
+3503
+%%EOF

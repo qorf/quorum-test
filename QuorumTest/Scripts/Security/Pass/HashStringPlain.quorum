@@ -1,0 +1,19 @@
+use Libraries.Network.NetworkExchange
+
+// Ordinary text, and no text at all. The expected hashes are from Python.
+class Main
+    NetworkExchange exchange
+
+    action Main
+        Show("")
+        Show("abc")
+        Show("The quick brown fox jumps over the lazy dog")
+    end
+
+    action Show(text value)
+        output "[" + value + "]"
+        output "MD5: " + exchange:HashString("MD5", value)
+        output "SHA-1: " + exchange:HashString("SHA-1", value)
+        output "SHA-256: " + exchange:HashString("SHA-256", value)
+    end
+end

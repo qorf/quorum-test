@@ -1,0 +1,10 @@
+use Libraries.Security.Passkey
+
+Passkey passkey
+output passkey:SetAddress("https://www.example.com")
+
+//This one is refused, because it starts with http and isn't localhost
+output passkey:SetAddress("http://www.example.com")
+
+//This one is refused, because it ends with a slash
+output passkey:SetAddress("https://www.example.com/")

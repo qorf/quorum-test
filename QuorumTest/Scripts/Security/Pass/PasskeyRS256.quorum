@@ -1,0 +1,30 @@
+use Libraries.Security.Passkey
+
+// The kind of key that some Windows computers use.
+class Main
+    action Main
+        PasskeySamples samples
+        text identifier = samples:Get("made.identifier")
+        Add(samples, "an extra byte", "rsa.new.extrabyte")
+        Add(samples, "a number that is too small", "rsa.new.small")
+        Add(samples, "an even number", "rsa.new.even")
+
+        Passkey passkey
+        passkey:SetAddress(samples:MADE_ADDRESS)
+        boolean added = passkey:CheckNew(samples:SEVENS, samples:Get("made.new.browser"), samples:Get("rsa.new.good"))
+        samples:Show("adding", added, passkey)
+        output "public key matches: " + (passkey:GetPublicKey() = samples:Get("rsa.key"))
+        samples:SignIn("inside another website's page", passkey, samples:NINES, identifier, "rsa.frame")
+        boolean accepted = passkey:CheckSignIn(samples:NINES, identifier, samples:Get("rsa.good.browser"), samples:Get("rsa.good.device"), samples:Get("rsa.frame.signature"))
+        samples:Show("the signature of another answer", accepted, passkey)
+        samples:SignIn("a good sign-in", passkey, samples:NINES, identifier, "rsa.good")
+        output "counter: " + passkey:GetCounter()
+    end
+
+    action Add(PasskeySamples samples, text what, text name)
+        Passkey passkey
+        passkey:SetAddress(samples:MADE_ADDRESS)
+        boolean accepted = passkey:CheckNew(samples:SEVENS, samples:Get("made.new.browser"), samples:Get(name))
+        samples:Show(what, accepted, passkey)
+    end
+end

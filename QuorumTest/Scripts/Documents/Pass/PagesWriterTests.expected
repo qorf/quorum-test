@@ -1,0 +1,365 @@
+== Pages writer round trips
+headings writing problems = 0
+headings reading problems = 0
+headings tree = [Document title="Pages Writer" language="en-US"
+  Heading level=1
+    PlainText "Pages Writer"
+  Paragraph
+    PlainText "The title uses the Title style."
+  Heading level=2
+    PlainText "A section"
+  Heading level=3
+    PlainText "A subsection"
+  Paragraph
+    PlainText "Body text."
+  Heading level=1
+    PlainText "A second level 1 heading"
+  Paragraph
+    PlainText "More body text."
+]
+inline styles writing problems = 0
+inline styles reading problems = 0
+inline styles tree = [Document language="en-US"
+  Paragraph
+    PlainText "Plain, "
+    StrongText
+      PlainText "strong"
+    PlainText ", "
+    EmphasizedText
+      PlainText "emphasized"
+    PlainText ", "
+    UnderlineText
+      PlainText "underlined"
+    PlainText ", "
+    StrikeThrough
+      PlainText "struck"
+    PlainText ", E = mc"
+    SuperscriptText
+      PlainText "2"
+    PlainText ", H"
+    SubscriptText
+      PlainText "2"
+    PlainText "O and a "
+    Link address="https://quorumlanguage.com"
+      PlainText "link"
+    PlainText "."
+  Paragraph
+    PlainText "Strong and emphasized: "
+    StrongText
+      EmphasizedText
+        PlainText "both"
+    PlainText " then plain."
+  Paragraph
+    PlainText "First line"
+    LineBreak
+    PlainText "second line"
+  Paragraph
+    PlainText "Emoji 😀 and accents: café, naïve, "
+    StrongText
+      PlainText "über"
+    PlainText "."
+]
+lists writing problems = 0
+lists reading problems = 0
+lists tree = [Document language="en-US"
+  Paragraph
+    PlainText "A bulleted list with a numbered list inside:"
+  BulletList
+    ListItem
+      Paragraph
+        PlainText "Apples"
+    ListItem
+      Paragraph
+        PlainText "Pears"
+      NumberedList
+        ListItem
+          Paragraph
+            PlainText "First"
+        ListItem
+          Paragraph
+            PlainText "Second"
+          BulletList
+            ListItem
+              Paragraph
+                PlainText "Deep"
+    ListItem
+      Paragraph
+        PlainText "Plums"
+  Paragraph
+    PlainText "A numbered list:"
+  NumberedList
+    ListItem
+      Paragraph
+        PlainText "One"
+    ListItem
+      Paragraph
+        PlainText "Two, "
+        StrongText
+          PlainText "strongly"
+    ListItem
+      Paragraph
+        PlainText "Three"
+  Paragraph
+    PlainText "After the lists."
+]
+page break writing problems = 0
+page break reading problems = 0
+page break tree = [Document language="en-US"
+  Paragraph
+    PlainText "Before the break."
+  PageBreak
+  Paragraph
+    PlainText "After the break."
+]
+everything writing problems = 0
+everything reading problems = 0
+everything tree = [Document title="Pages Writer" language="en-US"
+  Heading level=1
+    PlainText "Pages Writer"
+  Heading level=2
+    PlainText "Styles"
+  Paragraph
+    PlainText "Plain, "
+    StrongText
+      PlainText "strong"
+    PlainText ", "
+    EmphasizedText
+      PlainText "emphasized"
+    PlainText ", "
+    UnderlineText
+      PlainText "underlined"
+    PlainText ", "
+    StrikeThrough
+      PlainText "struck"
+    PlainText ", x"
+    SuperscriptText
+      PlainText "2"
+    PlainText ", a"
+    SubscriptText
+      PlainText "1"
+    PlainText " and a "
+    Link address="https://quorumlanguage.com"
+      PlainText "link"
+    PlainText "."
+  Heading level=3
+    PlainText "Lists"
+  BulletList
+    ListItem
+      Paragraph
+        PlainText "Apples"
+      NumberedList
+        ListItem
+          Paragraph
+            PlainText "First"
+        ListItem
+          Paragraph
+            PlainText "Second"
+    ListItem
+      Paragraph
+        PlainText "Pears"
+  Heading level=3
+    PlainText "Last"
+  Paragraph
+    PlainText "Before the break."
+  PageBreak
+  Paragraph
+    PlainText "After the break."
+]
+pictures writing problems = 0
+pictures reading problems = 0
+pictures tree = [Document language="en-US"
+  Paragraph
+    PlainText "Before."
+  Paragraph
+    Image description="A small square of colors." width=4.0 height=3.0 data=102 bytes mediaType="image/png"
+  Paragraph
+    PlainText "A picture "
+    Image description="A smaller square, inside a sentence." width=2.0 height=2.0 data=77 bytes mediaType="image/png"
+    PlainText " inside."
+  Paragraph
+    PlainText "After."
+]
+== Pages writer losses
+deep headings writing problems = 1
+deep headings problem: Headings below level 3 were written as level 3: the Pages template's deepest heading style is Heading 3.
+deep headings tree = [Document language="en-US"
+  Heading level=3
+    PlainText "Level four"
+  Heading level=3
+    PlainText "Level five"
+  Heading level=3
+    PlainText "Level six"
+]
+numbered list start writing problems = 1
+numbered list start problem: Numbered lists were written to start at 1: how Pages stores a list's start number isn't known.
+numbered list start tree = [Document language="en-US"
+  NumberedList
+    ListItem
+      Paragraph
+        PlainText "Three"
+    ListItem
+      Paragraph
+        PlainText "Four"
+]
+block quote writing problems = 1
+block quote problem: Block quotes were written as plain paragraphs: the Pages template has no quote style.
+block quote tree = [Document language="en-US"
+  Paragraph
+    PlainText "Quoted words."
+]
+code block writing problems = 1
+code block problem: Code blocks were written as plain paragraphs: the Pages template has no code style.
+code block tree = [Document language="en-US"
+  Paragraph
+    PlainText "integer a = 1"
+    LineBreak
+    PlainText "output a"
+]
+inline code writing problems = 1
+inline code problem: Code in paragraphs was written as plain text: the Pages template has no code style.
+inline code tree = [Document language="en-US"
+  Paragraph
+    PlainText "Call Main first."
+]
+highlight writing problems = 1
+highlight problem: Highlights were left out: the Pages template has no highlight style.
+highlight tree = [Document language="en-US"
+  Paragraph
+    PlainText "A marked word."
+]
+divider writing problems = 1
+divider problem: Dividers were left out: the Pages template has none to copy.
+divider tree = [Document language="en-US"
+  Paragraph
+    PlainText "Above."
+  Paragraph
+    PlainText "Below."
+]
+table writing problems = 1
+table problem: Tables were left out: the Pages template has none to copy.
+table tree = [Document language="en-US"
+  Paragraph
+    PlainText "Before."
+  Paragraph
+    PlainText "After."
+]
+missing picture writing problems = 1
+missing picture problem: The picture picture.png couldn't be found, so it was left out.
+missing picture tree = [Document language="en-US"
+  Paragraph
+    PlainText "Before."
+  Paragraph
+    PlainText "After."
+]
+footnote writing problems = 1
+footnote problem: Footnotes were left out: the Pages template has none to copy.
+footnote tree = [Document language="en-US"
+  Paragraph
+    PlainText "A claim."
+]
+task list writing problems = 1
+task list problem: Task check boxes were left out: the Pages template has no check box list.
+task list tree = [Document language="en-US"
+  BulletList
+    ListItem
+      Paragraph
+        PlainText "Buy beans"
+    ListItem
+      Paragraph
+        PlainText "Cook rice"
+]
+== Pages writer formats
+formats writing problems = 0
+formats reading problems = 0
+formats blocks = [Heading Formats, Paragraph Written by Ada Lovelace, Paragraph Set in.]
+formats heading level = 2
+== Pages writer pictures
+picture files writing problems = 0
+picture file opens as a zip = true
+Data files = [Data/picture-24.png, Data/picture-small-25.png, Data/picture-26.png]
+thumbnail size = [256 by 171]
+picture files reading problems = 0
+picture files blocks = [Paragraph Pictures., Paragraph A large picture., Paragraph A small picture., Paragraph The small picture again.]
+== Pages writer files
+template fixture opens = true
+SetTemplate(fixture) = true
+written file opens as a zip = true
+template parts missing = 0
+written parts = 13
+archive problems = 0
+body text storage present = true
+body text present = true
+default template writes a zip = true
+default template parts = [Index/Document.iwa
+Index/ViewState.iwa
+Index/CalculationEngine-1732611.iwa
+Index/AnnotationAuthorStorage-1732610.iwa
+Index/DocumentStylesheet.iwa
+Index/DocumentMetadata.iwa
+Index/Metadata.iwa
+Metadata/Properties.plist
+Metadata/DocumentIdentifier
+Metadata/BuildVersionHistory.plist
+]
+a written file's document UUID is new = true
+two written files have different document UUIDs = true
+the document UUID has the form of a UUID = true
+Properties.plist names the new document UUID = true
+Properties.plist no longer names the template's UUID = true
+Write returns true = true
+file tree = [Document title="Pages Writer" language="en-US"
+  Heading level=1
+    PlainText "Pages Writer"
+  Heading level=2
+    PlainText "Styles"
+  Paragraph
+    PlainText "Plain, "
+    StrongText
+      PlainText "strong"
+    PlainText ", "
+    EmphasizedText
+      PlainText "emphasized"
+    PlainText ", "
+    UnderlineText
+      PlainText "underlined"
+    PlainText ", "
+    StrikeThrough
+      PlainText "struck"
+    PlainText ", x"
+    SuperscriptText
+      PlainText "2"
+    PlainText ", a"
+    SubscriptText
+      PlainText "1"
+    PlainText " and a "
+    Link address="https://quorumlanguage.com"
+      PlainText "link"
+    PlainText "."
+  Heading level=3
+    PlainText "Lists"
+  BulletList
+    ListItem
+      Paragraph
+        PlainText "Apples"
+      NumberedList
+        ListItem
+          Paragraph
+            PlainText "First"
+        ListItem
+          Paragraph
+            PlainText "Second"
+    ListItem
+      Paragraph
+        PlainText "Pears"
+  Heading level=3
+    PlainText "Last"
+  Paragraph
+    PlainText "Before the break."
+  PageBreak
+  Paragraph
+    PlainText "After the break."
+]
+SetTemplate(missing file) is refused = true
+Write with a missing template returns false = true
+missing template problems = 1
+missing template problem is serious = true

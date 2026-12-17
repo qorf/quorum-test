@@ -1,0 +1,164 @@
+use Libraries.Containers.Array
+use Libraries.System.File
+use Libraries.Data.Documents.all
+use Libraries.Data.Formats.PortableDocument.PortableDocumentDocumentReader
+
+/*
+    Checks how PortableDocumentDocumentReader joins text across lines and
+    pieces, the weight of heading text, and fonts that aren't installed:
+
+    - A heading's text drawn on a line of its own, more than twice its
+      font size below the text before it, starts after a line break, as a
+      chapter's title below its "Chapter 1" label does.
+    - A heading drawn in a regular font keeps the regular weight
+      (StyledSpan:IsRegularWeight), since headings are bold otherwise.
+    - In one marked content sequence, a word broken across lines after a
+      soft hyphen is joined again without it, and a hyphen at the end of a
+      line stays, with no space after it.
+    - Runs of one marked content sequence in different fonts get no space
+      between them that the text doesn't have.
+    - A font the file uses that isn't installed is noted in GetProblems,
+      once, by its family.
+
+    The fixture Data/Documents/Fixtures/PortableDocument/structure-lines.pdf
+    is made by make_line_fixtures.py beside it, which says what it draws.
+    Its missing font, QuorumTestMissing-Regular, is named so no computer
+    has it. Written on 2026-12-16, before these reader features were built
+    into the library.
+*/
+class Main
+    TestResults results
+    constant text FIXTURE = "../../Data/Documents/Fixtures/PortableDocument/structure-lines.pdf"
+
+    action Main
+        results:Begin("Reading lines")
+        File file
+        file:SetPath(FIXTURE)
+        PortableDocumentDocumentReader reader
+        Document document = reader:Read(file)
+        Array<DocumentProblem> problems = reader:GetProblems()
+        results:CheckInteger("problems", 1, problems:GetSize())
+        if problems:GetSize() > 0
+            results:CheckText("missing font", "The font Quorum Test Missing is used in the file but isn't installed on this computer, so its text will be drawn in another font.", problems:Get(0):GetMessage())
+        end
+        if document:GetChildCount() not= 6
+            results:CheckInteger("blocks", 6, document:GetChildCount())
+            results:Report()
+            return now
+        end
+
+        results:Begin("Headings")
+        DocumentNode chapter = document:GetChild(0)
+        results:CheckText("chapter pieces", "StyledSpan, LineBreak, StyledSpan", ChildKinds(chapter))
+        results:CheckText("chapter text", "Chapter 1Introduction", TextOf(chapter))
+        StyledSpan bold = FirstSpan(chapter)
+        if bold not= undefined
+            results:Check("the chapter is bold", not bold:IsRegularWeight())
+        end
+        StyledSpan plain = FirstSpan(document:GetChild(1))
+        if plain not= undefined
+            results:Check("the plain title is in the regular weight", plain:IsRegularWeight())
+        else
+            results:Check("the plain title has a span", false)
+        end
+
+        results:Begin("Joining lines and runs")
+        results:CheckText("soft hyphen", "A word broken by a soft hyphen joins again.", document:GetChild(2):GetText())
+        results:CheckText("hyphen", "A well-known word keeps its hyphen.", document:GetChild(3):GetText())
+        results:CheckText("runs", "Plain and bold", document:GetChild(4):GetText())
+        DocumentNode strong = FirstOfKind(document:GetChild(4), "StrongText")
+        if strong not= undefined
+            results:CheckText("strong", "bold", strong:GetText())
+        else
+            results:Check("E has strong text", false)
+        end
+        results:CheckText("missing font text", "Text in a missing font.", document:GetChild(5):GetText())
+        results:Report()
+    end
+
+    /*
+        The kinds of a node's children, separated by commas.
+
+        Attribute: Parameter node The node.
+        Attribute: Returns The kinds, such as StyledSpan, LineBreak.
+    */
+    action ChildKinds(DocumentNode node) returns text
+        text kinds = ""
+        integer i = 0
+        repeat while i < node:GetChildCount()
+            if i > 0
+                kinds = kinds + ", "
+            end
+            kinds = kinds + node:GetChild(i):GetKindName()
+            i = i + 1
+        end
+        return kinds
+    end
+
+    /*
+        The text of a node's plain text, in order, with nothing between
+        pieces, so a line break adds nothing.
+
+        Attribute: Parameter node The node.
+        Attribute: Returns The text.
+    */
+    action TextOf(DocumentNode node) returns text
+        if node is PlainText
+            PlainText plain = cast(PlainText, node)
+            return plain:GetValue()
+        end
+        text result = ""
+        integer i = 0
+        repeat while i < node:GetChildCount()
+            result = result + TextOf(node:GetChild(i))
+            i = i + 1
+        end
+        return result
+    end
+
+    /*
+        Returns the first StyledSpan inside a node, in order.
+
+        Attribute: Parameter node The node to search.
+        Attribute: Returns The span, or undefined.
+    */
+    action FirstSpan(DocumentNode node) returns StyledSpan
+        integer i = 0
+        repeat while i < node:GetChildCount()
+            DocumentNode child = node:GetChild(i)
+            if child is StyledSpan
+                StyledSpan span = cast(StyledSpan, child)
+                return span
+            end
+            StyledSpan inner = FirstSpan(child)
+            if inner not= undefined
+                return inner
+            end
+            i = i + 1
+        end
+        return undefined
+    end
+
+    /*
+        Returns the first node of a kind inside a node, in order.
+
+        Attribute: Parameter node The node to search.
+        Attribute: Parameter kind The kind's name, such as StrongText.
+        Attribute: Returns The node, or undefined.
+    */
+    action FirstOfKind(DocumentNode node, text kind) returns DocumentNode
+        integer i = 0
+        repeat while i < node:GetChildCount()
+            DocumentNode child = node:GetChild(i)
+            if child:GetKindName() = kind
+                return child
+            end
+            DocumentNode inner = FirstOfKind(child, kind)
+            if inner not= undefined
+                return inner
+            end
+            i = i + 1
+        end
+        return undefined
+    end
+end

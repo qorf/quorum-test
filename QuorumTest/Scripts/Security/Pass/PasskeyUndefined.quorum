@@ -1,0 +1,58 @@
+use Libraries.Security.Passkey
+
+// Undefined text, such as a form field that was never sent. Each value is left
+// undefined in turn, and then all of them, with everything else good. All of
+// them must be refused, and none may stop the program with an error.
+class Main
+    PasskeySamples samples
+    text identifier = ""
+    text key = ""
+    text browser = ""
+    text device = ""
+    text signature = ""
+
+    action Main
+        text nothing = undefined
+        identifier = samples:Get("made.identifier")
+        key = samples:Get("made.key")
+        browser = samples:Get("made.good.browser")
+        device = samples:Get("made.good.device")
+        signature = samples:Get("made.good.signature")
+
+        Passkey passkey = samples:LoadMade()
+        output "address: " + passkey:SetAddress(nothing) + ", [" + passkey:GetSite() + "]"
+        samples:SignIn("signing in after that", passkey, samples:NINES, identifier, "made.good")
+
+        text newBrowser = samples:Get("made.new.browser")
+        text newDevice = samples:Get("made.new.good")
+        Add("adding, challenge", nothing, newBrowser, newDevice)
+        Add("adding, browser data", samples:SEVENS, nothing, newDevice)
+        Add("adding, device data", samples:SEVENS, newBrowser, nothing)
+        Add("adding, everything", nothing, nothing, nothing)
+        Add("adding, nothing undefined", samples:SEVENS, newBrowser, newDevice)
+
+        SignIn("challenge", identifier, key, nothing, identifier, browser, device, signature)
+        SignIn("identifier", identifier, key, samples:NINES, nothing, browser, device, signature)
+        SignIn("browser data", identifier, key, samples:NINES, identifier, nothing, device, signature)
+        SignIn("device data", identifier, key, samples:NINES, identifier, browser, nothing, signature)
+        SignIn("signature", identifier, key, samples:NINES, identifier, browser, device, nothing)
+        SignIn("saved identifier", nothing, key, samples:NINES, identifier, browser, device, signature)
+        SignIn("both identifiers", nothing, key, samples:NINES, nothing, browser, device, signature)
+        SignIn("saved public key", identifier, nothing, samples:NINES, identifier, browser, device, signature)
+        SignIn("everything", nothing, nothing, nothing, nothing, nothing, nothing, nothing)
+        SignIn("nothing undefined", identifier, key, samples:NINES, identifier, browser, device, signature)
+    end
+
+    action Add(text what, text challenge, text browserData, text deviceData)
+        Passkey passkey = samples:LoadMade()
+        boolean accepted = passkey:CheckNew(challenge, browserData, deviceData)
+        samples:Show(what, accepted, passkey)
+    end
+
+    action SignIn(text what, text savedIdentifier, text savedKey, text challenge, text given, text browserData, text deviceData, text signed)
+        Passkey passkey = samples:LoadMade()
+        passkey:Load(savedIdentifier, savedKey, 5, false)
+        boolean accepted = passkey:CheckSignIn(challenge, given, browserData, deviceData, signed)
+        samples:Show("signing in, " + what, accepted, passkey)
+    end
+end

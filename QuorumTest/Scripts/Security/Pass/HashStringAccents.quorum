@@ -1,0 +1,25 @@
+use Libraries.Network.NetworkExchange
+
+// Accents, an accent kept apart from its letter, other alphabets, and an emoji,
+// all hashed as UTF-8. The expected hashes are from Python. A computer set to
+// UTF-8 can't show whether the letters depend on its settings. To test that, run
+// the compiled program with -Dfile.encoding=US-ASCII. Its hashes must be the
+// same, though the text in brackets may not print properly.
+class Main
+    NetworkExchange exchange
+
+    action Main
+        Show("José")
+        Show("José")
+        Show("例 花子")
+        Show("Привет")
+        Show("🙂")
+    end
+
+    action Show(text value)
+        output "[" + value + "]"
+        output "MD5: " + exchange:HashString("MD5", value)
+        output "SHA-1: " + exchange:HashString("SHA-1", value)
+        output "SHA-256: " + exchange:HashString("SHA-256", value)
+    end
+end

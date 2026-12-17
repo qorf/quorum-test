@@ -1,0 +1,67 @@
+use Libraries.Security.Passkey
+
+// Damages a good sign-in one letter at a time, and cuts each part to every
+// shorter length. Nothing may be accepted. The good one is tried at the end, to
+// show that the damage is why the others were refused.
+class Main
+    PasskeySamples samples
+
+    action Main
+        Try("one")
+        Try("synced")
+    end
+
+    action Try(text name)
+        text browser = samples:Get(name + ".first.browser")
+        text device = samples:Get(name + ".first.device")
+        text signature = samples:Get(name + ".first.signature")
+        Damage(name, "browser data", browser, device, signature, 0)
+        Damage(name, "device data", browser, device, signature, 1)
+        Damage(name, "signature", browser, device, signature, 2)
+        samples:SignIn(name + ", undamaged", samples:LoadChrome(name), samples:NINES, samples:Get(name + ".identifier"), name + ".first")
+    end
+
+    action Damage(text name, text what, text browser, text device, text signature, integer part)
+        text whole = browser
+        if part = 1
+            whole = device
+        elseif part = 2
+            whole = signature
+        end
+        Passkey passkey = samples:LoadChrome(name)
+        integer changed = 0
+        integer cut = 0
+        // The last letter is only cut, not changed, because part of it can be
+        // unused, and changing only that part makes no difference.
+        integer last = whole:GetSize() - 1
+        integer i = 0
+        repeat while i <= last
+            text start = whole:GetSubtext(0, i)
+            text letter = "A"
+            if whole:GetSubtext(i, i + 1) = "A"
+                letter = "B"
+            end
+            if i < last and IsAccepted(passkey, name, browser, device, signature, part, start + letter + whole:GetSubtext(i + 1, whole:GetSize()))
+                changed = changed + 1
+            end
+            if IsAccepted(passkey, name, browser, device, signature, part, start)
+                cut = cut + 1
+            end
+            i = i + 1
+        end
+        output name + ", " + what + ": accepted " + changed + " of " + last + " changed, " + cut + " of " + i + " cut short"
+    end
+
+    action IsAccepted(Passkey passkey, text name, text browser, text device, text signature, integer part, text damaged) returns boolean
+        if part = 0
+            browser = damaged
+        elseif part = 1
+            device = damaged
+        else
+            signature = damaged
+        end
+        // Load it again each time, in case an earlier one changed the counter.
+        passkey:Load(samples:Get(name + ".identifier"), samples:Get(name + ".key"), 1, name = "synced")
+        return passkey:CheckSignIn(samples:NINES, samples:Get(name + ".identifier"), browser, device, signature)
+    end
+end

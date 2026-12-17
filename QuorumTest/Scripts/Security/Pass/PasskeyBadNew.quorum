@@ -1,0 +1,60 @@
+use Libraries.Security.Passkey
+
+// New passkeys that must not be saved, and a few unusual ones that can be. After a
+// refusal, nothing may be left to save.
+class Main
+    PasskeySamples samples
+
+    action Main
+        Try("one")
+        Try("synced")
+        TryMade()
+    end
+
+    action Try(text name)
+        Add(name + ", a key that isn't on the curve", samples:CHROME_ADDRESS, name + ".new.browser", name + ".new.curve")
+        Add(name + ", person not checked", samples:CHROME_ADDRESS, name + ".new.browser", name + ".new.notchecked")
+        Add(name + ", an extra byte", samples:CHROME_ADDRESS, name + ".new.browser", name + ".new.extrabyte")
+
+        Passkey passkey = samples:LoadChrome(name)
+        text whole = samples:Get(name + ".new.device")
+        integer accepted = 0
+        integer i = 0
+        repeat while i < whole:GetSize()
+            if passkey:CheckNew(samples:SEVENS, samples:Get(name + ".new.browser"), whole:GetSubtext(0, i))
+                accepted = accepted + 1
+            end
+            i = i + 1
+        end
+        output name + ", cut short: accepted " + accepted + " of " + i
+    end
+
+    action TryMade
+        AddMade("the usual kind", "good")
+        AddMade("extra information", "extras")
+        AddMade("the longest identifier", "longest")
+        AddMade("an identifier that is too long", "toolong")
+        AddMade("no identifier", "noidentifier")
+        AddMade("an identifier longer than what was sent", "overlong")
+        AddMade("no key", "nokey")
+        AddMade("a key that the flags don't mention", "unflagged")
+        AddMade("a key that stops too soon", "unfinished")
+        AddMade("an Ed25519 key", "ed25519")
+        AddMade("an RSA key of 1024 bits", "rsa1024")
+    end
+
+    action AddMade(text what, text name)
+        Add(what, samples:MADE_ADDRESS, "made.new.browser", "made.new." + name)
+    end
+
+    action Add(text what, text address, text browser, text device)
+        // Start with a passkey loaded, to see that a refusal clears it.
+        Passkey passkey = samples:LoadMade()
+        passkey:SetAddress(address)
+        boolean accepted = passkey:CheckNew(samples:SEVENS, samples:Get(browser), samples:Get(device))
+        samples:Show(what, accepted, passkey)
+        if not accepted and (passkey:GetIdentifier() not= "" or passkey:GetPublicKey() not= "" or passkey:GetCounter() not= 0)
+            output "  but something was left to save"
+        end
+    end
+end

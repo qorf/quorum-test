@@ -1,0 +1,35 @@
+use Libraries.Security.Passkey
+
+// A good answer, checked against the wrong saved passkey.
+class Main
+    PasskeySamples samples
+
+    action Main
+        Try("one")
+        Try("synced")
+    end
+
+    action Try(text name)
+        text identifier = samples:Get(name + ".identifier")
+        text key = samples:Get(name + ".key")
+        boolean canSync = name = "synced"
+        text first = name + ".first"
+
+        samples:SignIn(name + ", another identifier", samples:LoadChrome(name), samples:NINES, samples:Get("made.identifier"), first)
+
+        Passkey empty
+        empty:SetAddress(samples:CHROME_ADDRESS)
+        samples:SignIn(name + ", nothing loaded", empty, samples:NINES, identifier, first)
+        samples:SignIn(name + ", nothing loaded and no identifier", empty, samples:NINES, "", first)
+
+        Passkey passkey = samples:LoadChrome(name)
+        passkey:Load(identifier, samples:Get("made.otherkey"), 1, canSync)
+        samples:SignIn(name + ", someone else's public key", passkey, samples:NINES, identifier, first)
+        passkey:Load(identifier, "ES512:" + key:GetSubtext(6, key:GetSize()), 1, canSync)
+        samples:SignIn(name + ", an unknown kind of key", passkey, samples:NINES, identifier, first)
+        passkey:Load(identifier, key, 1, not canSync)
+        samples:SignIn(name + ", sync changed", passkey, samples:NINES, identifier, first)
+        passkey:Load(identifier, key, 7, canSync)
+        samples:SignIn(name + ", an old counter", passkey, samples:NINES, identifier, first)
+    end
+end

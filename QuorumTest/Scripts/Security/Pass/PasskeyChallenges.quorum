@@ -1,0 +1,37 @@
+use Libraries.Security.Passkey
+use Libraries.Containers.HashTable
+
+// 10,000 challenges: the right size, only letters that are safe in an address,
+// and none the same.
+class Main
+    action Main
+        Passkey passkey
+        HashTable<text, boolean> seen
+        integer repeats = 0
+        integer wrongSize = 0
+        integer unsafe = 0
+        text safe = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+        integer i = 0
+        repeat while i < 10000
+            text challenge = passkey:GenerateChallenge()
+            if seen:HasKey(challenge)
+                repeats = repeats + 1
+            end
+            seen:Add(challenge, true)
+            if challenge:GetSize() not= 43
+                wrongSize = wrongSize + 1
+            end
+            integer j = 0
+            repeat while j < challenge:GetSize()
+                if not safe:Contains(challenge:GetSubtext(j, j + 1))
+                    unsafe = unsafe + 1
+                end
+                j = j + 1
+            end
+            i = i + 1
+        end
+        output "repeats: " + repeats
+        output "wrong size: " + wrongSize
+        output "unsafe letters: " + unsafe
+    end
+end

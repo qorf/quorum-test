@@ -1,0 +1,177 @@
+/*
+    Text and marked content inside form XObjects. Written before the
+    feature: each check states the correct behavior, so most fail until
+    the content reader follows Do for form XObjects. Don't change the
+    fixture or the .expected file to make a check pass.
+
+    ISO 32000-1 (and ISO 32000-2):
+    - 8.10.1: Do with a form XObject paints the form's content stream as
+      part of the page, in the graphics state at the Do.
+    - 8.10.2 and Table 95: the form's /Matrix maps form space to user
+      space, after the current transformation matrix; the form's own
+      /Resources name the fonts and XObjects it uses; forms may be nested.
+    - 14.6: marked content around a Do holds everything the form draws.
+    - 14.7.4.3 and Table 324: marked content inside a form XObject has its
+      own MCIDs, separate from the page's; a marked-content reference with
+      /Stm names the form, and the form's /StructParents is its key in the
+      parent tree (14.7.4.4).
+
+    The fixture is Data/Documents/Fixtures/PortableDocument/
+    form-xobjects.pdf, made by make_reading_fixtures.py there:
+    - page marked content 0: q 1 0 0 1 10 20 cm /Fm1 Do Q; Fm1's /Matrix
+      moves it to (100, 600), and it shows "Inside a form" at 5 10 Td;
+    - page marked content 1: /Fm2 Do; Fm2 (/Matrix to (100, 400)) draws
+      Fm3, named only in Fm2's resources, whose /Matrix [2 0 0 2 20 30]
+      shows "Nested form text" at size 12, so 24 on the page;
+    - /Fm4 Do outside marked content; Fm4 has its own MCID 0, "Form own
+      MCID" at (72, 300), reached from the structure tree by an MCR with
+      /Stm.
+    The forms' font, /FX, is only in their own resources. The expected
+    text is poppler's pdftotext -raw, and the positions are its
+    pdftotext -bbox word positions, which agree with the matrices.
+    Positions are given as GetDrawing gives them: x from the page's left
+    edge, and y down from the page's top (792 minus the PDF's y).
+*/
+use Libraries.System.File
+use Libraries.Data.Documents.Document
+use Libraries.Data.Formats.PortableDocument.PortableDocumentReader
+use Libraries.Data.Formats.PortableDocument.PortableDocumentDocumentReader
+use Libraries.Data.Formats.PortableDocument.PortableDocumentContentReader
+use Libraries.Data.Formats.PortableDocument.PortableDocumentValue
+use Libraries.Data.Formats.Vector.VectorDrawing
+use Libraries.Data.Formats.Vector.VectorText
+
+class Main
+    TestResults results
+    text fixtures = "../../Data/Documents/Fixtures/PortableDocument/"
+    PortableDocumentContentReader content
+    VectorDrawing drawing = undefined
+
+    action Main
+        results:Begin("PDF form XObjects")
+        File file
+        file:SetPath(fixtures + "form-xobjects.pdf")
+        PortableDocumentReader reader
+        boolean read = false
+        check
+            read = reader:Read(file)
+            content:Read(reader, FirstPage(reader))
+            drawing = content:GetDrawing(0, 0, 612, 792)
+        detect failure
+            output "reading form-xobjects.pdf unexpected error: " + failure:GetErrorMessage()
+        end
+        results:Check("form-xobjects.pdf is read", read and drawing not= undefined)
+
+        results:CheckText("the page's own text, marked content 2", "Form XObjects", content:GetText(2))
+        results:CheckText("page marked content 0 holds the text Fm1 draws (8.10.1, 14.6)", "Inside a form", content:GetText(0))
+        results:CheckText("page marked content 1 holds the text of Fm3, nested in Fm2", "Nested form text", content:GetText(1))
+        results:CheckText("Fm1's text x, after its /Matrix and the cm (8.10.2)", "115.00", X("Inside a form"))
+        results:CheckText("Fm1's text y", "162.00", Y("Inside a form"))
+        results:CheckText("nested Fm3's text x, after both /Matrix entries", "120.00", X("Nested form text"))
+        results:CheckText("nested Fm3's text y", "362.00", Y("Nested form text"))
+        results:CheckText("nested Fm3's text size, scaled 2 by its /Matrix", "24.00", Size("Nested form text"))
+        results:CheckText("Fm4's text, in its own marked content, x", "72.00", X("Form own MCID"))
+        results:CheckText("Fm4's text y", "492.00", Y("Form own MCID"))
+
+        text blocks = "[unexpected error]"
+        check
+            PortableDocumentDocumentReader documents
+            Document document = documents:Read(file)
+            blocks = Blocks(document)
+        detect failure
+            output "PortableDocumentDocumentReader:Read unexpected error: " + failure:GetErrorMessage()
+        end
+        /*
+            The fourth block is the paragraph whose MCR names Fm4 with /Stm:
+            Fm4's MCID 0, not the page's MCID 0 (14.7.4.3).
+        */
+        results:CheckText("the document's blocks, with the forms' text and the MCR with /Stm (14.7.4.3)", "Form XObjects | Inside a form | Nested form text | Form own MCID", blocks)
+        results:Report()
+    end
+
+    action Find(text value) returns VectorText
+        if drawing = undefined
+            return undefined
+        end
+        return drawing:FindText(value)
+    end
+
+    action X(text value) returns text
+        VectorText item = Find(value)
+        if item = undefined
+            return "missing"
+        end
+        return Format(item:GetX())
+    end
+
+    action Y(text value) returns text
+        VectorText item = Find(value)
+        if item = undefined
+            return "missing"
+        end
+        return Format(item:GetY())
+    end
+
+    action Size(text value) returns text
+        VectorText item = Find(value)
+        if item = undefined
+            return "missing"
+        end
+        return Format(item:GetSize())
+    end
+
+    /*
+        A number rounded to two decimal places, as in 115.00.
+    */
+    action Format(number value) returns text
+        number size = value
+        text sign = ""
+        if value < 0
+            size = -value
+            sign = "-"
+        end
+        integer hundredths = cast(integer, size * 100 + 0.5)
+        integer part = hundredths mod 100
+        integer whole = (hundredths - part) / 100
+        text digits = "" + part
+        if part < 10
+            digits = "0" + digits
+        end
+        return sign + whole + "." + digits
+    end
+
+    /*
+        The first page: the catalog's /Pages, its first kid.
+    */
+    action FirstPage(PortableDocumentReader reader) returns PortableDocumentValue
+        PortableDocumentValue catalog = reader:GetCatalog()
+        if catalog = undefined
+            return undefined
+        end
+        PortableDocumentValue pages = reader:Resolve(catalog:Get("Pages"))
+        if pages = undefined or not pages:IsDictionary()
+            return undefined
+        end
+        PortableDocumentValue kids = reader:Resolve(pages:Get("Kids"))
+        if kids = undefined or not kids:IsArray() or kids:GetItemCount() = 0
+            return undefined
+        end
+        return reader:Resolve(kids:GetItem(0))
+    end
+
+    /*
+        Each top-level block's text, joined with " | ".
+    */
+    action Blocks(Document document) returns text
+        text joined = ""
+        integer i = 0
+        repeat while i < document:GetChildCount()
+            if i > 0
+                joined = joined + " | "
+            end
+            joined = joined + document:GetChild(i):GetText()
+            i = i + 1
+        end
+        return joined
+    end
+end

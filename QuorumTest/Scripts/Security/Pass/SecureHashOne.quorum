@@ -1,0 +1,52 @@
+use Libraries.Containers.ByteArray
+use Libraries.Security.CryptographicHash
+use Libraries.Data.Formats.HexadecimalDigits
+
+/*
+    CryptographicHash:SecureHash1, SHA-1. The first three digests are the
+    examples of FIPS 180-2, appendix A; the others, worked out by Python's
+    hashlib, are lengths around the 64-byte block, where the padding needs
+    a second block from 56 bytes on.
+*/
+class Main
+    CryptographicHash hash
+    HexadecimalDigits hexadecimal
+
+    action Main
+        Show("", "")
+        Show("abc", "abc")
+        Show("two block example", "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq")
+        Show("55 a's", Repeated("a", 55))
+        Show("56 a's", Repeated("a", 56))
+        Show("64 a's", Repeated("a", 64))
+        Show("1000 a's", Repeated("a", 1000))
+    end
+
+    action Show(text label, text value)
+        ByteArray bytes
+        bytes:SetSize(value:GetSize())
+        integer i = 0
+        repeat while i < value:GetSize()
+            bytes:Set(i, value:GetUnicodeInteger(i))
+            i = i + 1
+        end
+        ByteArray digest = hash:SecureHash1(bytes)
+        text result = ""
+        i = 0
+        repeat while i < digest:GetSize()
+            result = result + hexadecimal:ByteToText(digest:Get(i))
+            i = i + 1
+        end
+        output "SecureHash1([" + label + "]) = " + result:ToLowerCase() + " (" + digest:GetSize() + " bytes)"
+    end
+
+    action Repeated(text value, integer count) returns text
+        text result = ""
+        integer i = 0
+        repeat while i < count
+            result = result + value
+            i = i + 1
+        end
+        return result
+    end
+end

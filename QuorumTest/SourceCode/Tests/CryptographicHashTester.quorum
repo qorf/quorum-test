@@ -1,0 +1,35 @@
+package Libraries.Language.Compile.Test
+
+use Libraries.Testing.QuorumTest
+use Libraries.Testing.ScriptCheck
+
+/*
+Tests Libraries.Security.CryptographicHash. SecureHash1 (SHA-1) was added on
+2026-12-17 for the Pages writer, which names each picture it stores by its
+SHA-1 digest.
+
+The hash is pure computation on bytes, so it runs on bytecode and JavaScript.
+Python is left out until ByteArray is checked there.
+*/
+class CryptographicHashTester
+    QuorumTest suite = undefined
+    ScriptCheck scripts
+    text path = "Scripts/Security/Pass/"
+
+    action Test
+        scripts:SetSuite(suite)
+        scripts:Check(path + "SecureHashOne", true, false)
+    end
+
+    action GetName returns text
+        return "Cryptographic Hash Tests"
+    end
+
+    action GetCompilerTestSuite returns QuorumTest
+        return suite
+    end
+
+    action SetCompilerTestSuite(QuorumTest suite)
+        me:suite = suite
+    end
+end

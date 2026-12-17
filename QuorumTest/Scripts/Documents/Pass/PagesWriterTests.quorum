@@ -1,0 +1,846 @@
+use Libraries.Containers.Array
+use Libraries.Containers.ByteArray
+use Libraries.System.File
+use Libraries.Data.Compression.ZipArchiveReader
+use Libraries.Data.Documents.Document
+use Libraries.Data.Documents.DocumentProblem
+use Libraries.Data.Documents.DocumentText
+use Libraries.Data.Documents.NumberedList
+use Libraries.Data.Documents.Table
+use Libraries.Data.Documents.TableRow
+use Libraries.Data.Documents.TableCell
+use Libraries.Data.Documents.Paragraph
+use Libraries.Data.Documents.BulletList
+use Libraries.Data.Documents.ListItem
+use Libraries.Data.Documents.FootnoteDefinition
+use Libraries.Data.Documents.Heading
+use Libraries.Data.Documents.PlainText
+use Libraries.Data.Documents.StyledSpan
+use Libraries.Data.Documents.RichTextConstants
+use Libraries.Data.Documents.Image
+use Libraries.Data.Formats.Images.ImageHeader
+use Libraries.Data.Formats.Images.PortableNetworkGraphicsEncoder
+use Libraries.Data.Formats.Pages.PagesDocumentReader
+use Libraries.Data.Formats.Pages.PagesDocumentWriter
+use Libraries.Data.Formats.Pages.PagesObjectReader
+
+/*
+    Tests PagesDocumentWriter, which writes a Document as a Pages file by
+    filling in a template made in Pages. Each document is built with the
+    Document builder, written, read back with PagesDocumentReader, and the
+    two trees are compared with ToDebugText.
+
+    Documents Pages can hold come back unchanged. For the rest, the
+    expected tree is the document with the documented losses, and the
+    writer's GetProblems must name each loss; the writer must never stop
+    with an error. The file's parts are checked too: every part of the
+    template is still there, and the archives decode.
+
+    writer-template.pages in Data/Documents/Fixtures/Pages is a copy of
+    a template made in Pages for the writer. It has headings, body text, a
+    numbered and a bulleted list, and no table, picture or footnote. The
+    default template, PagesDefaultTemplate, is a blank document from
+    Pages' Blank template, without its preview pictures.
+
+    Pages' templates have three heading levels: the style whose
+    identifier is Heading 4 is a red heading, named Heading Red, not a
+    fourth level. So headings below level 3 are a loss, written as level
+    3.
+
+    A paragraph or heading with a BlockFormat gets a paragraph style of
+    its own, a variation of its usual style, and small capitals a
+    character style. PagesDocumentReader doesn't read these settings, so
+    the check is that such a document is written without problems and
+    reads back with the same blocks, kinds and text: a variation of a
+    heading style is still a heading.
+
+    Pictures are written from 2026-12-17: each is a copy of a picture
+    Pages saved, with the picture's own size, description and file. A
+    picture with bytes reads back with them, its size in pixels and its
+    description. A picture whose file can't be found is a loss: it is left
+    out, with its paragraph. A PNG picture larger than 256 pixels also
+    gets a thumbnail file at most 256 pixels on its longer side, and a
+    picture used twice shares its file. The default template's Data
+    files go up to 23, so the first picture's file is number 24. Pictures
+    with no source address are named "picture".
+
+    Each file written gets its own document UUID, in
+    Metadata/DocumentIdentifier and in Metadata/Properties.plist, so that
+    Pages doesn't take two files made from one template for the same
+    document.
+
+    The expected lines are the correct behavior, written before the
+    writer; don't change them to make the test pass.
+*/
+class Main
+    TestResults results
+    text fixtures = "../../Data/Documents/Fixtures/Pages/"
+    text quote = ""
+    text lineFeed = ""
+
+    action Main
+        quote = quote:GetDoubleQuote()
+        lineFeed = lineFeed:GetLineFeed()
+
+        results:Begin("Pages writer round trips")
+        RoundTrip("headings", Headings())
+        RoundTrip("inline styles", InlineStyles())
+        RoundTrip("lists", Lists())
+        RoundTrip("page break", PageBreaks())
+        RoundTrip("everything", Everything())
+        RoundTrip("pictures", Pictured())
+
+        results:Begin("Pages writer losses")
+        Loss("deep headings", DeepHeadings(), DeepHeadingsRead())
+        Loss("numbered list start", ListStart(), ListStartRead())
+        Loss("block quote", BlockQuote(), BlockQuoteRead())
+        Loss("code block", CodeBlock(), CodeBlockRead())
+        Loss("inline code", InlineCode(), InlineCodeRead())
+        Loss("highlight", Highlighted(), HighlightedRead())
+        Loss("divider", Divided(), DividedRead())
+        Loss("table", WithTable(), WithoutBlock())
+        Loss("missing picture", WithPicture(), WithoutBlock())
+        Loss("footnote", WithFootnote(), WithoutFootnote())
+        Loss("task list", TaskList(), TaskListRead())
+
+        results:Begin("Pages writer formats")
+        Formats()
+
+        results:Begin("Pages writer pictures")
+        PictureFiles()
+
+        results:Begin("Pages writer files")
+        TemplateParts()
+        DocumentIdentifiers()
+        WriteToFile()
+        MissingTemplate()
+        results:Report()
+    end
+
+    /* ----- Checks ----- */
+
+    /*
+        Writes a document, reads it back, and checks that the tree is the
+        same and that writing found no problems.
+    */
+    action RoundTrip(text name, Document document)
+        check
+            PagesDocumentWriter writer
+            ByteArray bytes = writer:GetBytes(document)
+            PrintProblems(name, writer:GetProblems())
+            results:CheckInteger(name + " writing problems", 0, writer:GetProblems():GetSize())
+            PagesDocumentReader reader
+            Document again = reader:Read(bytes)
+            PrintProblems(name + " reading", reader:GetProblems())
+            results:CheckInteger(name + " reading problems", 0, reader:GetProblems():GetSize())
+            results:CheckText(name + " tree", document:ToDebugText(), again:ToDebugText())
+        detect error
+            output name + " unexpected error: " + error:GetErrorMessage()
+        end
+    end
+
+    /*
+        Writes a document Pages can't hold fully, prints the writer's
+        problems, and checks the tree read back against the expected one.
+    */
+    action Loss(text name, Document document, Document expected)
+        check
+            PagesDocumentWriter writer
+            ByteArray bytes = writer:GetBytes(document)
+            Array<DocumentProblem> problems = writer:GetProblems()
+            results:CheckInteger(name + " writing problems", 1, problems:GetSize())
+            PrintProblems(name, problems)
+            PagesDocumentReader reader
+            Document again = reader:Read(bytes)
+            results:CheckText(name + " tree", expected:ToDebugText(), again:ToDebugText())
+        detect error
+            output name + " unexpected error: " + error:GetErrorMessage()
+        end
+    end
+
+    /*
+        Writes a document whose heading and paragraph have formats and
+        whose paragraph has small capitals, and checks what reads back.
+    */
+    action Formats
+        check
+            PagesDocumentWriter writer
+            ByteArray bytes = writer:GetBytes(Formatted())
+            PrintProblems("formats", writer:GetProblems())
+            results:CheckInteger("formats writing problems", 0, writer:GetProblems():GetSize())
+            PagesDocumentReader reader
+            Document again = reader:Read(bytes)
+            PrintProblems("formats reading", reader:GetProblems())
+            results:CheckInteger("formats reading problems", 0, reader:GetProblems():GetSize())
+            text kinds = ""
+            integer i = 0
+            repeat while i < again:GetChildCount()
+                if i > 0
+                    kinds = kinds + ", "
+                end
+                kinds = kinds + again:GetChild(i):GetKindName() + " " + again:GetChild(i):GetText()
+                i = i + 1
+            end
+            results:CheckText("formats blocks", "Heading Formats, Paragraph Written by Ada Lovelace, Paragraph Set in.", kinds)
+            if again:GetChildCount() > 0 and again:GetChild(0) is Heading
+                Heading heading = cast(Heading, again:GetChild(0))
+                results:CheckInteger("formats heading level", 2, heading:GetLevel())
+            end
+        detect error
+            output "formats unexpected error: " + error:GetErrorMessage()
+        end
+    end
+
+    /*
+        Writes a large picture and a small one used twice, and checks the
+        files in the Data folder: the large picture, its thumbnail and the
+        small picture, shared by both its uses. The pictures read back in
+        their paragraphs, with their descriptions as their text, and no
+        problems.
+    */
+    action PictureFiles
+        check
+            Document document = NewDocument()
+            document:Paragraph("Pictures.")
+            Image large = document:Image("", "A large picture.")
+            large:SetData(TestPicture(300, 200))
+            Image small = document:Image("", "A small picture.")
+            small:SetData(TestPicture(4, 3))
+            Image again = document:Image("", "The small picture again.")
+            again:SetData(TestPicture(4, 3))
+            PagesDocumentWriter writer
+            ByteArray bytes = writer:GetBytes(document)
+            PrintProblems("picture files", writer:GetProblems())
+            results:CheckInteger("picture files writing problems", 0, writer:GetProblems():GetSize())
+            ZipArchiveReader zip
+            results:Check("picture file opens as a zip", zip:Read(bytes))
+            Array<text> names = zip:GetEntryNames()
+            text dataNames = ""
+            integer i = 0
+            repeat while i < names:GetSize()
+                if names:Get(i):StartsWith("Data/")
+                    if not dataNames:IsEmpty()
+                        dataNames = dataNames + ", "
+                    end
+                    dataNames = dataNames + names:Get(i)
+                end
+                i = i + 1
+            end
+            results:CheckText("Data files", "Data/picture-24.png, Data/picture-small-25.png, Data/picture-26.png", dataNames)
+            if zip:HasEntry("Data/picture-small-25.png")
+                ImageHeader header
+                header:Read(zip:GetBytes("Data/picture-small-25.png"))
+                results:CheckText("thumbnail size", "256 by 171", header:GetWidth() + " by " + header:GetHeight())
+            end
+            PagesDocumentReader reader
+            Document read = reader:Read(bytes)
+            PrintProblems("picture files reading", reader:GetProblems())
+            results:CheckInteger("picture files reading problems", 0, reader:GetProblems():GetSize())
+            text blocks = ""
+            i = 0
+            repeat while i < read:GetChildCount()
+                if i > 0
+                    blocks = blocks + ", "
+                end
+                blocks = blocks + read:GetChild(i):GetKindName() + " " + read:GetChild(i):GetText()
+                i = i + 1
+            end
+            results:CheckText("picture files blocks", "Paragraph Pictures., Paragraph A large picture., Paragraph A small picture., Paragraph The small picture again.", blocks)
+        detect error
+            output "picture files unexpected error: " + error:GetErrorMessage()
+        end
+    end
+
+    /*
+        Returns a PNG picture of a size, its pixels a pattern of colors.
+    */
+    action TestPicture(integer width, integer height) returns ByteArray
+        ByteArray pixels
+        pixels:SetSize(width * height * 4)
+        integer y = 0
+        repeat while y < height
+            integer x = 0
+            repeat while x < width
+                integer at = (y * width + x) * 4
+                pixels:Set(at, (x * 40) mod 256)
+                pixels:Set(at + 1, (y * 60) mod 256)
+                pixels:Set(at + 2, ((x + y) * 25) mod 256)
+                pixels:Set(at + 3, 255)
+                x = x + 1
+            end
+            y = y + 1
+        end
+        PortableNetworkGraphicsEncoder encoder
+        return encoder:Encode(width, height, pixels, false)
+    end
+
+    /*
+        Prints each problem on its own line.
+    */
+    action PrintProblems(text name, Array<DocumentProblem> problems)
+        integer i = 0
+        repeat while i < problems:GetSize()
+            output name + " problem: " + problems:Get(i):ToText()
+            i = i + 1
+        end
+    end
+
+    /*
+        Every part of the template is in the written file, the archives
+        decode without problems, and the body text is there. The default
+        template's parts are the blank template's, without its previews.
+    */
+    action TemplateParts
+        check
+            File template
+            template:SetPath(fixtures + "writer-template.pages")
+            ZipArchiveReader templateZip
+            results:Check("template fixture opens", templateZip:Read(template))
+
+            PagesDocumentWriter writer
+            results:Check("SetTemplate(fixture)", writer:SetTemplate(template))
+            ByteArray bytes = writer:GetBytes(Everything())
+            ZipArchiveReader written
+            results:Check("written file opens as a zip", written:Read(bytes))
+
+            Array<text> names = templateZip:GetEntryNames()
+            integer missing = 0
+            integer i = 0
+            repeat while i < names:GetSize()
+                if not written:HasEntry(names:Get(i))
+                    output "missing part: " + names:Get(i)
+                    missing = missing + 1
+                end
+                i = i + 1
+            end
+            results:CheckInteger("template parts missing", 0, missing)
+            results:CheckInteger("written parts", names:GetSize(), written:GetEntryNames():GetSize())
+
+            PagesObjectReader objects
+            objects:ReadAll(written)
+            results:CheckInteger("archive problems", 0, objects:GetProblems():GetSize())
+            results:Check("body text storage present", objects:FindFirst(2001) not= undefined)
+
+            PagesDocumentReader reader
+            Document again = reader:Read(bytes)
+            results:Check("body text present", again:ToDebugText():Contains("Pages Writer"))
+
+            PagesDocumentWriter defaultWriter
+            ZipArchiveReader defaultZip
+            results:Check("default template writes a zip", defaultZip:Read(defaultWriter:GetBytes(Everything())))
+            results:CheckText("default template parts", DefaultTemplateParts(), JoinNames(defaultZip:GetEntryNames()))
+        detect error
+            output "template parts unexpected error: " + error:GetErrorMessage()
+        end
+    end
+
+    /*
+        The parts of the blank template saved by Pages, in its order,
+        without preview.jpg, preview-micro.jpg and preview-web.jpg.
+    */
+    action DefaultTemplateParts returns text
+        Array<text> names
+        names:Add("Index/Document.iwa")
+        names:Add("Index/ViewState.iwa")
+        names:Add("Index/CalculationEngine-1732611.iwa")
+        names:Add("Index/AnnotationAuthorStorage-1732610.iwa")
+        names:Add("Index/DocumentStylesheet.iwa")
+        names:Add("Index/DocumentMetadata.iwa")
+        names:Add("Index/Metadata.iwa")
+        names:Add("Metadata/Properties.plist")
+        names:Add("Metadata/DocumentIdentifier")
+        names:Add("Metadata/BuildVersionHistory.plist")
+        return JoinNames(names)
+    end
+
+    /*
+        Two files written from the same template get different document
+        UUIDs, each in the form 8-4-4-4-12 hexadecimal digits, and
+        Properties.plist names the new UUID in place of the template's.
+    */
+    action DocumentIdentifiers
+        check
+            File template
+            template:SetPath(fixtures + "writer-template.pages")
+            ZipArchiveReader templateZip
+            templateZip:Read(template)
+            text templateIdentifier = templateZip:GetText("Metadata/DocumentIdentifier")
+            templateIdentifier = templateIdentifier:Trim()
+
+            PagesDocumentWriter first
+            first:SetTemplate(template)
+            ZipArchiveReader firstZip
+            firstZip:Read(first:GetBytes(Headings()))
+            PagesDocumentWriter second
+            second:SetTemplate(template)
+            ZipArchiveReader secondZip
+            secondZip:Read(second:GetBytes(Headings()))
+
+            text firstIdentifier = firstZip:GetText("Metadata/DocumentIdentifier")
+            text secondIdentifier = secondZip:GetText("Metadata/DocumentIdentifier")
+            results:Check("a written file's document UUID is new", firstIdentifier not= templateIdentifier)
+            results:Check("two written files have different document UUIDs", firstIdentifier not= secondIdentifier)
+            results:Check("the document UUID has the form of a UUID", IsUniqueIdentifier(firstIdentifier))
+            text properties = firstZip:GetText("Metadata/Properties.plist")
+            results:Check("Properties.plist names the new document UUID", properties:Contains(firstIdentifier))
+            results:Check("Properties.plist no longer names the template's UUID", not properties:Contains(templateIdentifier))
+        detect error
+            output "document identifiers unexpected error: " + error:GetErrorMessage()
+        end
+    end
+
+    /*
+        Returns whether text is a UUID: 32 hexadecimal digits in groups of
+        8, 4, 4, 4 and 12, joined by hyphens.
+    */
+    action IsUniqueIdentifier(text value) returns boolean
+        text digits = "0123456789ABCDEFabcdef"
+        if value:GetSize() not= 36
+            return false
+        end
+        integer i = 0
+        repeat while i < value:GetSize()
+            text character = value:GetCharacter(i)
+            if i = 8 or i = 13 or i = 18 or i = 23
+                if character not= "-"
+                    return false
+                end
+            elseif not digits:Contains(character)
+                return false
+            end
+            i = i + 1
+        end
+        return true
+    end
+
+    /*
+        Write saves the file, and reading the file gives the document.
+    */
+    action WriteToFile
+        check
+            File target
+            target:SetPath("PagesWriterTests.pages")
+            PagesDocumentWriter writer
+            Document document = Everything()
+            results:Check("Write returns true", writer:Write(document, target))
+            PagesDocumentReader reader
+            Document again = reader:Read(target)
+            results:CheckText("file tree", document:ToDebugText(), again:ToDebugText())
+        detect error
+            output "write to file unexpected error: " + error:GetErrorMessage()
+        end
+    end
+
+    /*
+        A template that can't be read is a serious problem: nothing is
+        written, and nothing stops with an error.
+    */
+    action MissingTemplate
+        check
+            File missing
+            missing:SetPath(fixtures + "no-such-template.pages")
+            PagesDocumentWriter writer
+            results:Check("SetTemplate(missing file) is refused", not writer:SetTemplate(missing))
+            File target
+            target:SetPath("PagesWriterMissing.pages")
+            results:Check("Write with a missing template returns false", not writer:Write(Headings(), target))
+            Array<DocumentProblem> problems = writer:GetProblems()
+            results:CheckInteger("missing template problems", 1, problems:GetSize())
+            if problems:GetSize() > 0
+                results:Check("missing template problem is serious", problems:Get(0):IsSerious())
+            end
+        detect error
+            output "missing template unexpected error: " + error:GetErrorMessage()
+        end
+    end
+
+    /*
+        The entry names, one per line.
+    */
+    action JoinNames(Array<text> names) returns text
+        text result = ""
+        integer i = 0
+        repeat while i < names:GetSize()
+            result = result + names:Get(i) + lineFeed
+            i = i + 1
+        end
+        return result
+    end
+
+    /* ----- Documents Pages holds fully ----- */
+
+    /*
+        A new document in the template's language, en_US, which is the
+        language Pages files written from the template have.
+    */
+    action NewDocument returns Document
+        Document document
+        document:SetLanguage("en-US")
+        return document
+    end
+
+    action Formatted returns Document
+        RichTextConstants constants
+        Document document = NewDocument()
+        Heading heading
+        heading:SetLevel(2)
+        heading:GetFormat():SetAlignment(constants:ALIGN_CENTER)
+        heading:GetFormat():SetSpaceBefore(36)
+        PlainText title
+        title:SetValue("Formats")
+        heading:Add(title)
+        document:Add(heading)
+
+        Paragraph paragraph
+        paragraph:GetFormat():SetAlignment(constants:ALIGN_JUSTIFY)
+        paragraph:GetFormat():SetLineSpacing(1.5)
+        paragraph:GetFormat():SetSpaceAfter(6)
+        paragraph:GetFormat():SetFirstLineIndent(18)
+        PlainText words
+        words:SetValue("Written by ")
+        paragraph:Add(words)
+        StyledSpan span
+        span:SetSmallCaps(true)
+        PlainText name
+        name:SetValue("Ada Lovelace")
+        span:Add(name)
+        paragraph:Add(span)
+        document:Add(paragraph)
+
+        Paragraph indented
+        indented:GetFormat():SetLeftIndent(36)
+        PlainText set
+        set:SetValue("Set in.")
+        indented:Add(set)
+        document:Add(indented)
+        return document
+    end
+
+    action Headings returns Document
+        Document document = NewDocument()
+        document:Title("Pages Writer")
+        document:Paragraph("The title uses the Title style.")
+        document:Section("A section")
+        document:Subsection("A subsection")
+        document:Paragraph("Body text.")
+        document:Heading(1, "A second level 1 heading")
+        document:Paragraph("More body text.")
+        return document
+    end
+
+    action InlineStyles returns Document
+        Document document = NewDocument()
+        DocumentText line = document:Paragraph("Plain, ")
+        line:Strong("strong")
+        line:Text(", ")
+        line:Emphasis("emphasized")
+        line:Text(", ")
+        line:Underline("underlined")
+        line:Text(", ")
+        line:StrikeThrough("struck")
+        line:Text(", E = mc")
+        line:Superscript("2")
+        line:Text(", H")
+        line:Subscript("2")
+        line:Text("O and a ")
+        line:Link("link", "https://quorumlanguage.com")
+        line:Text(".")
+
+        DocumentText both = document:Paragraph("Strong and emphasized: ")
+        DocumentText strong = both:Strong()
+        strong:Emphasis("both")
+        both:Text(" then plain.")
+
+        DocumentText broken = document:Paragraph("First line")
+        broken:LineBreak()
+        broken:Text("second line")
+
+        DocumentText unicode = document:Paragraph("Emoji 😀 and accents: café, naïve, ")
+        unicode:Strong("über")
+        unicode:Text(".")
+        return document
+    end
+
+    action Lists returns Document
+        Document document = NewDocument()
+        document:Paragraph("A bulleted list with a numbered list inside:")
+        document:BulletList()
+        document:ListItem("Apples")
+        document:ListItem("Pears")
+        document:NestedNumberedList()
+        document:ListItem("First")
+        document:ListItem("Second")
+        document:NestedBulletList()
+        document:ListItem("Deep")
+        document:EndNestedList()
+        document:EndNestedList()
+        document:ListItem("Plums")
+        document:Paragraph("A numbered list:")
+        document:NumberedList()
+        document:ListItem("One")
+        DocumentText two = document:ListItem("Two, ")
+        two:Strong("strongly")
+        document:ListItem("Three")
+        document:Paragraph("After the lists.")
+        return document
+    end
+
+    action PageBreaks returns Document
+        Document document = NewDocument()
+        document:Paragraph("Before the break.")
+        document:PageBreak()
+        document:Paragraph("After the break.")
+        return document
+    end
+
+    /*
+        Every heading level the template has, the inline styles, nested
+        lists and a page break together.
+    */
+    action Everything returns Document
+        Document document = NewDocument()
+        document:Title("Pages Writer")
+        document:Section("Styles")
+        DocumentText line = document:Paragraph("Plain, ")
+        line:Strong("strong")
+        line:Text(", ")
+        line:Emphasis("emphasized")
+        line:Text(", ")
+        line:Underline("underlined")
+        line:Text(", ")
+        line:StrikeThrough("struck")
+        line:Text(", x")
+        line:Superscript("2")
+        line:Text(", a")
+        line:Subscript("1")
+        line:Text(" and a ")
+        line:Link("link", "https://quorumlanguage.com")
+        line:Text(".")
+        document:Subsection("Lists")
+        document:BulletList()
+        document:ListItem("Apples")
+        document:NestedNumberedList()
+        document:ListItem("First")
+        document:ListItem("Second")
+        document:EndNestedList()
+        document:ListItem("Pears")
+        document:Subsection("Last")
+        document:Paragraph("Before the break.")
+        document:PageBreak()
+        document:Paragraph("After the break.")
+        return document
+    end
+
+    /* ----- Documents with losses, and what is read back ----- */
+
+    action DeepHeadings returns Document
+        Document document = NewDocument()
+        document:Heading(4, "Level four")
+        document:Heading(5, "Level five")
+        document:Heading(6, "Level six")
+        return document
+    end
+
+    action DeepHeadingsRead returns Document
+        Document document = NewDocument()
+        document:Heading(3, "Level four")
+        document:Heading(3, "Level five")
+        document:Heading(3, "Level six")
+        return document
+    end
+
+    action ListStart returns Document
+        Document document = NewDocument()
+        NumberedList list = document:NumberedList()
+        list:SetStart(3)
+        document:ListItem("Three")
+        document:ListItem("Four")
+        return document
+    end
+
+    action ListStartRead returns Document
+        Document document = NewDocument()
+        document:NumberedList()
+        document:ListItem("Three")
+        document:ListItem("Four")
+        return document
+    end
+
+    action BlockQuote returns Document
+        Document document = NewDocument()
+        document:Quote("Quoted words.")
+        return document
+    end
+
+    action BlockQuoteRead returns Document
+        Document document = NewDocument()
+        document:Paragraph("Quoted words.")
+        return document
+    end
+
+    action CodeBlock returns Document
+        Document document = NewDocument()
+        document:CodeBlock("quorum", "integer a = 1" + lineFeed + "output a")
+        return document
+    end
+
+    action CodeBlockRead returns Document
+        Document document = NewDocument()
+        DocumentText code = document:Paragraph("integer a = 1")
+        code:LineBreak()
+        code:Text("output a")
+        return document
+    end
+
+    action InlineCode returns Document
+        Document document = NewDocument()
+        DocumentText line = document:Paragraph("Call ")
+        line:Code("Main")
+        line:Text(" first.")
+        return document
+    end
+
+    action InlineCodeRead returns Document
+        Document document = NewDocument()
+        document:Paragraph("Call Main first.")
+        return document
+    end
+
+    action Highlighted returns Document
+        Document document = NewDocument()
+        DocumentText line = document:Paragraph("A ")
+        line:Highlight("marked")
+        line:Text(" word.")
+        return document
+    end
+
+    action HighlightedRead returns Document
+        Document document = NewDocument()
+        document:Paragraph("A marked word.")
+        return document
+    end
+
+    action Divided returns Document
+        Document document = NewDocument()
+        document:Paragraph("Above.")
+        document:Divider()
+        document:Paragraph("Below.")
+        return document
+    end
+
+    action DividedRead returns Document
+        Document document = NewDocument()
+        document:Paragraph("Above.")
+        document:Paragraph("Below.")
+        return document
+    end
+
+    action WithTable returns Document
+        Document document = NewDocument()
+        document:Paragraph("Before.")
+        Table table
+        TableRow row
+        TableCell cell
+        Paragraph inside
+        DocumentText words
+        words:SetTarget(inside, undefined)
+        words:Text("A cell")
+        cell:Add(inside)
+        row:Add(cell)
+        table:Add(row)
+        document:AddBlock(table)
+        document:Paragraph("After.")
+        return document
+    end
+
+    /*
+        A picture on its own and one inside a sentence, each with its
+        bytes, its size in pixels and its media type, as a picture read
+        from a Pages file has them.
+    */
+    action Pictured returns Document
+        Document document = NewDocument()
+        document:Paragraph("Before.")
+        Image block = document:Image("", "A small square of colors.")
+        block:SetData(TestPicture(4, 3))
+        block:SetWidth(4)
+        block:SetHeight(3)
+        block:SetMediaType("image/png")
+        Paragraph sentence
+        DocumentText words
+        words:SetTarget(sentence, undefined)
+        words:Text("A picture ")
+        Image inline
+        inline:SetDescription("A smaller square, inside a sentence.")
+        inline:SetData(TestPicture(2, 2))
+        inline:SetWidth(2)
+        inline:SetHeight(2)
+        inline:SetMediaType("image/png")
+        sentence:Add(inline)
+        words:Text(" inside.")
+        document:AddBlock(sentence)
+        document:Paragraph("After.")
+        return document
+    end
+
+    action WithPicture returns Document
+        Document document = NewDocument()
+        document:Paragraph("Before.")
+        document:Image("picture.png", "A picture")
+        document:Paragraph("After.")
+        return document
+    end
+
+    /*
+        What a document with a table or a picture between two paragraphs
+        reads back as.
+    */
+    action WithoutBlock returns Document
+        Document document = NewDocument()
+        document:Paragraph("Before.")
+        document:Paragraph("After.")
+        return document
+    end
+
+    action WithFootnote returns Document
+        Document document = NewDocument()
+        DocumentText line = document:Paragraph("A claim")
+        line:FootnoteReference("1")
+        line:Text(".")
+        FootnoteDefinition note
+        note:SetLabel("1")
+        Paragraph source
+        DocumentText words
+        words:SetTarget(source, undefined)
+        words:Text("The source.")
+        note:Add(source)
+        document:AddBlock(note)
+        return document
+    end
+
+    action WithoutFootnote returns Document
+        Document document = NewDocument()
+        document:Paragraph("A claim.")
+        return document
+    end
+
+    action TaskList returns Document
+        Document document = NewDocument()
+        BulletList list = document:BulletList()
+        document:ListItem("Buy beans")
+        document:ListItem("Cook rice")
+        ListItem toDo = cast(ListItem, list:GetChild(0))
+        toDo:SetTaskState(1)
+        ListItem done = cast(ListItem, list:GetChild(1))
+        done:SetTaskState(2)
+        return document
+    end
+
+    action TaskListRead returns Document
+        Document document = NewDocument()
+        document:BulletList()
+        document:ListItem("Buy beans")
+        document:ListItem("Cook rice")
+        return document
+    end
+end

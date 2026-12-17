@@ -1,0 +1,36 @@
+package Libraries.Language.Compile.Test
+
+use Libraries.Testing.QuorumTest
+use Libraries.Testing.ScriptCheck
+
+/*
+Tests NetworkExchange:HashString, with hashes that Python worked out. It used to
+leave off zeros at the start of SHA-1 and SHA-256 hashes, and hashed accents
+differently on computers that weren't set to UTF-8.
+
+HashString works only in programs that run on Java, so these run on bytecode.
+*/
+class HashStringTester
+    QuorumTest suite = undefined
+    ScriptCheck scripts
+    text path = "Scripts/Security/Pass/"
+
+    action Test
+        scripts:SetSuite(suite)
+        scripts:Check(path + "HashStringPlain", false, false)
+        scripts:Check(path + "HashStringZeros", false, false)
+        scripts:Check(path + "HashStringAccents", false, false)
+    end
+
+    action GetName returns text
+        return "Hash String Tests"
+    end
+
+    action GetCompilerTestSuite returns QuorumTest
+        return suite
+    end
+
+    action SetCompilerTestSuite(QuorumTest suite)
+        me:suite = suite
+    end
+end

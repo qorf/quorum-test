@@ -1,0 +1,27 @@
+use Libraries.Security.Passkey
+
+//Add a passkey. These values come from the page.
+text newChallenge = "tuGTRfRdBzQcxOdCHadx7ZHe4UtJLHcn__vFq9EN8vM"
+text newBrowserData = "eyJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIiwiY2hhbGxlbmdlIjoidHVHVFJmUmRCelFjeE9kQ0hhZHg3WkhlNFV0SkxIY25fX3ZGcTlFTjh2TSIsIm9yaWdpbiI6Imh0dHBzOi8vd3d3LmV4YW1wbGUuY29tIiwiY3Jvc3NPcmlnaW4iOmZhbHNlfQ"
+text newDeviceData = "gPwPuSZtt7g_hYUPoOZUi21w7mjItbQS8d7qbr3vBARFAAAAAQAAAAAAAAAAAAAAAAAAAAAAEDL5J-Gl0w0DEpndBYwP09ClAQIDJiABIVggzSRS0LHC2tPnZmWjJoSMjvMV8s8hYHLaVEQaWJoMN-kiWCAZ_BfxmG2qdM0elKQ_X8Z-YGo-st3zMdAhfpkOCYY1zw"
+
+Passkey added
+added:SetAddress("https://www.example.com")
+if added:CheckNew(newChallenge, newBrowserData, newDeviceData)
+    output "The passkey was added."
+end
+
+//Later, sign in. A website would load what it saved in its database.
+text challenge = "KMxaIbyT0wtJvJCIwWfVfvhQSESn4e2O1hu6IeSXPSg"
+text browserData = "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiS014YUlieVQwd3RKdkpDSXdXZlZmdmhRU0VTbjRlMk8xaHU2SWVTWFBTZyIsIm9yaWdpbiI6Imh0dHBzOi8vd3d3LmV4YW1wbGUuY29tIiwiY3Jvc3NPcmlnaW4iOmZhbHNlfQ"
+text deviceData = "gPwPuSZtt7g_hYUPoOZUi21w7mjItbQS8d7qbr3vBAQFAAAAAg"
+text signature = "MEUCIQCdE9OYmsBLjZ_D2VRFS6ZCFqqEHR7PK-xTabzgDjZYlwIgI82Dyp6Ve4XsrkTzNUO7cNkSlZh3aBPMunWa0KgRHTA"
+
+Passkey saved
+saved:SetAddress("https://www.example.com")
+saved:Load(added:GetIdentifier(), added:GetPublicKey(), added:GetCounter(), added:CanSync())
+if saved:CheckSignIn(challenge, added:GetIdentifier(), browserData, deviceData, signature)
+    output "Welcome back."
+else
+    output "That didn't work: " + saved:GetProblem()
+end

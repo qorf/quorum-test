@@ -1,0 +1,38 @@
+use Libraries.Security.Passkey
+
+// Values that are missing, too long, or nonsense, and a signature made only of
+// zeros, which some old versions of Java accepted for any key (CVE-2022-21449).
+class Main
+    PasskeySamples samples
+
+    action Main
+        Try("one")
+        Try("synced")
+    end
+
+    action Try(text name)
+        text browser = samples:Get(name + ".first.browser")
+        text device = samples:Get(name + ".first.device")
+        text signature = samples:Get(name + ".first.signature")
+        SignIn(name, "a signature of zeros", browser, device, "MAYCAQACAQA")
+        SignIn(name, "no signature", browser, device, "")
+        SignIn(name, "a nonsense signature", browser, device, "***")
+        SignIn(name, "no browser data", "", device, signature)
+        SignIn(name, "nonsense browser data", "***", device, signature)
+        SignIn(name, "no device data", browser, "", signature)
+        SignIn(name, "nonsense device data", browser, "***", signature)
+        SignIn(name, "nothing at all", "", "", "")
+
+        text long = "AAAA"
+        repeat while long:GetSize() <= 8192
+            long = long + long
+        end
+        SignIn(name, "a huge signature", browser, device, long)
+    end
+
+    action SignIn(text name, text what, text browser, text device, text signature)
+        Passkey passkey = samples:LoadChrome(name)
+        boolean accepted = passkey:CheckSignIn(samples:NINES, samples:Get(name + ".identifier"), browser, device, signature)
+        samples:Show(name + ", " + what, accepted, passkey)
+    end
+end

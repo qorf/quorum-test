@@ -1,0 +1,12 @@
+use Libraries.Security.Passkey
+
+//A website would read these from its database
+text identifier = "Mvkn4aXTDQMSmd0FjA_T0A"
+text publicKey = "ES256:MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEzSRS0LHC2tPnZmWjJoSMjvMV8s8hYHLaVEQaWJoMN-kZ_BfxmG2qdM0elKQ_X8Z-YGo-st3zMdAhfpkOCYY1zw"
+integer counter = 1
+boolean canSync = false
+
+Passkey passkey
+passkey:SetAddress("https://www.example.com")
+passkey:Load(identifier, publicKey, counter, canSync)
+output "Ready to check " + passkey:GetIdentifier()
