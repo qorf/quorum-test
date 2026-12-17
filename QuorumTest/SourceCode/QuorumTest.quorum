@@ -183,6 +183,9 @@ class QuorumTest is ProcessListener
     DocumentsTester documentsChecks
     DocumentFormatsTester documentFormatsChecks
     DocumentKnownBugsTester documentKnownBugsChecks
+    PasskeyTester passkeyChecks
+    HashStringTester hashStringChecks
+    CryptographicHashTester cryptographicHashChecks
     PhysicsTester physicsChecks
     RenderTreeTester renderTreeChecks
     WorldsTester worldsChecks
@@ -248,6 +251,9 @@ class QuorumTest is ProcessListener
         documentsChecks:SetCompilerTestSuite(me)
         documentFormatsChecks:SetCompilerTestSuite(me)
         documentKnownBugsChecks:SetCompilerTestSuite(me)
+        passkeyChecks:SetCompilerTestSuite(me)
+        hashStringChecks:SetCompilerTestSuite(me)
+        cryptographicHashChecks:SetCompilerTestSuite(me)
         physicsChecks:SetTester(tester)
         graphicsCardChecks:SetTester(tester)
         renderTreeChecks:SetTester(tester)
@@ -711,6 +717,18 @@ class QuorumTest is ProcessListener
         if StartTester("DocumentKnownBugs")
             documentKnownBugsChecks:Test()
             FinishTester(documentKnownBugsChecks:GetName())
+        end
+        if StartTester("Passkey")
+            passkeyChecks:Test()
+            FinishTester(passkeyChecks:GetName())
+        end
+        if StartTester("HashString")
+            hashStringChecks:Test()
+            FinishTester(hashStringChecks:GetName())
+        end
+        if StartTester("CryptographicHash")
+            cryptographicHashChecks:Test()
+            FinishTester(cryptographicHashChecks:GetName())
         end
 
         text EOL = ""

@@ -12,8 +12,11 @@ use Libraries.Interface.Controls.Charts.ScatterPlot
 
     Known bug, found 2026-12-15: after the four points, the PDF has a fifth
     list item with an empty label and an empty body, which a screen reader
-    would announce with nothing to say. The .expected file has only the four
-    points, so this fails until the empty item is gone.
+    would announce with nothing to say. It is the series' regression line,
+    which the chart doesn't show (found 2026-12-17), drawn with no length
+    at the page's corner. The .expected file has only the four points, so
+    this fails until the empty item is gone.
+    SavePortableDocumentScatterRegression shows the line.
 */
 class Main
     action Main

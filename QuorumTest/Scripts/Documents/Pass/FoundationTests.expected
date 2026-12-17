@@ -25,3 +25,8 @@ nested = true
 nested value = 5
 packed count = 2
 packed second = 300
+== ProtocolBufferWriter floats
+bytes = [13 0 0 192 63 21 205 204 204 189 29 0 0 64 65]
+reads = true
+first = [1.5]
+third = [12.0]

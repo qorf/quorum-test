@@ -9,3 +9,4 @@ a chunk of an unknown type is reported as a problem = true
 the fixture has a table tile to replace = true
 a cut-off cell doesn't make Read throw = true
 Read returns the document = true
+the document keeps its text = true

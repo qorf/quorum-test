@@ -4,6 +4,7 @@ ScatterPlot pages = 1
 ScatterPlot page size = 600 x 400
 ScatterPlot language = [en-US]
 ScatterPlot lists the chart's items = true
+ScatterPlot draws each item = true
 StructTreeRoot
   Document page 1
     Sect T [Chart: Rainfall] page 1

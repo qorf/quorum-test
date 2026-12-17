@@ -7,6 +7,12 @@ use Libraries.Data.Formats.PortableDocument.PortableDocumentStructureDump
 use Libraries.Data.Formats.PortableDocument.PortableDocumentValue
 use Libraries.Data.Formats.PortableDocument.PortableDocumentTextString
 use Libraries.System.File
+use Libraries.Data.Formats.Vector.ChartDrawingReader
+use Libraries.Data.Formats.Vector.VectorDrawing
+use Libraries.Data.Formats.Vector.VectorItem
+use Libraries.Data.Formats.Vector.VectorPath
+use Libraries.Data.Formats.Vector.VectorStructureElement
+use Libraries.Containers.Array
 
 /*
     ChartPortableDocumentCheck is shared by the Charts scripts that save a
@@ -21,6 +27,7 @@ use Libraries.System.File
         <name> page size = 600 x 400
         <name> language = [en-US]
         <name> lists the chart's items = true
+        <name> draws each item = true
         then the file's structure tree, one element or piece of marked
         content to a line, as PortableDocumentStructureDump writes it
 
@@ -28,6 +35,13 @@ use Libraries.System.File
     titled "Chart: " and its title, the title as a heading, the summary,
     the axes and the legend, and each item of the chart with its name and
     value.
+
+    "draws each item" reads the chart again with ChartDrawingReader, which
+    the writer uses, and checks that the body (LBody) of every item, such
+    as a bar, slice, point or statistic, holds a drawn shape of some size,
+    not only words. A chart whose items aren't drawn in the PDF fails it,
+    as the box plot's did (found 2026-12-17), and so does a shape drawn
+    with no size, as the scatter plot's unshown regression line was.
 */
 class ChartPortableDocumentCheck
     /* The chart's size in the window, which should be the page's size. */
@@ -36,6 +50,8 @@ class ChartPortableDocumentCheck
     constant text LANGUAGE = "en-US"
     /* How the dump writes a list item element. */
     constant text LIST_ITEM = "LI page"
+    /* The structure tag of an item's body. */
+    constant text LIST_BODY = "LBody"
 
     /*
         Lays out, saves, reads back and prints a chart.
@@ -86,6 +102,9 @@ class ChartPortableDocumentCheck
             text tags = dump:GetText()
             // each bar, slice, point or statistic is a list item
             output name + " lists the chart's items = " + tags:Contains(LIST_ITEM)
+            ChartDrawingReader drawingReader
+            VectorDrawing drawing = drawingReader:Read(chart)
+            output name + " draws each item = " + DrawsEachItem(drawing)
             text lf = ""
             lf = lf:GetLineFeed()
             if tags:EndsWith(lf)
@@ -93,5 +112,91 @@ class ChartPortableDocumentCheck
             end
             output tags
         end
+    end
+
+    /*
+        Whether every item's body in a drawing holds a drawn shape with some
+        width or height. An item's body is an LBody with no elements in it.
+
+        Attribute: Parameter drawing The chart's drawing.
+        Attribute: Returns True if each body has a shape, and there is at
+        least one body.
+    */
+    action DrawsEachItem(VectorDrawing drawing) returns boolean
+        Array<VectorStructureElement> bodies
+        Bodies(drawing:GetStructure(), bodies)
+        if bodies:IsEmpty()
+            return false
+        end
+        integer i = 0
+        repeat while i < bodies:GetSize()
+            if not HasShape(drawing, bodies:Get(i))
+                return false
+            end
+            i = i + 1
+        end
+        return true
+    end
+
+    /*
+        Adds the item bodies in an element and the elements inside it.
+
+        Attribute: Parameter element The element.
+        Attribute: Parameter bodies The bodies found.
+    */
+    action Bodies(VectorStructureElement element, Array<VectorStructureElement> bodies)
+        if element:GetTag() = LIST_BODY and element:GetChildCount() = 0
+            bodies:Add(element)
+        end
+        integer i = 0
+        repeat while i < element:GetChildCount()
+            Bodies(element:GetChild(i), bodies)
+            i = i + 1
+        end
+    end
+
+    /*
+        Whether a drawing has a shape with some width or height in an
+        element.
+
+        Attribute: Parameter drawing The drawing.
+        Attribute: Parameter body The element.
+        Attribute: Returns True if it has one.
+    */
+    action HasShape(VectorDrawing drawing, VectorStructureElement body) returns boolean
+        integer i = 0
+        repeat while i < drawing:GetItemCount()
+            VectorItem item = drawing:GetItem(i)
+            if item:GetElement() = body and item is VectorPath
+                VectorPath path = cast(VectorPath, item)
+                if HasSize(path:GetPoints())
+                    return true
+                end
+            end
+            i = i + 1
+        end
+        return false
+    end
+
+    /*
+        Whether points, x then y for each, span some width or height.
+
+        Attribute: Parameter points The points.
+        Attribute: Returns True if they do.
+    */
+    action HasSize(Array<number> points) returns boolean
+        if points:GetSize() < 4
+            return false
+        end
+        number firstX = points:Get(0)
+        number firstY = points:Get(1)
+        integer i = 2
+        repeat while i + 1 < points:GetSize()
+            if points:Get(i) not= firstX or points:Get(i + 1) not= firstY
+                return true
+            end
+            i = i + 2
+        end
+        return false
     end
 end

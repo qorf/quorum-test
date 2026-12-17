@@ -4,6 +4,7 @@ PieChart pages = 1
 PieChart page size = 600 x 400
 PieChart language = [en-US]
 PieChart lists the chart's items = true
+PieChart draws each item = true
 StructTreeRoot
   Document page 1
     Sect T [Chart: Rainfall] page 1

@@ -10,12 +10,12 @@ use Libraries.Interface.Controls.Charts.BoxPlot
     The data is imaginary: rain and sun for four months.
     One box for rain and one for sun.
 
-    Known bug, found 2026-12-15: ChartDrawingReader tags no boxes, only the
-    title, summary, axes and legend, so a screen reader can't reach the
-    statistics in the PDF (the violin plot lists each plot's minimum,
-    quartiles, median and maximum). The "lists the chart's items" line
-    fails until it does. When it is fixed, check the new lines and add them
-    to the .expected file; don't change it to make this pass.
+    Known bug, found 2026-12-15: ChartDrawingReader had no code for box
+    plots, so the PDF had no boxes at all, drawn or tagged, only the
+    title, summary, axes and legend. The expected tree, written
+    2026-12-17, lists each plot as the chart's keyboard tree does, with
+    its minimum, interquartile range, quartiles, median and maximum and
+    the chart's own words for them.
 */
 class Main
     action Main

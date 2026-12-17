@@ -7,7 +7,9 @@ use Libraries.Testing.ScriptCheck
 /*
 Tests the document model (Libraries.Data.Documents): building documents,
 editing them through their plain text, laying them out, the light and
-dark palettes' contrast, text encoding and zip reading, and the
+dark palettes' contrast, how paragraphs are set on the page
+(BlockFormatTests: alignment, line spacing, spacing, indents and small
+capitals, in the model and the layout), text encoding and zip reading, and the
 structure screen readers get (AccessibleTextTests, which compares it with
 the files in Data/Documents/Expected/Accessibility).
 
@@ -37,6 +39,7 @@ class DocumentsTester
         scripts:Check(path + "DocumentTests", helpers, false, false)
         scripts:Check(path + "EditorTests", helpers, false, false)
         scripts:Check(path + "LayoutTests", helpers, false, false)
+        scripts:Check(path + "BlockFormatTests", helpers, false, false)
         scripts:Check(path + "PaletteTests", helpers, false, false)
         scripts:Check(path + "FoundationTests", helpers, false, false)
         scripts:Check(path + "AccessibleTextTests", helpers, false, false)

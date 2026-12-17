@@ -4,6 +4,7 @@ BarChart pages = 1
 BarChart page size = 600 x 400
 BarChart language = [en-US]
 BarChart lists the chart's items = true
+BarChart draws each item = true
 StructTreeRoot
   Document page 1
     Sect T [Chart: Rainfall] page 1

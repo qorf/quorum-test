@@ -13,6 +13,62 @@ and charts written as tagged drawings and read back.
 The PDF writer's default fonts are the Mac's own (Arial and others), so
 PortableDocumentTests and the PDF known bugs depend on them.
 
+PagesWriterTests writes documents with PagesDocumentWriter and reads them
+back; its template fixture, Data/Documents/Fixtures/Pages/writer-template.pages,
+is a copy of the template made in Pages for the writer (RichText's
+Media/PagesTemplate/template.pages). It was written before the writer.
+
+PortableDocumentDecryptionTests, PortableDocumentTextPlacementTests,
+PortableDocumentEncodingTests and PortableDocumentFormTests read PDF files
+from other writers (Data/Documents/Fixtures/PortableDocument, made by
+make_reading_fixtures.py there, with qpdf for the encrypted copies). They
+were written before the reader had these features (decryption with an
+empty user password, text placement by glyph widths and the text state,
+simple font encodings without ToUnicode, and form XObjects), so they fail
+until each feature is added; don't change their .expected files to make
+them pass.
+
+PortableDocumentStructureReadingTests reads structure-layout.pdf (made by
+make_structure_fixtures.py in the same folder) and writes a document and
+reads it back, to check that lists, tables, emphasis, links, code, block
+quotes, figures tagged out of place and page-starting headings become the
+document's own structure. It was written before the reader did these.
+
+PortableDocumentFormatReadingTests reads structure-format.pdf (made by
+make_format_fixtures.py in the same folder) to check that the reader keeps
+alignment, line spacing, first line indents, space between blocks, page
+breaks after short pages, and fonts (sizes, italic, bold and small
+capitals). It was written with those features, on 2026-12-16.
+
+PortableDocumentPlacementReadingTests reads structure-placement.pdf
+(made by make_placement_fixtures.py in the same folder) to check
+alignment taken from an element inside a heading, layout attributes,
+left indents, ActualText and small capitals drawn smaller, a page with no
+tags, and a page break before a picture, then writes a document with
+layout attributes and small capitals and reads it back. It was written
+before the reader did these.
+
+PortableDocumentLineReadingTests reads structure-lines.pdf (made by
+make_line_fixtures.py in the same folder) to check a line break between a
+chapter's label and title, the regular weight of a heading drawn in a
+regular font, words joined across lines inside one marked content
+sequence, runs in two fonts with no space added, and the problem noted
+for a font that isn't installed. It was written before the reader did
+these.
+
+PortableDocumentNamespaceReadingTests reads structure-namespaces.pdf (made
+by make_namespace_fixtures.py in the same folder) to check that structure
+types are mapped through PDF 2.0 namespaces and their role maps, with the
+tree's role map only for elements with no namespace, and that Artifact,
+DocumentFragment and Aside elements are read as PDF 2.0 defines them. It
+was written before the reader did these.
+
+BlockFormatWritingTests writes a document with paragraph formats (alignment,
+line spacing, space before and after, first-line and left indents) and
+small capitals to Word, a web page and PDF, checks the markup each
+writes, and reads the Word file back.
+It was written with those features, on 2026-12-16.
+
 Copied from RichText's Tests folder on 2026-12-15 (logged in
 plans/Plans/Testing/Removed.md). The suites print one line per check
 through Scripts/Documents/Support/TestResults.quorum, and their fixtures
@@ -43,8 +99,19 @@ class DocumentFormatsTester
         scripts:Check(path + "WebSourceTests", helpers, false, false)
         scripts:Check(path + "WordTests", helpers, false, false)
         scripts:Check(path + "PagesTests", helpers, false, false)
+        scripts:Check(path + "PagesWriterTests", helpers, false, false)
         scripts:Check(path + "PortableDocumentTests", helpers, false, false)
         scripts:Check(path + "PortableDocumentEditingTests", helpers, false, false)
+        scripts:Check(path + "PortableDocumentDecryptionTests", helpers, false, false)
+        scripts:Check(path + "PortableDocumentTextPlacementTests", helpers, false, false)
+        scripts:Check(path + "PortableDocumentEncodingTests", helpers, false, false)
+        scripts:Check(path + "PortableDocumentFormTests", helpers, false, false)
+        scripts:Check(path + "PortableDocumentStructureReadingTests", helpers, false, false)
+        scripts:Check(path + "PortableDocumentFormatReadingTests", helpers, false, false)
+        scripts:Check(path + "PortableDocumentPlacementReadingTests", helpers, false, false)
+        scripts:Check(path + "PortableDocumentLineReadingTests", helpers, false, false)
+        scripts:Check(path + "PortableDocumentNamespaceReadingTests", helpers, false, false)
+        scripts:Check(path + "BlockFormatWritingTests", helpers, false, false)
         scripts:Check(path + "ChartDrawingTests", helpers, false, false)
         scripts:Check(path + "ChartStructureTests", helpers, false, false)
     end

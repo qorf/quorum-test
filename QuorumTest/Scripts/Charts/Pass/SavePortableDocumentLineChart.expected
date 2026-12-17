@@ -4,6 +4,7 @@ LineChart pages = 1
 LineChart page size = 600 x 400
 LineChart language = [en-US]
 LineChart lists the chart's items = true
+LineChart draws each item = true
 StructTreeRoot
   Document page 1
     Sect T [Chart: Rainfall] page 1

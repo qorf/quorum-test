@@ -24,6 +24,8 @@ class TesterCatalog
     public constant text SCIENCE = "Science"
     // Added 2026-12-15 with the tests copied from RichText.
     public constant text DOCUMENTS = "Documents"
+    // Added 2026-12-16, for Libraries.Security.
+    public constant text SECURITY = "Security"
 
     // The groups in the order the runner window shows them.
     Array<text> groupOrder
@@ -44,6 +46,7 @@ class TesterCatalog
         groupOrder:Add(COMPUTE)
         groupOrder:Add(SCIENCE)
         groupOrder:Add(DOCUMENTS)
+        groupOrder:Add(SECURITY)
 
         Add("Expressions", "Expressions", LANGUAGE, 378)
         Add("TypeCheck", "Type check", LANGUAGE, 863)
@@ -115,6 +118,11 @@ class TesterCatalog
         Add("Documents", "Documents", DOCUMENTS, 6)
         Add("DocumentFormats", "Document formats", DOCUMENTS, 11)
         Add("DocumentKnownBugs", "Document known bugs", DOCUMENTS, 8)
+        // Added 2026-12-16, bytecode only (scripts).
+        Add("Passkey", "Passkeys", SECURITY, 22)
+        Add("HashString", "Hash string", SECURITY, 3)
+        // Added 2026-12-17: SHA-1, bytecode and JavaScript (scripts).
+        Add("CryptographicHash", "Cryptographic hash", SECURITY, 2)
     end
 
     /* How many groups the runner window shows. */

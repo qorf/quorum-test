@@ -15,7 +15,9 @@ with a screen reader in quorum-chart-test's ChartTester.
 The SavePortableDocument scripts (added 2026-12-15) save one chart of each
 type (bar, histogram, line, scatter, pie, box, violin) as a PDF with
 ChartPortableDocumentWriter and read it back: the page size, the language,
-and the structure tree a screen reader gets. A PDF needs the chart laid out,
+and the structure tree a screen reader gets, and that each item is drawn.
+SavePortableDocumentScatterRegression adds a scatter plot showing its
+regression line. A PDF needs the chart laid out,
 so each opens a window briefly (CheckWindow). GeoMap isn't included: it
 needs a map file, and ChartDrawingReader doesn't read maps.
 
@@ -38,6 +40,7 @@ class ChartsTester
         scripts:CheckWindow(path + "SavePortableDocumentHistogram", helpers)
         scripts:CheckWindow(path + "SavePortableDocumentLineChart", helpers)
         scripts:CheckWindow(path + "SavePortableDocumentScatterPlot", helpers)
+        scripts:CheckWindow(path + "SavePortableDocumentScatterRegression", helpers)
         scripts:CheckWindow(path + "SavePortableDocumentPieChart", helpers)
         scripts:CheckWindow(path + "SavePortableDocumentBoxPlot", helpers)
         scripts:CheckWindow(path + "SavePortableDocumentViolinPlot", helpers)

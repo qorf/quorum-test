@@ -10,6 +10,7 @@ use Libraries.System.File
 use Libraries.Data.Compression.ZipArchiveReader
 use Libraries.Data.Formats.TextEncoding
 use Libraries.Data.Formats.ProtocolBuffers.ProtocolBufferMessage
+use Libraries.Data.Formats.ProtocolBuffers.ProtocolBufferWriter
 use Libraries.Compute.BitwiseOperations
 
 class Main
@@ -21,6 +22,7 @@ class Main
         TestZip()
         TestWordZip()
         TestProtocolBuffers()
+        TestFloats()
         results:Report()
     end
 
@@ -108,5 +110,44 @@ class Main
         if packed:GetSize() = 2
             results:CheckInteger("packed second", 300, packed:Get(1))
         end
+    end
+
+    /*
+        Floats are written as protocol buffers write them: a tag of wire
+        type 5 (the field number times 8, plus 5), then the IEEE 754 single
+        precision value in 4 bytes, least significant first. 1.5 is
+        3FC00000, -0.1 rounds to BDCCCCCD, and 12 is 41400000.
+    */
+    action TestFloats
+        results:Begin("ProtocolBufferWriter floats")
+        ProtocolBufferWriter writer
+        writer:AddFloat(1, 1.5)
+        writer:AddFloat(2, -0.1)
+        writer:AddFloat(3, 12)
+        ByteArray bytes = writer:GetBytes()
+        results:CheckText("bytes", "13 0 0 192 63 21 205 204 204 189 29 0 0 64 65", Listed(bytes))
+        ProtocolBufferMessage message
+        results:Check("reads", message:Read(bytes))
+        results:CheckText("first", "1.5", "" + message:GetFloat(1, 0))
+        results:CheckText("third", "12.0", "" + message:GetFloat(3, 0))
+    end
+
+    /*
+        Returns bytes as their values from 0 to 255, separated by spaces.
+
+        Attribute: Parameter bytes The bytes.
+        Attribute: Returns The values, such as 13 0 0 192 63.
+    */
+    action Listed(ByteArray bytes) returns text
+        text result = ""
+        integer i = 0
+        repeat while i < bytes:GetSize()
+            if i > 0
+                result = result + " "
+            end
+            result = result + bytes:GetUnsigned(i)
+            i = i + 1
+        end
+        return result
     end
 end

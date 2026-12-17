@@ -4,6 +4,7 @@ Histogram pages = 1
 Histogram page size = 600 x 400
 Histogram language = [en-US]
 Histogram lists the chart's items = true
+Histogram draws each item = true
 StructTreeRoot
   Document page 1
     Sect T [Chart: Rainfall] page 1

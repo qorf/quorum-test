@@ -9,6 +9,11 @@ use Libraries.Interface.Controls.Charts.ViolinPlot
 
     The data is imaginary: rain and sun for four months.
     One violin for rain and one for sun.
+
+    The items follow the chart's keyboard tree: each plot holds its
+    summary items. The chart has no level for plot groups there, so the
+    PDF has none either (until 2026-12-17 it had one Div for each group,
+    with words a keyboard user never reaches).
 */
 class Main
     action Main
