@@ -13,6 +13,10 @@ use Libraries.Data.Formats.Vector.VectorItem
 use Libraries.Data.Formats.Vector.VectorPath
 use Libraries.Data.Formats.Vector.VectorStructureElement
 use Libraries.Containers.Array
+use Libraries.Data.Formats.PortableDocument.PortableDocumentContentReader
+use Libraries.Data.Formats.Vector.VectorPattern
+use Libraries.Data.Formats.Vector.VectorText
+use Libraries.Game.Graphics.Color
 
 /*
     ChartPortableDocumentCheck is shared by the Charts scripts that save a
@@ -35,6 +39,30 @@ use Libraries.Containers.Array
     titled "Chart: " and its title, the title as a heading, the summary,
     the axes and the legend, and each item of the chart with its name and
     value.
+
+    CheckPatterns (added 2026-12-17) checks a chart that shows patterns
+    (ShowPatterns(true)): after Check's lines it prints
+
+        <name> patterns in the file = <the page's /Pattern resources>
+        <name> patterned items = true
+        <name> patterned shapes = <items and legend swatches with one>
+        <name> reads back each fill once = true
+        <name> patterns reach 3:1 with their fill = true
+        <name> labels with a clear area = <labels inside patterned slices>
+        <name> reads back each label with a clear area once = true
+
+    Each series' pattern is written once, as a PDF tiling pattern, and
+    painted over the series' bars or slices and its legend swatch, as the
+    chart draws it on screen. Reading the file back keeps each shape's
+    color and doesn't read the pattern over it as a second, black fill.
+
+    A pattern's marks are a shade of the color under them with a contrast
+    of at least 3:1 (Color:GetContrastingShade, added 2026-12-17), as
+    WCAG 2.1's 1.4.11 asks of graphics. A label inside a patterned pie
+    slice has a clear area, an outline of its letters in the slice's
+    color, drawn as an artifact before the label. The outline is only
+    seen, so reading the file back finds each such label's words as many
+    times as the chart's drawing has them, not twice.
 
     "draws each item" reads the chart again with ChartDrawingReader, which
     the writer uses, and checks that the body (LBody) of every item, such
@@ -112,6 +140,207 @@ class ChartPortableDocumentCheck
             end
             output tags
         end
+    end
+
+    /*
+        Checks a chart that shows patterns: Check's lines, then how many
+        patterns the page has, whether every item is drawn with a pattern,
+        how many shapes have one, and whether the file reads back with as
+        many filled shapes as the chart's drawing has.
+
+        Attribute: Parameter chart The chart, not yet shown, showing
+        patterns.
+        Attribute: Parameter name The chart's name, for the lines and the
+        file name.
+    */
+    action CheckPatterns(Chart chart, text name)
+        Check(chart, name)
+        File file
+        file:SetPath(name + ".pdf")
+        PortableDocumentReader reader
+        if not reader:Read(file)
+            return now
+        end
+        PortableDocumentStructureReader structure
+        structure:SetContentRead(true)
+        PortableDocumentStructureTree tree = structure:Read(reader)
+        if tree = undefined or structure:GetPageCount() < 1
+            return now
+        end
+        PortableDocumentValue resources = reader:Resolve(structure:GetPage(1):Get("Resources"))
+        integer patterns = 0
+        if resources not= undefined and resources:IsDictionary()
+            PortableDocumentValue named = reader:Resolve(resources:Get("Pattern"))
+            if named not= undefined and named:IsDictionary()
+                patterns = named:GetKeyCount()
+            end
+        end
+        output name + " patterns in the file = " + patterns
+
+        ChartDrawingReader drawingReader
+        VectorDrawing drawing = drawingReader:Read(chart)
+        output name + " patterned items = " + PatternsEachItem(drawing)
+        integer patterned = 0
+        integer filled = 0
+        integer i = 0
+        repeat while i < drawing:GetItemCount()
+            VectorItem item = drawing:GetItem(i)
+            if item is VectorPath
+                VectorPath path = cast(VectorPath, item)
+                if path:HasPattern()
+                    patterned = patterned + 1
+                end
+                if path:IsFilled()
+                    filled = filled + 1
+                end
+            end
+            i = i + 1
+        end
+        output name + " patterned shapes = " + patterned
+
+        PortableDocumentContentReader content = tree:GetPageContent(1)
+        VectorDrawing readBack = content:GetDrawing(0, 0, WIDTH, HEIGHT)
+        integer readFilled = 0
+        i = 0
+        repeat while i < readBack:GetItemCount()
+            VectorItem item = readBack:GetItem(i)
+            if item is VectorPath and item:IsFilled()
+                readFilled = readFilled + 1
+            end
+            i = i + 1
+        end
+        output name + " reads back each fill once = " + (readFilled = filled)
+        output name + " patterns reach 3:1 with their fill = " + PatternsReachContrast(drawing)
+
+        integer outlined = 0
+        boolean readOnce = true
+        i = 0
+        repeat while i < drawing:GetItemCount()
+            VectorItem item = drawing:GetItem(i)
+            if item is VectorText
+                VectorText label = cast(VectorText, item)
+                if label:HasOutline()
+                    outlined = outlined + 1
+                    if CountTexts(drawing, label:GetValue()) not= CountTexts(readBack, label:GetValue())
+                        readOnce = false
+                    end
+                end
+            end
+            i = i + 1
+        end
+        output name + " labels with a clear area = " + outlined
+        output name + " reads back each label with a clear area once = " + readOnce
+    end
+
+    /*
+        The smallest contrast a pattern's marks should have with the color
+        under them, less a little for rounding colors to 8 bits a part.
+    */
+    constant number LEAST_PATTERN_CONTRAST = 2.99
+
+    /*
+        Whether every mark of every pattern has a contrast of at least 3:1
+        with the fill of the shape it is drawn over: a mark's fill if it is
+        filled, and its stroke if it is stroked.
+
+        Attribute: Parameter drawing The chart's drawing.
+        Attribute: Returns True if all marks reach 3:1, and there is at
+        least one patterned shape.
+    */
+    action PatternsReachContrast(VectorDrawing drawing) returns boolean
+        integer patterned = 0
+        integer i = 0
+        repeat while i < drawing:GetItemCount()
+            VectorItem item = drawing:GetItem(i)
+            if item is VectorPath
+                VectorPath path = cast(VectorPath, item)
+                if path:HasPattern() and path:IsFilled()
+                    patterned = patterned + 1
+                    Color fill
+                    fill:SetColor(path:GetFillRed(), path:GetFillGreen(), path:GetFillBlue(), 1)
+                    VectorPattern pattern = path:GetPattern()
+                    Array<VectorPath> marks = pattern:GetShapes()
+                    integer j = 0
+                    repeat while j < marks:GetSize()
+                        VectorPath mark = marks:Get(j)
+                        Color markColor
+                        if mark:IsFilled()
+                            markColor:SetColor(mark:GetFillRed(), mark:GetFillGreen(), mark:GetFillBlue(), 1)
+                            if fill:CalculateContrast(markColor) < LEAST_PATTERN_CONTRAST
+                                return false
+                            end
+                        end
+                        if mark:IsStroked()
+                            markColor:SetColor(mark:GetStrokeRed(), mark:GetStrokeGreen(), mark:GetStrokeBlue(), 1)
+                            if fill:CalculateContrast(markColor) < LEAST_PATTERN_CONTRAST
+                                return false
+                            end
+                        end
+                        j = j + 1
+                    end
+                end
+            end
+            i = i + 1
+        end
+        return patterned > 0
+    end
+
+    /*
+        How many texts in a drawing have a value and are seen or read:
+        filled or hidden. A label's clear area is read back as an unfilled
+        text with an outline, which isn't counted.
+
+        Attribute: Parameter drawing The drawing.
+        Attribute: Parameter value The words to count.
+        Attribute: Returns How many of its filled or hidden texts have those words.
+    */
+    action CountTexts(VectorDrawing drawing, text value) returns integer
+        integer count = 0
+        integer i = 0
+        repeat while i < drawing:GetItemCount()
+            VectorItem item = drawing:GetItem(i)
+            if item is VectorText
+                VectorText words = cast(VectorText, item)
+                if words:GetValue() = value and (words:IsFilled() or words:IsHidden())
+                    count = count + 1
+                end
+            end
+            i = i + 1
+        end
+        return count
+    end
+
+    /*
+        Whether every item's body in a drawing holds a shape with a pattern.
+
+        Attribute: Parameter drawing The chart's drawing.
+        Attribute: Returns True if each body has a patterned shape, and
+        there is at least one body.
+    */
+    action PatternsEachItem(VectorDrawing drawing) returns boolean
+        Array<VectorStructureElement> bodies
+        Bodies(drawing:GetStructure(), bodies)
+        if bodies:IsEmpty()
+            return false
+        end
+        integer b = 0
+        repeat while b < bodies:GetSize()
+            boolean found = false
+            integer i = 0
+            repeat while i < drawing:GetItemCount() and not found
+                VectorItem item = drawing:GetItem(i)
+                if item:GetElement() = bodies:Get(b) and item is VectorPath
+                    VectorPath path = cast(VectorPath, item)
+                    found = path:HasPattern()
+                end
+                i = i + 1
+            end
+            if not found
+                return false
+            end
+            b = b + 1
+        end
+        return true
     end
 
     /*

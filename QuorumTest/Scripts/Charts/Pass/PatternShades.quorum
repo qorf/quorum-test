@@ -1,0 +1,107 @@
+use Libraries.Game.Graphics.Color
+use Libraries.Containers.Array
+
+/*
+    Checks Color:GetContrastingShade (added 2026-12-17), which charts use
+    to color their patterns: a shade of the bar's or slice's own color,
+    mixed toward white or black (whichever contrasts more with it, as
+    IsBestContrastWhite says) by the smallest amount that reaches a W3C
+    contrast of 3:1 against it.
+
+    The colors are the chart library's default palette
+    (HuesAndContrastPalette), two light colors, white and black. For each,
+    one line says which way the shade went, whether it reaches 3:1, and
+    whether it is the least mix that does: a mix a thousandth less must
+    fall short. Then the ends: a ratio no shade can reach gives pure white
+    or black, and a ratio of 1 gives the color itself.
+*/
+class Main
+    Color color
+    Array<Color> colors
+    Array<text> names
+
+    action Main
+        check
+            Add("Blue", 59, 62, 172)
+            Add("Teal", 33, 166, 149)
+            Add("Red", 184, 46, 46)
+            Add("Orange", 214, 128, 0)
+            Add("Purple", 153, 0, 153)
+            Add("Cyan", 0, 153, 198)
+            Add("Pink", 221, 68, 119)
+            Add("Green", 16, 150, 24)
+            Add("Violet", 102, 51, 204)
+            Add("Light yellow", 240, 228, 120)
+            Add("Light blue", 200, 225, 245)
+            Add("White", 255, 255, 255)
+            Add("Black", 0, 0, 0)
+            integer i = 0
+            repeat while i < colors:GetSize()
+                Report(names:Get(i), colors:Get(i), 3)
+                i = i + 1
+            end
+
+            Color white = color:White()
+            Color black = color:Black()
+            Color fromWhite = white:GetContrastingShade(21)
+            Color fromBlack = black:GetContrastingShade(21)
+            output "White at 21:1 gives black = " + (fromWhite:GetRed() = 0 and fromWhite:GetGreen() = 0 and fromWhite:GetBlue() = 0)
+            output "Black at 21:1 gives white = " + (fromBlack:GetRed() = 1 and fromBlack:GetGreen() = 1 and fromBlack:GetBlue() = 1)
+            Color blue = colors:Get(0)
+            Color beyond = blue:GetContrastingShade(25)
+            output "Blue at 25:1, past any shade, gives white = " + (beyond:GetRed() = 1 and beyond:GetGreen() = 1 and beyond:GetBlue() = 1)
+            Color same = blue:GetContrastingShade(1)
+            output "Blue at 1:1 gives blue = " + (same:GetRed() = blue:GetRed() and same:GetGreen() = blue:GetGreen() and same:GetBlue() = blue:GetBlue())
+            Color clear = color:CustomColor(0.2, 0.4, 0.6, 0.5)
+            Color clearShade = clear:GetContrastingShade(3)
+            output "A half transparent color's shade keeps its alpha = " + (clearShade:GetAlpha() = 0.5)
+        detect e
+            output "PatternShades unexpected error: " + e:GetErrorMessage()
+        end
+    end
+
+    action Add(text name, integer red, integer green, integer blue)
+        names:Add(name)
+        colors:Add(color:CustomColor(red / 255.0, green / 255.0, blue / 255.0, 1))
+    end
+
+    /*
+        Prints which way a color's shade goes, whether it reaches the
+        ratio, and whether a slightly smaller mix falls short.
+    */
+    action Report(text name, Color base, number ratio)
+        Color shade = base:GetContrastingShade(ratio)
+        text way = "black"
+        number endValue = 0
+        if base:IsBestContrastWhite()
+            way = "white"
+            endValue = 1
+        end
+        number mix = Mix(base, shade, endValue)
+        Color less = color:CustomColor(base:GetRed() + (endValue - base:GetRed()) * (mix - 0.001), base:GetGreen() + (endValue - base:GetGreen()) * (mix - 0.001), base:GetBlue() + (endValue - base:GetBlue()) * (mix - 0.001), 1)
+        boolean reaches = base:CalculateContrast(shade) >= ratio
+        boolean least = base:CalculateContrast(less) < ratio
+        output name + " shade goes toward " + way + ", reaches 3:1 = " + reaches + ", least mix = " + least
+    end
+
+    /*
+        How far a shade is mixed toward the end, from the channel that
+        moves the most.
+    */
+    action Mix(Color base, Color shade, number endValue) returns number
+        number best = endValue - base:GetRed()
+        number moved = shade:GetRed() - base:GetRed()
+        if (endValue - base:GetGreen()) * (endValue - base:GetGreen()) > best * best
+            best = endValue - base:GetGreen()
+            moved = shade:GetGreen() - base:GetGreen()
+        end
+        if (endValue - base:GetBlue()) * (endValue - base:GetBlue()) > best * best
+            best = endValue - base:GetBlue()
+            moved = shade:GetBlue() - base:GetBlue()
+        end
+        if best = 0
+            return 0
+        end
+        return moved / best
+    end
+end

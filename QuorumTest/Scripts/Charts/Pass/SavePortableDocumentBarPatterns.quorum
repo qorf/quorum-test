@@ -1,0 +1,37 @@
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Interface.Controls.Charts.BarChart
+
+/*
+    Saves a bar chart that shows patterns as a tagged PDF with
+    ChartPortableDocumentWriter, reads it back and prints the file's page,
+    language, structure tree and patterns, through
+    Scripts/Charts/Support/ChartPortableDocumentCheck.quorum (CheckPatterns).
+    A window shows the chart while it is laid out and closes by itself.
+
+    The data is imaginary: rain and sun for four months.
+    The bars are the months' rain and sun, in two series, so the chart
+    gives each series its own pattern (diagonal crosshatch and vertical
+    lines, the first two of the chart's pattern palette), drawn over its
+    eight bars and its two legend swatches: two patterns and ten
+    patterned shapes.
+*/
+class Main
+    action Main
+        check
+            text lf = ""
+            lf = lf:GetLineFeed()
+            DataFrame frame
+            frame:LoadFromCommaSeparatedValue("Month,Rain,Sun" + lf + "April,3,6" + lf + "May,5,4" + lf + "June,2,8" + lf + "July,4,7" + lf)
+            frame:AddSelectedFactors("Month")
+            frame:AddSelectedColumns("Rain")
+            frame:AddSelectedColumns("Sun")
+            BarChart chart = frame:BarChart()
+            chart:SetTitle("Rain and Sun")
+            chart:ShowPatterns(true)
+            ChartPortableDocumentCheck pdf
+            pdf:CheckPatterns(chart, "BarPatterns")
+        detect e
+            output "BarPatterns unexpected error: " + e:GetErrorMessage()
+        end
+    end
+end

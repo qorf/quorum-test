@@ -109,6 +109,8 @@ class TesterCatalog
         Add("Worlds", "Worlds", GAME, 22)
         Add("ObjReader", "OBJ reader", GAME, 6)
         Add("FontFile", "Font files", GAME, 4)
+        // Added 2026-12-17: WritingSystemFinder on three back ends, five window scripts.
+        Add("TextShaping", "Text shaping", GAME, 8)
         Add("Compute", "Compute", COMPUTE, 5)
         Add("GraphicsCard", "Graphics card compute", COMPUTE, 13)
         Add("Statistics", "Statistics", SCIENCE, 31)

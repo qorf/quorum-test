@@ -1,0 +1,75 @@
+BarPatterns written = true
+BarPatterns read back = true
+BarPatterns pages = 1
+BarPatterns page size = 600 x 400
+BarPatterns language = [en-US]
+BarPatterns lists the chart's items = true
+BarPatterns draws each item = true
+StructTreeRoot
+  Document page 1
+    Sect T [Chart: Rain and Sun] page 1
+      H1 page 1
+        MCID 0 page 1 [Rain and Sun]
+      P page 1
+        MCID 1 page 1 [Rain and Sun with 8 bars]
+      P page 1
+        MCID 2 page 1 [X axis shows Month and has values April, July, June, and May.]
+      P page 1
+        MCID 3 page 1 [Y axis shows Total and ranges from 0 to 8.]
+      P page 1
+        MCID 4 page 1 [Legend has values Rain, and Sun.]
+      Div Alt [April group, 1 of 4 groups, has 2 bars.] page 1
+        L page 1
+          LI page 1
+            Lbl page 1
+              MCID 5 page 1 [April Rain bar]
+            LBody page 1
+              MCID 6 page 1 [3, 1 of 2 bars inside April group.]
+          LI page 1
+            Lbl page 1
+              MCID 7 page 1 [April Sun bar]
+            LBody page 1
+              MCID 8 page 1 [6, 2 of 2 bars inside April group.]
+      Div Alt [July group, 2 of 4 groups, has 2 bars.] page 1
+        L page 1
+          LI page 1
+            Lbl page 1
+              MCID 9 page 1 [July Rain bar]
+            LBody page 1
+              MCID 10 page 1 [4, 1 of 2 bars inside July group.]
+          LI page 1
+            Lbl page 1
+              MCID 11 page 1 [July Sun bar]
+            LBody page 1
+              MCID 12 page 1 [7, 2 of 2 bars inside July group.]
+      Div Alt [June group, 3 of 4 groups, has 2 bars.] page 1
+        L page 1
+          LI page 1
+            Lbl page 1
+              MCID 13 page 1 [June Rain bar]
+            LBody page 1
+              MCID 14 page 1 [2, 1 of 2 bars inside June group.]
+          LI page 1
+            Lbl page 1
+              MCID 15 page 1 [June Sun bar]
+            LBody page 1
+              MCID 16 page 1 [8, 2 of 2 bars inside June group.]
+      Div Alt [May group, 4 of 4 groups, has 2 bars.] page 1
+        L page 1
+          LI page 1
+            Lbl page 1
+              MCID 17 page 1 [May Rain bar]
+            LBody page 1
+              MCID 18 page 1 [5, 1 of 2 bars inside May group.]
+          LI page 1
+            Lbl page 1
+              MCID 19 page 1 [May Sun bar]
+            LBody page 1
+              MCID 20 page 1 [4, 2 of 2 bars inside May group.]
+BarPatterns patterns in the file = 2
+BarPatterns patterned items = true
+BarPatterns patterned shapes = 10
+BarPatterns reads back each fill once = true
+BarPatterns patterns reach 3:1 with their fill = true
+BarPatterns labels with a clear area = 0
+BarPatterns reads back each label with a clear area once = true

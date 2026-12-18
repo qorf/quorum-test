@@ -1,0 +1,13 @@
+Arabic: 14 positions for 13 characters
+Arabic: the last position is the shaped length: true
+Arabic: the positions never go down: true
+Arabic: GetTextWidth is the shaped length: true
+Hebrew with points: the last position is the shaped length: true
+Hebrew with points: the positions never go down: true
+क्ष shapes into 1 glyph
+क्ष: the first character takes the whole width: true
+क्ष: the other two take none: true
+Hello مرحبا: Hello and its space take their glyph advances: true
+Hello مرحبا: the Arabic word takes its shaped length: true
+Hello: each position adds the glyph advances: true
+Hello: GetTextWidth adds the glyph advances: true

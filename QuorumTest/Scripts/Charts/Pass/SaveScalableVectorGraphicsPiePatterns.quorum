@@ -1,0 +1,104 @@
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Interface.Controls.Charts.PieChart
+use Libraries.Interface.Controls.Charts.Writers.PieChartWriter
+use Libraries.Containers.Array
+
+/*
+    Writes a pie chart that shows patterns and labels its slices inside
+    them as an SVG with PieChartWriter, and checks its patterns and labels.
+    A window shows the chart while it is laid out and closes by itself.
+
+    The data is imaginary: rain for four months, as in
+    SavePortableDocumentPieLabelsPatterns. Each slice has its own pattern
+    and color, so the SVG defines four patterns, each named for its type
+    and its shade, such as pattern3-4a2f0c: the shade is the slice's color
+    moved to a 3:1 contrast (PatternOptionConstants:GetPatternColor), not
+    black. Every pattern fill names a defined pattern. Each label inside a
+    slice has a clear area: a stroke in the slice's color, drawn under its
+    letters (paint-order: stroke).
+
+    Prints:
+        SvgPiePatterns written = true
+        SvgPiePatterns pattern definitions = 4
+        SvgPiePatterns pattern names give their shade = true
+        SvgPiePatterns every pattern fill is defined = true
+        SvgPiePatterns labels with a clear area = 4
+*/
+class Main
+    constant text NAME = "SvgPiePatterns"
+    constant text DEFINITION = "<pattern id="
+    constant text FILL_START = "url(#"
+    constant text CLEAR_AREA = "paint-order: stroke"
+    constant integer WIDTH = 600
+    constant integer HEIGHT = 400
+    constant integer HEX_DIGITS = 6
+    constant text PREFIX = "pattern"
+    constant text SEPARATOR = "-"
+
+    action Main
+        check
+            text lf = ""
+            lf = lf:GetLineFeed()
+            text dq = lf:GetDoubleQuote()
+            DataFrame frame
+            frame:LoadFromCommaSeparatedValue("Month,Rain,Sun" + lf + "April,3,6" + lf + "May,5,4" + lf + "June,2,8" + lf + "July,4,7" + lf)
+            frame:AddSelectedFactors("Month")
+            frame:AddSelectedColumns("Rain")
+            PieChart chart = frame:PieChart()
+            chart:SetTitle("Rainfall")
+            chart:ShowPatterns(true)
+            chart:ShowAnnotations(true)
+            chart:SetAnnotationPlacementInsideSlice()
+            chart:Display(WIDTH, HEIGHT, true)
+            PieChartWriter writer
+            text svg = writer:WriteOutChart(chart)
+            output NAME + " written = " + (svg not= undefined and svg:GetSize() > 0)
+
+            Array<text> identifiers
+            integer index = svg:IndexOf(DEFINITION + dq)
+            repeat while index >= 0
+                integer start = index + DEFINITION:GetSize() + 1
+                integer finish = svg:IndexOf(dq, start)
+                identifiers:Add(svg:GetSubtext(start, finish))
+                index = svg:IndexOf(DEFINITION + dq, finish)
+            end
+            output NAME + " pattern definitions = " + identifiers:GetSize()
+
+            boolean named = identifiers:GetSize() > 0
+            integer i = 0
+            repeat while i < identifiers:GetSize()
+                text identifier = identifiers:Get(i)
+                integer separator = identifier:IndexOf(SEPARATOR)
+                if not identifier:StartsWith(PREFIX) or separator < 0 or identifier:GetSize() - separator - 1 not= HEX_DIGITS
+                    named = false
+                end
+                i = i + 1
+            end
+            output NAME + " pattern names give their shade = " + named
+
+            boolean defined = true
+            integer fills = 0
+            index = svg:IndexOf(FILL_START)
+            repeat while index >= 0
+                integer start = index + FILL_START:GetSize()
+                integer finish = svg:IndexOf(")", start)
+                if not identifiers:Has(svg:GetSubtext(start, finish))
+                    defined = false
+                end
+                fills = fills + 1
+                index = svg:IndexOf(FILL_START, finish)
+            end
+            output NAME + " every pattern fill is defined = " + (defined and fills > 0)
+
+            integer cleared = 0
+            index = svg:IndexOf(CLEAR_AREA)
+            repeat while index >= 0
+                cleared = cleared + 1
+                index = svg:IndexOf(CLEAR_AREA, index + 1)
+            end
+            output NAME + " labels with a clear area = " + cleared
+        detect e
+            output NAME + " unexpected error: " + e:GetErrorMessage()
+        end
+    end
+end

@@ -1,0 +1,54 @@
+package Libraries.Language.Compile.Test
+
+use Libraries.Containers.Array
+use Libraries.Testing.QuorumTest
+use Libraries.Testing.ScriptCheck
+
+/*
+Tests text shaping in Label and the font measuring that goes with it
+(Libraries.Game.Graphics, added 2026-12-17): WritingSystemFinder, which tells which
+characters need shaping and splits text into runs; Font:Shape on part of a
+text; Font:GetCharacterPositions measuring shaped text; Label drawing
+Arabic, Hebrew and Devanagari as shaped, mixed with Latin, wrapped, right
+aligned, outlined and turned; a Button sized to a shaped name; and
+TextField and TextBox still measuring one glyph per character. The fonts
+are Noto Sans, Noto Sans Arabic, Noto Sans Hebrew and Noto Sans Devanagari
+(Data/Fonts, each with its license beside it).
+
+These fail until Label shaping (step 2 of the internationalization plan,
+plans/Plans/Internationalization/LabelShapingCode.md) is in the standard
+library, except EditorsUnchanged, which passes before it and must still
+pass after.
+
+WritingSystemFinder is pure computation, so it runs on all three back ends. The
+others draw text, so each opens a window briefly (CheckWindow), bytecode
+only.
+*/
+class TextShapingTester
+    QuorumTest suite = undefined
+    ScriptCheck scripts
+    text path = "Scripts/Shaping/Pass/"
+    Array<text> helpers
+
+    action Test
+        scripts:SetSuite(suite)
+        scripts:Check(path + "WritingSystemFinder", true, true)
+        scripts:CheckWindow(path + "ShapingParts", helpers)
+        scripts:CheckWindow(path + "ShapedMeasuring", helpers)
+        scripts:CheckWindow(path + "LabelShaping", helpers)
+        scripts:CheckWindow(path + "ShapedLayouts", helpers)
+        scripts:CheckWindow(path + "EditorsUnchanged", helpers)
+    end
+
+    action GetName returns text
+        return "Text Shaping Tests"
+    end
+
+    action GetCompilerTestSuite returns QuorumTest
+        return suite
+    end
+
+    action SetCompilerTestSuite(QuorumTest suite)
+        me:suite = suite
+    end
+end

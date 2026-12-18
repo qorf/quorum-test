@@ -1,0 +1,15 @@
+Shape(سسس, 1, 1) makes 1 glyph
+it is the middle form, as in the whole word: true
+it differs from seen alone: true
+its character index counts from the whole text: 1
+Shape(Hello world, 6, 5) makes 5 glyphs
+their character indexes are 6 to 10
+they are as long as world shaped alone: true
+a Noto font can shape: true
+it shapes text: true
+turned 90 degrees, it can still shape: true
+turned 90 degrees, it shapes text: false
+turned back, it shapes text: true
+GetUnshapedCharacterPositions(Arabic) adds the glyph advances: true
+GetUnshapedCharacterPositions(empty) has 1 number, 0.0
+turned 90 degrees, GetCharacterPositions(Arabic) adds the glyph advances: true

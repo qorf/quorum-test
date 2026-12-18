@@ -1,0 +1,34 @@
+Arabic letter alef (U+0627): shaped, right to left
+Hebrew letter alef (U+05D0): shaped, right to left
+Hebrew point qamats (U+05B8): shaped, right to left
+Hebrew accent etnahta (U+0591), the first shaped character: shaped, right to left
+unassigned U+0590, just before it: plain
+Syriac letter alaph (U+0710): shaped, right to left
+Devanagari letter ka (U+0915): shaped, left to right
+Devanagari sign virama (U+094D): shaped, left to right
+Tamil letter ka (U+0B95): shaped, left to right
+Thai character ko kai (U+0E01): shaped, left to right
+Khmer letter ka (U+1780): shaped, left to right
+Latin capital A (U+0041): plain
+Han character zhong (U+4E2D): plain
+space (U+0020): shared
+digit zero (U+0030): shared
+comma (U+002C): shared
+combining acute accent (U+0301): shared
+Arabic alef and beh have the same script: true
+Arabic alef and Hebrew alef have different scripts: true
+Devanagari ka and Tamil ka have different scripts: true
+runs of [Hello مرحبا بالعالم!]: [Hello ] plain, [مرحبا بالعالم!] shaped, right to left
+runs of [ مرحبا]: [ مرحبا] shaped, right to left
+runs of [abc 123 مرحبا]: [abc 123 ] plain, [مرحبا] shaped, right to left
+runs of [مرحبا नमस्ते]: [مرحبا ] shaped, right to left, [नमस्ते] shaped, left to right
+runs of [مرحباनमस्ते]: [مرحبا] shaped, right to left, [नमस्ते] shaped, left to right
+runs of [123 !]: [123 !] plain
+runs of []: none
+NeedsShaping(Hello) = false
+NeedsShaping(Cafe with a combining acute) = false
+NeedsShaping(Chinese) = false
+NeedsShaping(Arabic) = true
+NeedsShaping(Latin, then Hebrew) = true
+NeedsShaping(empty) = false
+NeedsShaping(undefined) = false

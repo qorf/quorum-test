@@ -1,0 +1,98 @@
+use Libraries.Game.Game
+use Libraries.Game.Graphics.Font
+use Libraries.Game.Graphics.Glyph
+use Libraries.Game.Graphics.ShapedText
+use Libraries.Interface.Controls.Button
+use Libraries.System.File
+
+/*
+    ButtonLayout sizes a button to its label: the text's width plus the
+    label's margins. Arabic text is measured as shaped, the way the label
+    draws it, so a button with an Arabic name gets the same margins as one
+    with a Latin name.
+
+    The fonts are Noto (Data/Fonts, each with its license beside it). A
+    Game's layer has no layout of its own, so the script loads each
+    button's graphics and lays it out (LoadGraphics, then Resize), as a
+    containing layout would.
+
+    This test fails until Label shaping (step 2 of the internationalization
+    plan, plans/Plans/Internationalization/LabelShapingCode.md) is in the
+    standard library: before it, the Arabic name is measured one glyph per
+    character, so the button is as wide as unjoined letters.
+*/
+class Main is Game
+    Button arabic
+    Button latin
+    Font arabicFont
+    Font latinFont
+
+    action Main
+        StartGame()
+    end
+
+    action CreateGame
+        arabicFont = OpenFont("../../Data/Fonts/NotoSansArabic.ttf")
+        latinFont = OpenFont("../../Data/Fonts/NotoSans.ttf")
+
+        arabic:SetFont(arabicFont)
+        arabic:SetFontSize(32)
+        arabic:SetName("مرحبا بالعالم")
+        arabic:SetPosition(50, 300)
+        Add(arabic)
+
+        latin:SetFont(latinFont)
+        latin:SetFontSize(32)
+        latin:SetName("Hello world")
+        latin:SetPosition(50, 100)
+        Add(latin)
+
+        check
+            arabic:LoadGraphics(arabic:GetDefaultLayoutProperties())
+            arabic:Resize()
+            latin:LoadGraphics(latin:GetDefaultLayoutProperties())
+            latin:Resize()
+            Compare()
+        detect e
+            output "Compare unexpected error: " + e:GetErrorMessage()
+        end
+        Exit()
+    end
+
+    action OpenFont(text path) returns Font
+        File file
+        file:SetPath(path)
+        Font font
+        font:LoadFont(file)
+        font:SetSize(32)
+        return font
+    end
+
+    // Measured after the layout, at the size the buttons' labels draw.
+    action Compare
+        ShapedText shaped = arabicFont:Shape("مرحبا بالعالم")
+        number arabicMargins = arabic:GetWidth() - shaped:GetLength()
+        number latinMargins = latin:GetWidth() - GlyphSum(latinFont, "Hello world")
+        output "the Latin button is wider than its text: " + (latinMargins > 0)
+        output "the Arabic button has the same margins around its shaped text: " + Near(arabicMargins, latinMargins)
+    end
+
+    action GlyphSum(Font font, text value) returns number
+        number sum = 0
+        integer index = 0
+        repeat while index < value:GetSize()
+            Glyph glyph = font:GetGlyph(value:GetCharacter(index))
+            sum = sum + glyph:horizontalAdvance
+            index = index + 1
+        end
+        return sum
+    end
+
+    action Near(number a, number b) returns boolean
+        number difference = a - b
+        if difference < 0
+            difference = -difference
+        end
+        return difference < 0.01
+    end
+end

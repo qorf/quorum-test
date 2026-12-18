@@ -1,0 +1,18 @@
+Blue shade goes toward white, reaches 3:1 = true, least mix = true
+Teal shade goes toward black, reaches 3:1 = true, least mix = true
+Red shade goes toward white, reaches 3:1 = true, least mix = true
+Orange shade goes toward black, reaches 3:1 = true, least mix = true
+Purple shade goes toward white, reaches 3:1 = true, least mix = true
+Cyan shade goes toward black, reaches 3:1 = true, least mix = true
+Pink shade goes toward black, reaches 3:1 = true, least mix = true
+Green shade goes toward black, reaches 3:1 = true, least mix = true
+Violet shade goes toward white, reaches 3:1 = true, least mix = true
+Light yellow shade goes toward black, reaches 3:1 = true, least mix = true
+Light blue shade goes toward black, reaches 3:1 = true, least mix = true
+White shade goes toward black, reaches 3:1 = true, least mix = true
+Black shade goes toward white, reaches 3:1 = true, least mix = true
+White at 21:1 gives black = true
+Black at 21:1 gives white = true
+Blue at 25:1, past any shade, gives white = true
+Blue at 1:1 gives blue = true
+A half transparent color's shade keeps its alpha = true

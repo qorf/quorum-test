@@ -1,0 +1,42 @@
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Interface.Controls.Charts.PieChart
+
+/*
+    Saves a pie chart that shows patterns and labels its slices inside
+    them as a tagged PDF with ChartPortableDocumentWriter, reads it back
+    and prints the file's page, language, structure tree and patterns,
+    through Scripts/Charts/Support/ChartPortableDocumentCheck.quorum
+    (CheckPatterns). A window shows the chart while it is laid out and
+    closes by itself.
+
+    The data is imaginary: rain for four months, as in
+    SavePortableDocumentPiePatterns. Each slice's label sits inside it,
+    over its pattern, so each gets a clear area: an outline of its letters
+    in the slice's color, 10 pixels wide at an interface scale of 1
+    (PatternOptionConstants:LABEL_CLEAR_AREA_WIDTH). All four labels fit inside
+    their slices with their clear areas, so all four have one, and the
+    file reads back each label's words once. Inside the slice is where
+    a pie puts its labels by default; this test asks for it, so it keeps
+    checking the clear area if the default changes.
+*/
+class Main
+    action Main
+        check
+            text lf = ""
+            lf = lf:GetLineFeed()
+            DataFrame frame
+            frame:LoadFromCommaSeparatedValue("Month,Rain,Sun" + lf + "April,3,6" + lf + "May,5,4" + lf + "June,2,8" + lf + "July,4,7" + lf)
+            frame:AddSelectedFactors("Month")
+            frame:AddSelectedColumns("Rain")
+            PieChart chart = frame:PieChart()
+            chart:SetTitle("Rainfall")
+            chart:ShowPatterns(true)
+            chart:ShowAnnotations(true)
+            chart:SetAnnotationPlacementInsideSlice()
+            ChartPortableDocumentCheck pdf
+            pdf:CheckPatterns(chart, "PieLabelsPatterns")
+        detect e
+            output "PieLabelsPatterns unexpected error: " + e:GetErrorMessage()
+        end
+    end
+end

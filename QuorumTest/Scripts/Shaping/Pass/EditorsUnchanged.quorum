@@ -1,0 +1,93 @@
+use Libraries.Game.Game
+use Libraries.Game.Graphics.Font
+use Libraries.Game.Graphics.Glyph
+use Libraries.Containers.Number32BitArray
+use Libraries.Interface.Controls.TextField
+use Libraries.Interface.Controls.TextBox
+use Libraries.System.File
+
+/*
+    TextField and TextBox still draw text one glyph per character, so they
+    measure it that way too, even Arabic, which a Label shapes: each
+    character starts at the sum of the glyph advances before it, and is as
+    wide as its own glyph. Then the caret and clicks match what they draw.
+    When the editors shape text, this test changes with them.
+
+    The font is Noto Sans Arabic (Data/Fonts, with its license beside it).
+
+    This test passes before Label shaping (step 2 of the internationalization
+    plan, plans/Plans/Internationalization/LabelShapingCode.md) and must
+    still pass after it.
+*/
+class Main is Game
+    action Main
+        StartGame()
+    end
+
+    action CreateGame
+        check
+            Field()
+        detect e
+            output "Field unexpected error: " + e:GetErrorMessage()
+        end
+        check
+            Box()
+        detect e
+            output "Box unexpected error: " + e:GetErrorMessage()
+        end
+        Exit()
+    end
+
+    action OpenFont(text path) returns Font
+        File file
+        file:SetPath(path)
+        Font font
+        font:LoadFont(file)
+        font:SetSize(32)
+        return font
+    end
+
+    // True if the starts and widths match the font's glyphs for the text.
+    action Matches(Font font, text value, Number32BitArray starts, Number32BitArray widths) returns boolean
+        if starts:GetSize() not= value:GetSize() or widths:GetSize() not= value:GetSize()
+            return false
+        end
+        number x = 0
+        integer index = 0
+        repeat while index < value:GetSize()
+            Glyph glyph = font:GetGlyph(value:GetCharacter(index))
+            if not Near(starts:Get(index), x) or not Near(widths:Get(index), glyph:horizontalAdvance)
+                return false
+            end
+            x = x + glyph:horizontalAdvance
+            index = index + 1
+        end
+        return true
+    end
+
+    action Field
+        TextField field
+        field:SetFont(OpenFont("../../Data/Fonts/NotoSansArabic.ttf"))
+        field:SetText("مرحبا بالعالم")
+        Add(field)
+        Font font = field:GetFont()
+        output "TextField measures Arabic one glyph per character: " + Matches(font, "مرحبا بالعالم", field:GetCharacterXPositions(), field:GetCharacterWidths())
+    end
+
+    action Box
+        TextBox box
+        box:SetFont(OpenFont("../../Data/Fonts/NotoSansArabic.ttf"))
+        box:SetText("مرحبا بالعالم")
+        Add(box)
+        Font font = box:GetFont()
+        output "TextBox measures Arabic one glyph per character: " + Matches(font, "مرحبا بالعالم", box:GetCharacterXPositions(0), box:GetCharacterWidths(0))
+    end
+
+    action Near(number a, number b) returns boolean
+        number difference = a - b
+        if difference < 0
+            difference = -difference
+        end
+        return difference < 0.01
+    end
+end

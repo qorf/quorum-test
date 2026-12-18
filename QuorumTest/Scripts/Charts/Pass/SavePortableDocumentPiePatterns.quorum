@@ -1,0 +1,38 @@
+use Libraries.Compute.Statistics.DataFrame
+use Libraries.Interface.Controls.Charts.PieChart
+
+/*
+    Saves a pie chart that shows patterns as a tagged PDF with
+    ChartPortableDocumentWriter, reads it back and prints the file's page,
+    language, structure tree and patterns, through
+    Scripts/Charts/Support/ChartPortableDocumentCheck.quorum (CheckPatterns).
+    A window shows the chart while it is laid out and closes by itself.
+
+    The data is imaginary: rain for four months.
+    Each slice is its own series in the legend, so each gets its own
+    pattern (diagonal crosshatch, vertical lines, hollow circles and
+    diagonal lines, the first four of the chart's pattern palette), drawn
+    over the slice and its legend swatch: four patterns and eight
+    patterned shapes.
+    A pie labels its slices inside them by default, so each of the four
+    labels sits over its slice's pattern and has a clear area.
+*/
+class Main
+    action Main
+        check
+            text lf = ""
+            lf = lf:GetLineFeed()
+            DataFrame frame
+            frame:LoadFromCommaSeparatedValue("Month,Rain,Sun" + lf + "April,3,6" + lf + "May,5,4" + lf + "June,2,8" + lf + "July,4,7" + lf)
+            frame:AddSelectedFactors("Month")
+            frame:AddSelectedColumns("Rain")
+            PieChart chart = frame:PieChart()
+            chart:SetTitle("Rainfall")
+            chart:ShowPatterns(true)
+            ChartPortableDocumentCheck pdf
+            pdf:CheckPatterns(chart, "PiePatterns")
+        detect e
+            output "PiePatterns unexpected error: " + e:GetErrorMessage()
+        end
+    end
+end

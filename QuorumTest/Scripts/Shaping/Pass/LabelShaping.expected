@@ -1,0 +1,25 @@
+Hello world: draws as many glyphs as shaping gives: true
+Hello world: glyphs placed as shaped: true
+Hello world: the Label is as wide as the shaped text: true
+Arabic: draws as many glyphs as shaping gives: true
+Arabic: glyphs placed as shaped: true
+Arabic: the Label is as wide as the shaped text: true
+Hebrew with points: draws as many glyphs as shaping gives: true
+Hebrew with points: glyphs placed as shaped: true
+Hebrew with points: the Label is as wide as the shaped text: true
+Devanagari: draws as many glyphs as shaping gives: true
+Devanagari: glyphs placed as shaped: true
+Devanagari: the Label is as wide as the shaped text: true
+Hello, then Arabic: draws as many glyphs as shaping gives: true
+Hello, then Arabic: glyphs placed as shaped: true
+Hello, then Arabic: the Label is as wide as the shaped text: true
+wrapped Arabic: 2 lines
+wrapped Arabic: the first line draws the first word as shaped: true
+wrapped Arabic: the second line draws the second word as shaped: true
+right-aligned Arabic: glyphs placed as shaped: true
+right-aligned Arabic: the rightmost glyph ends at the maximum width: true
+Arabic with an outline: draws as many glyphs as shaping gives: true
+Arabic with an outline: glyphs placed as shaped: true
+Arabic with an outline: the Label is as wide as the shaped text: true
+turned Arabic: one glyph per character, 5 glyphs
+turned Arabic: glyphs placed one character at a time: true

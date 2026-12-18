@@ -1,0 +1,137 @@
+use Libraries.Game.Game
+use Libraries.Game.Graphics.Font
+use Libraries.Game.Graphics.Glyph
+use Libraries.Game.Graphics.ShapedText
+use Libraries.Game.Graphics.ShapedGlyph
+use Libraries.Containers.Number64BitArray
+use Libraries.System.File
+
+/*
+    Font:Shape can shape part of a text, with the text around it as
+    context, so a letter at the part's edge takes the form its neighbors
+    give it. CanShape and ShapesWhenDrawing tell whether a font shapes text, and
+    GetUnshapedCharacterPositions measures one glyph per character, the
+    way TextField and TextBox draw.
+
+    Glyph numbers differ from font to font, so these cases compare glyphs
+    with each other rather than with numbers. The fonts are Noto (Data/Fonts,
+    each with its license beside it).
+
+    This test fails until Label shaping (step 2 of the internationalization
+    plan, plans/Plans/Internationalization/LabelShapingCode.md) is in the
+    standard library: the actions it calls don't exist before it.
+*/
+class Main is Game
+    action Main
+        StartGame()
+    end
+
+    action CreateGame
+        check
+            ShapeInContext()
+        detect e
+            output "ShapeInContext unexpected error: " + e:GetErrorMessage()
+        end
+        check
+            CanShapeFonts()
+        detect e
+            output "CanShapeFonts unexpected error: " + e:GetErrorMessage()
+        end
+        check
+            UnshapedPositions()
+        detect e
+            output "UnshapedPositions unexpected error: " + e:GetErrorMessage()
+        end
+        Exit()
+    end
+
+    action OpenFont(text path) returns Font
+        File file
+        file:SetPath(path)
+        Font font
+        font:LoadFont(file)
+        font:SetSize(32)
+        return font
+    end
+
+    /*
+        Seen (س) has a different form in the middle of a word than alone, so
+        shaping only the middle one of three, with the others as context,
+        must give the middle form.
+    */
+    action ShapeInContext
+        Font font = OpenFont("../../Data/Fonts/NotoSansArabic.ttf")
+        ShapedText directions
+        ShapedText whole = font:Shape("سسس")
+        ShapedText alone = font:Shape("س")
+        ShapedText middle = font:Shape("سسس", 1, 1, directions:GUESS_DIRECTION, "", "")
+        output "Shape(سسس, 1, 1) makes " + middle:GetSize() + " glyph"
+        if middle:GetSize() = 1
+            ShapedGlyph glyph = middle:GetGlyph(0)
+            output "it is the middle form, as in the whole word: " + (glyph:GetGlyphNumber() = whole:GetGlyph(1):GetGlyphNumber())
+            output "it differs from seen alone: " + (glyph:GetGlyphNumber() not= alone:GetGlyph(0):GetGlyphNumber())
+            output "its character index counts from the whole text: " + glyph:GetCharacterIndex()
+        end
+
+        Font latin = OpenFont("../../Data/Fonts/NotoSans.ttf")
+        ShapedText world = latin:Shape("Hello world", 6, 5, directions:GUESS_DIRECTION, "", "")
+        output "Shape(Hello world, 6, 5) makes " + world:GetSize() + " glyphs"
+        if world:GetSize() = 5
+            output "their character indexes are " + world:GetGlyph(0):GetCharacterIndex() + " to " + world:GetGlyph(4):GetCharacterIndex()
+        end
+        ShapedText worldAlone = latin:Shape("world")
+        output "they are as long as world shaped alone: " + Near(world:GetLength(), worldAlone:GetLength())
+    end
+
+    action CanShapeFonts
+        Font font = OpenFont("../../Data/Fonts/NotoSansArabic.ttf")
+        output "a Noto font can shape: " + font:CanShape()
+        output "it shapes text: " + font:ShapesWhenDrawing()
+        font:SetAngle(90)
+        output "turned 90 degrees, it can still shape: " + font:CanShape()
+        output "turned 90 degrees, it shapes text: " + font:ShapesWhenDrawing()
+        font:SetAngle(0)
+        output "turned back, it shapes text: " + font:ShapesWhenDrawing()
+    end
+
+    /*
+        GetUnshapedCharacterPositions adds each character's glyph advance,
+        even for Arabic, and GetCharacterPositions does the same for a font
+        turned to an angle.
+    */
+    action UnshapedPositions
+        Font font = OpenFont("../../Data/Fonts/NotoSansArabic.ttf")
+        text arabic = "مرحبا بالعالم"
+        output "GetUnshapedCharacterPositions(Arabic) adds the glyph advances: " + MatchesGlyphs(font, arabic, font:GetUnshapedCharacterPositions(arabic))
+        Number64BitArray empty = font:GetUnshapedCharacterPositions("")
+        output "GetUnshapedCharacterPositions(empty) has " + empty:GetSize() + " number, " + empty:Get(0)
+        font:SetAngle(90)
+        output "turned 90 degrees, GetCharacterPositions(Arabic) adds the glyph advances: " + MatchesGlyphs(font, arabic, font:GetCharacterPositions(arabic))
+        font:SetAngle(0)
+    end
+
+    action MatchesGlyphs(Font font, text value, Number64BitArray positions) returns boolean
+        if positions:GetSize() not= value:GetSize() + 1
+            return false
+        end
+        number x = 0
+        integer index = 0
+        repeat while index < value:GetSize()
+            if not Near(positions:Get(index), x)
+                return false
+            end
+            Glyph glyph = font:GetGlyph(value:GetCharacter(index))
+            x = x + glyph:horizontalAdvance
+            index = index + 1
+        end
+        return Near(positions:Get(value:GetSize()), x)
+    end
+
+    action Near(number a, number b) returns boolean
+        number difference = a - b
+        if difference < 0
+            difference = -difference
+        end
+        return difference < 0.001
+    end
+end

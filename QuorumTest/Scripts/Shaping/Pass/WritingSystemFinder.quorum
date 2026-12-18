@@ -1,0 +1,105 @@
+use Libraries.Game.Graphics.Fonts.WritingSystemFinder
+
+/*
+    WritingSystemFinder tells which characters belong to writing systems that need
+    shaping, which run right to left, and which are shared by every script
+    (spaces, punctuation, digits, combining marks), and splits a text into
+    runs. The scripts come from the Unicode Character Database's
+    Scripts.txt.
+
+    This test fails until Label shaping (step 2 of the internationalization
+    plan, plans/Plans/Internationalization/LabelShapingCode.md) is in the
+    standard library: WritingSystemFinder doesn't exist before it.
+*/
+class Main
+    WritingSystemFinder scripts
+
+    action Main
+        check
+            Describe("Arabic letter alef (U+0627)", 1575)
+            Describe("Hebrew letter alef (U+05D0)", 1488)
+            Describe("Hebrew point qamats (U+05B8)", 1464)
+            Describe("Hebrew accent etnahta (U+0591), the first shaped character", 1425)
+            Describe("unassigned U+0590, just before it", 1424)
+            Describe("Syriac letter alaph (U+0710)", 1808)
+            Describe("Devanagari letter ka (U+0915)", 2325)
+            Describe("Devanagari sign virama (U+094D)", 2381)
+            Describe("Tamil letter ka (U+0B95)", 2965)
+            Describe("Thai character ko kai (U+0E01)", 3585)
+            Describe("Khmer letter ka (U+1780)", 6016)
+            Describe("Latin capital A (U+0041)", 65)
+            Describe("Han character zhong (U+4E2D)", 20013)
+            Describe("space (U+0020)", 32)
+            Describe("digit zero (U+0030)", 48)
+            Describe("comma (U+002C)", 44)
+            Describe("combining acute accent (U+0301)", 769)
+
+            output "Arabic alef and beh have the same script: " + (scripts:GetScript(1575) = scripts:GetScript(1576))
+            output "Arabic alef and Hebrew alef have different scripts: " + (scripts:GetScript(1575) not= scripts:GetScript(1488))
+            output "Devanagari ka and Tamil ka have different scripts: " + (scripts:GetScript(2325) not= scripts:GetScript(2965))
+        detect e
+            output "GetScript unexpected error: " + e:GetErrorMessage()
+        end
+
+        check
+            Runs("Hello مرحبا بالعالم!")
+            Runs(" مرحبا")
+            Runs("abc 123 مرحبا")
+            Runs("مرحبا नमस्ते")
+            Runs("مرحباनमस्ते")
+            Runs("123 !")
+            Runs("")
+        detect e
+            output "GetRunEnd unexpected error: " + e:GetErrorMessage()
+        end
+
+        check
+            output "NeedsShaping(Hello) = " + scripts:NeedsShaping("Hello")
+            output "NeedsShaping(Cafe with a combining acute) = " + scripts:NeedsShaping("Café")
+            output "NeedsShaping(Chinese) = " + scripts:NeedsShaping("中文")
+            output "NeedsShaping(Arabic) = " + scripts:NeedsShaping("مرحبا")
+            output "NeedsShaping(Latin, then Hebrew) = " + scripts:NeedsShaping("Hello שלום")
+            output "NeedsShaping(empty) = " + scripts:NeedsShaping("")
+            text nothing = undefined
+            output "NeedsShaping(undefined) = " + scripts:NeedsShaping(nothing)
+        detect e
+            output "NeedsShaping unexpected error: " + e:GetErrorMessage()
+        end
+    end
+
+    action Kind(integer script) returns text
+        if script = scripts:NEEDS_NO_SHAPING
+            return "plain"
+        elseif script = scripts:JOINS_ANY_SCRIPT
+            return "shared"
+        elseif scripts:IsRightToLeft(script)
+            return "shaped, right to left"
+        end
+        return "shaped, left to right"
+    end
+
+    action Describe(text name, integer character)
+        output name + ": " + Kind(scripts:GetScript(character))
+    end
+
+    action Runs(text value)
+        text result = ""
+        integer start = 0
+        repeat while start < value:GetSize()
+            integer finish = scripts:GetRunEnd(value, start)
+            if result not= ""
+                result = result + ", "
+            end
+            result = result + "[" + value:GetSubtext(start, finish) + "] " + Kind(scripts:GetRunScript(value, start))
+            if finish <= start
+                output "runs of [" + value + "]: GetRunEnd didn't move past " + start
+                return now
+            end
+            start = finish
+        end
+        if result = ""
+            result = "none"
+        end
+        output "runs of [" + value + "]: " + result
+    end
+end

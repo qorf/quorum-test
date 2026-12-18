@@ -1,0 +1,164 @@
+use Libraries.Game.Game
+use Libraries.Game.Graphics.Font
+use Libraries.Game.Graphics.Glyph
+use Libraries.Game.Graphics.ShapedText
+use Libraries.Containers.Number64BitArray
+use Libraries.System.File
+
+/*
+    Font:GetCharacterPositions measures text as a Label draws it: parts in
+    writing systems that need shaping (Arabic, Hebrew, Devanagari and
+    others) as Font:Shape gives them, and other text one glyph per
+    character. When shaping joins several characters into one glyph or
+    cluster, the first character takes the whole width and the others
+    none. GetTextWidth is the last position.
+
+    Widths are compared with Font:Shape and Font:GetGlyph rather than with
+    numbers, since they differ from font to font. The fonts are Noto
+    (Data/Fonts, each with its license beside it).
+
+    This test fails until Label shaping (step 2 of the internationalization
+    plan, plans/Plans/Internationalization/LabelShapingCode.md) is in the
+    standard library: before it, GetCharacterPositions measures every
+    character by its own glyph, so joined Arabic letters and Devanagari
+    clusters measure wrong. The Latin cases pass already.
+*/
+class Main is Game
+    action Main
+        StartGame()
+    end
+
+    action CreateGame
+        check
+            Arabic()
+        detect e
+            output "Arabic unexpected error: " + e:GetErrorMessage()
+        end
+        check
+            Hebrew()
+        detect e
+            output "Hebrew unexpected error: " + e:GetErrorMessage()
+        end
+        check
+            Devanagari()
+        detect e
+            output "Devanagari unexpected error: " + e:GetErrorMessage()
+        end
+        check
+            Mixed()
+        detect e
+            output "Mixed unexpected error: " + e:GetErrorMessage()
+        end
+        check
+            Latin()
+        detect e
+            output "Latin unexpected error: " + e:GetErrorMessage()
+        end
+        Exit()
+    end
+
+    action OpenFont(text path) returns Font
+        File file
+        file:SetPath(path)
+        Font font
+        font:LoadFont(file)
+        font:SetSize(32)
+        return font
+    end
+
+    action Arabic
+        Font font = OpenFont("../../Data/Fonts/NotoSansArabic.ttf")
+        text value = "مرحبا بالعالم"
+        Number64BitArray positions = font:GetCharacterPositions(value)
+        ShapedText shaped = font:Shape(value)
+        output "Arabic: " + positions:GetSize() + " positions for " + value:GetSize() + " characters"
+        output "Arabic: the last position is the shaped length: " + Near(positions:Get(value:GetSize()), shaped:GetLength())
+        output "Arabic: the positions never go down: " + NeverDown(positions)
+        output "Arabic: GetTextWidth is the shaped length: " + Near(font:GetTextWidth(value), shaped:GetLength())
+    end
+
+    // Shin with shin dot and qamats, lamed, vav with holam, final mem.
+    action Hebrew
+        Font font = OpenFont("../../Data/Fonts/NotoSansHebrew.ttf")
+        text value = "שָׁלוֹם"
+        Number64BitArray positions = font:GetCharacterPositions(value)
+        ShapedText shaped = font:Shape(value)
+        output "Hebrew with points: the last position is the shaped length: " + Near(positions:Get(value:GetSize()), shaped:GetLength())
+        output "Hebrew with points: the positions never go down: " + NeverDown(positions)
+    end
+
+    /*
+        Ka, virama and ssa (क्ष) join into one glyph, so the first
+        character takes its whole width and the other two none.
+    */
+    action Devanagari
+        Font font = OpenFont("../../Data/Fonts/NotoSansDevanagari.ttf")
+        text value = "क्ष"
+        Number64BitArray positions = font:GetCharacterPositions(value)
+        ShapedText shaped = font:Shape(value)
+        output "क्ष shapes into " + shaped:GetSize() + " glyph"
+        output "क्ष: the first character takes the whole width: " + Near(positions:Get(1) - positions:Get(0), shaped:GetLength())
+        output "क्ष: the other two take none: " + (Near(positions:Get(2), positions:Get(1)) and Near(positions:Get(3), positions:Get(2)))
+    end
+
+    /*
+        Latin then Arabic: "Hello " is measured glyph by glyph, then the
+        Arabic word as shaped.
+    */
+    action Mixed
+        Font font = OpenFont("../../Data/Fonts/NotoSansArabic.ttf")
+        text value = "Hello مرحبا"
+        Number64BitArray positions = font:GetCharacterPositions(value)
+        ShapedText arabic = font:Shape("مرحبا")
+        output "Hello مرحبا: Hello and its space take their glyph advances: " + Near(positions:Get(6), GlyphSum(font, "Hello "))
+        output "Hello مرحبا: the Arabic word takes its shaped length: " + Near(positions:Get(11) - positions:Get(6), arabic:GetLength())
+    end
+
+    action Latin
+        Font font = OpenFont("../../Data/Fonts/NotoSans.ttf")
+        text value = "Hello"
+        Number64BitArray positions = font:GetCharacterPositions(value)
+        boolean matches = true
+        number x = 0
+        integer index = 0
+        repeat while index < 5
+            if not Near(positions:Get(index), x)
+                matches = false
+            end
+            x = x + GlyphSum(font, value:GetCharacter(index))
+            index = index + 1
+        end
+        output "Hello: each position adds the glyph advances: " + (matches and Near(positions:Get(5), x))
+        output "Hello: GetTextWidth adds the glyph advances: " + Near(font:GetTextWidth("Hello"), GlyphSum(font, "Hello"))
+    end
+
+    action GlyphSum(Font font, text value) returns number
+        number sum = 0
+        integer index = 0
+        repeat while index < value:GetSize()
+            Glyph glyph = font:GetGlyph(value:GetCharacter(index))
+            sum = sum + glyph:horizontalAdvance
+            index = index + 1
+        end
+        return sum
+    end
+
+    action NeverDown(Number64BitArray positions) returns boolean
+        integer index = 1
+        repeat while index < positions:GetSize()
+            if positions:Get(index) < positions:Get(index - 1)
+                return false
+            end
+            index = index + 1
+        end
+        return true
+    end
+
+    action Near(number a, number b) returns boolean
+        number difference = a - b
+        if difference < 0
+            difference = -difference
+        end
+        return difference < 0.001
+    end
+end

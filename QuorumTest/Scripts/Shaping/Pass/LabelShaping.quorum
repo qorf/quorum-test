@@ -1,0 +1,387 @@
+use Libraries.Game.Game
+use Libraries.Game.Graphics.Font
+use Libraries.Game.Graphics.Glyph
+use Libraries.Game.Graphics.Label
+use Libraries.Game.Graphics.Color
+use Libraries.Game.Graphics.ShapedText
+use Libraries.Game.Graphics.ShapedGlyph
+use Libraries.Interface.Item2D
+use Libraries.Containers.Array
+use Libraries.System.File
+
+/*
+    A Label draws text in writing systems that need shaping (Arabic,
+    Hebrew, Devanagari and others) with the glyphs Font:Shape gives, where
+    Shape puts them, and other text one glyph per character. Right-to-left
+    words on a line go right to left. Turned (rotated) text is still drawn
+    one glyph per character.
+
+    Each case works out where the glyphs belong from Font:Shape,
+    Font:GetGlyphByNumber and Font:GetGlyph: a glyph's left side is the pen
+    plus Shape's offset plus the glyph's lengthToGlyph, as Label places
+    glyphs. It then compares the Label's glyph drawables (its children named
+    "Glyph") with that, by their X positions sorted, relative to the
+    leftmost one. Fonts differ, so no numbers are compared with fixed
+    values. The fonts are Noto (Data/Fonts, each with its license beside
+    it).
+
+    This test fails until Label shaping (step 2 of the internationalization
+    plan, plans/Plans/Internationalization/LabelShapingCode.md) is in the
+    standard library: before it, a Label draws every character by its own
+    glyph, so Arabic letters don't join and Devanagari clusters don't form.
+    The Latin and turned cases pass already.
+*/
+class Main is Game
+    constant number CLOSE = 0.01
+
+    action Main
+        StartGame()
+    end
+
+    action CreateGame
+        check
+            Latin()
+        detect e
+            output "Latin unexpected error: " + e:GetErrorMessage()
+        end
+        check
+            Arabic()
+        detect e
+            output "Arabic unexpected error: " + e:GetErrorMessage()
+        end
+        check
+            Hebrew()
+        detect e
+            output "Hebrew unexpected error: " + e:GetErrorMessage()
+        end
+        check
+            Devanagari()
+        detect e
+            output "Devanagari unexpected error: " + e:GetErrorMessage()
+        end
+        check
+            Mixed()
+        detect e
+            output "Mixed unexpected error: " + e:GetErrorMessage()
+        end
+        check
+            Wrapped()
+        detect e
+            output "Wrapped unexpected error: " + e:GetErrorMessage()
+        end
+        check
+            RightAligned()
+        detect e
+            output "RightAligned unexpected error: " + e:GetErrorMessage()
+        end
+        check
+            Bordered()
+        detect e
+            output "Bordered unexpected error: " + e:GetErrorMessage()
+        end
+        check
+            Turned()
+        detect e
+            output "Turned unexpected error: " + e:GetErrorMessage()
+        end
+        Exit()
+    end
+
+    action OpenFont(text path) returns Font
+        File file
+        file:SetPath(path)
+        Font font
+        font:LoadFont(file)
+        font:SetSize(32)
+        return font
+    end
+
+    action MakeLabel(Font font, text value) returns Label
+        Label label
+        label:SetFont(font)
+        label:SetText(value)
+        Add(label)
+        // GetWidth lays the Label out.
+        number width = label:GetWidth()
+        return label
+    end
+
+    action Latin
+        Font font = OpenFont("../../Data/Fonts/NotoSans.ttf")
+        Label label = MakeLabel(font, "Hello world")
+        Report("Hello world", label, "Hello world", "")
+    end
+
+    action Arabic
+        Font font = OpenFont("../../Data/Fonts/NotoSansArabic.ttf")
+        Label label = MakeLabel(font, "مرحبا بالعالم")
+        Report("Arabic", label, "", "مرحبا بالعالم")
+    end
+
+    // Shin with shin dot and qamats, lamed, vav with holam, final mem.
+    action Hebrew
+        Font font = OpenFont("../../Data/Fonts/NotoSansHebrew.ttf")
+        Label label = MakeLabel(font, "שָׁלוֹם")
+        Report("Hebrew with points", label, "", "שָׁלוֹם")
+    end
+
+    action Devanagari
+        Font font = OpenFont("../../Data/Fonts/NotoSansDevanagari.ttf")
+        Label label = MakeLabel(font, "क्षमा नमस्ते")
+        Report("Devanagari", label, "", "क्षमा नमस्ते")
+    end
+
+    /*
+        Latin, then two Arabic words: Hello comes first on the left, then
+        the Arabic phrase, whose first word is on its right.
+    */
+    action Mixed
+        Font font = OpenFont("../../Data/Fonts/NotoSansArabic.ttf")
+        Label label = MakeLabel(font, "Hello مرحبا بالعالم")
+        Report("Hello, then Arabic", label, "Hello ", "مرحبا بالعالم")
+    end
+
+    /*
+        Two Arabic words in a Label just wide enough for the first: the
+        first word goes on the first line.
+    */
+    action Wrapped
+        Font font = OpenFont("../../Data/Fonts/NotoSansArabic.ttf")
+        Label label = MakeLabel(font, "مرحبا بالعالم")
+        // Measured after the first layout, at the size the Label draws.
+        ShapedText firstWord = label:GetFont():Shape("مرحبا ")
+        label:SetMaximumWidth(firstWord:GetLength() + 1)
+        number width = label:GetWidth()
+        output "wrapped Arabic: " + label:GetLineCount() + " lines"
+
+        Array<Item2D> glyphs = GetGlyphDrawables(label)
+        number middle = LineDivider(glyphs)
+        Array<number> top
+        Array<number> bottom
+        integer index = 0
+        repeat while index < glyphs:GetSize()
+            Item2D glyph = glyphs:Get(index)
+            if glyph:GetY() + glyph:GetHeight() / 2 > middle
+                top:Add(glyph:GetX())
+            else
+                bottom:Add(glyph:GetX())
+            end
+            index = index + 1
+        end
+
+        Array<number> firstExpected
+        number unused = Layout(label:GetFont(), "", "مرحبا", firstExpected)
+        Array<number> secondExpected
+        unused = Layout(label:GetFont(), "", "بالعالم", secondExpected)
+        output "wrapped Arabic: the first line draws the first word as shaped: " + SameLayout(top, firstExpected)
+        output "wrapped Arabic: the second line draws the second word as shaped: " + SameLayout(bottom, secondExpected)
+    end
+
+    action RightAligned
+        Font font = OpenFont("../../Data/Fonts/NotoSansArabic.ttf")
+        Label label
+        label:SetFont(font)
+        label:SetMaximumWidth(600)
+        label:SetRightAlignment()
+        label:SetText("مرحبا بالعالم")
+        Add(label)
+        number width = label:GetWidth()
+
+        Array<Item2D> glyphs = GetGlyphDrawables(label)
+        Array<number> actual = GetXs(glyphs)
+        Array<number> expected
+        number unused = Layout(label:GetFont(), "", "مرحبا بالعالم", expected)
+        output "right-aligned Arabic: glyphs placed as shaped: " + SameLayout(actual, expected)
+
+        Item2D rightmost = undefined
+        integer index = 0
+        repeat while index < glyphs:GetSize()
+            Item2D glyph = glyphs:Get(index)
+            if rightmost = undefined
+                rightmost = glyph
+            elseif glyph:GetX() > rightmost:GetX()
+                rightmost = glyph
+            end
+            index = index + 1
+        end
+        boolean atRight = false
+        if rightmost not= undefined
+            atRight = Near(rightmost:GetX() + rightmost:GetWidth(), 600)
+        end
+        output "right-aligned Arabic: the rightmost glyph ends at the maximum width: " + atRight
+    end
+
+    action Bordered
+        Font font = OpenFont("../../Data/Fonts/NotoSansArabic.ttf")
+        Color black
+        black:SetColor(0, 0, 0, 1)
+        Label label
+        label:SetFont(font)
+        label:SetFontOutlineThickness(2)
+        label:SetFontOutlineColor(black)
+        label:SetText("مرحبا بالعالم")
+        Add(label)
+        number width = label:GetWidth()
+        Report("Arabic with an outline", label, "", "مرحبا بالعالم")
+    end
+
+    // Turned text isn't shaped: each character is drawn by its own glyph.
+    action Turned
+        Font font = OpenFont("../../Data/Fonts/NotoSansArabic.ttf")
+        font:SetAngle(90)
+        Label label = MakeLabel(font, "مرحبا")
+        Array<number> actual = GetXs(GetGlyphDrawables(label))
+        Array<number> expected
+        number unused = Layout(label:GetFont(), "مرحبا", "", expected)
+        output "turned Arabic: one glyph per character, " + actual:GetSize() + " glyphs"
+        output "turned Arabic: glyphs placed one character at a time: " + SameLayout(actual, expected)
+    end
+
+    /*
+        Reports whether a Label on one line draws plain, glyph by glyph,
+        then shaped, as Shape gives it.
+    */
+    action Report(text name, Label label, text plain, text shaped)
+        Array<number> actual = GetXs(GetGlyphDrawables(label))
+        Array<number> expected
+        number width = Layout(label:GetFont(), plain, shaped, expected)
+        output name + ": draws as many glyphs as shaping gives: " + (actual:GetSize() = expected:GetSize())
+        output name + ": glyphs placed as shaped: " + SameLayout(actual, expected)
+        output name + ": the Label is as wide as the shaped text: " + Near(label:GetWidth(), width)
+    end
+
+    /*
+        Adds to xs the left side of each glyph with an image, for plain
+        text drawn glyph by glyph followed by text drawn as Shape gives it,
+        and returns where the pen ends.
+    */
+    action Layout(Font font, text plain, text shaped, Array<number> xs) returns number
+        number pen = 0
+        integer index = 0
+        repeat while index < plain:GetSize()
+            Glyph glyph = font:GetGlyph(plain:GetCharacter(index))
+            if glyph:texture not= undefined
+                xs:Add(pen + glyph:lengthToGlyph)
+            end
+            pen = pen + glyph:horizontalAdvance
+            index = index + 1
+        end
+        if shaped not= ""
+            ShapedText shape = font:Shape(shaped)
+            index = 0
+            repeat while index < shape:GetSize()
+                ShapedGlyph shapedGlyph = shape:GetGlyph(index)
+                Glyph glyph = font:GetGlyphByNumber(shapedGlyph:GetGlyphNumber())
+                if glyph:texture not= undefined
+                    xs:Add(pen + shapedGlyph:GetHorizontalOffset() + glyph:lengthToGlyph)
+                end
+                pen = pen + shapedGlyph:GetHorizontalAdvance()
+                index = index + 1
+            end
+        end
+        return pen
+    end
+
+    action GetGlyphDrawables(Label label) returns Array<Item2D>
+        Array<Item2D> glyphs
+        Array<Item2D> children = label:GetChildren()
+        integer index = 0
+        repeat while index < children:GetSize()
+            Item2D child = children:Get(index)
+            if child:GetName() = "Glyph"
+                glyphs:Add(child)
+            end
+            index = index + 1
+        end
+        return glyphs
+    end
+
+    action GetXs(Array<Item2D> glyphs) returns Array<number>
+        Array<number> xs
+        integer index = 0
+        repeat while index < glyphs:GetSize()
+            xs:Add(glyphs:Get(index):GetX())
+            index = index + 1
+        end
+        return xs
+    end
+
+    /*
+        The height between two lines of glyphs: the middle of the widest
+        gap between the glyphs' centers.
+    */
+    action LineDivider(Array<Item2D> glyphs) returns number
+        Array<number> centers
+        integer index = 0
+        repeat while index < glyphs:GetSize()
+            Item2D glyph = glyphs:Get(index)
+            centers:Add(glyph:GetY() + glyph:GetHeight() / 2)
+            index = index + 1
+        end
+        Sort(centers)
+        number divider = 0
+        number widest = -1
+        index = 1
+        repeat while index < centers:GetSize()
+            number gap = centers:Get(index) - centers:Get(index - 1)
+            if gap > widest
+                widest = gap
+                divider = (centers:Get(index) + centers:Get(index - 1)) / 2
+            end
+            index = index + 1
+        end
+        return divider
+    end
+
+    /*
+        True if two sets of left sides are the same, sorted and measured
+        from the leftmost one.
+    */
+    action SameLayout(Array<number> actual, Array<number> expected) returns boolean
+        if actual:GetSize() not= expected:GetSize()
+            return false
+        end
+        if actual:IsEmpty()
+            return true
+        end
+        Sort(actual)
+        Sort(expected)
+        integer index = 0
+        repeat while index < actual:GetSize()
+            if not Near(actual:Get(index) - actual:Get(0), expected:Get(index) - expected:Get(0))
+                return false
+            end
+            index = index + 1
+        end
+        return true
+    end
+
+    action Sort(Array<number> values)
+        integer index = 1
+        repeat while index < values:GetSize()
+            number value = values:Get(index)
+            integer place = index - 1
+            boolean moving = true
+            repeat while moving
+                moving = false
+                if place >= 0
+                    if values:Get(place) > value
+                        values:Set(place + 1, values:Get(place))
+                        place = place - 1
+                        moving = true
+                    end
+                end
+            end
+            values:Set(place + 1, value)
+            index = index + 1
+        end
+    end
+
+    action Near(number a, number b) returns boolean
+        number difference = a - b
+        if difference < 0
+            difference = -difference
+        end
+        return difference < CLOSE
+    end
+end
