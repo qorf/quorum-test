@@ -1,0 +1,111 @@
+use Libraries.Interface.Accessibility
+use Libraries.Interface.Item
+use Libraries.Interface.Controls.Button
+use Libraries.Interface.Controls.ToggleButton
+use Libraries.Interface.Controls.TextField
+use Libraries.Interface.Events.FocusEvent
+use Libraries.Interface.Events.MenuChangeEvent
+use Libraries.Interface.Events.TreeChangeEvent
+use Libraries.Interface.Events.TreeTableChangeEvent
+use Libraries.Interface.Events.ControlActivationEvent
+use Libraries.Interface.Events.TextChangeEvent
+use Libraries.Interface.Events.WindowFocusEvent
+use Libraries.Interface.Events.ProgressBarValueChangedEvent
+use Libraries.Interface.Selections.TextBoxSelection
+use Libraries.Interface.Selections.TextFieldSelection
+
+/*
+    An Accessibility that tells no screen reader anything. It writes down
+    the name of each item whose language it is told changed, in order, so a
+    test can print them. Every other action does nothing.
+*/
+class LanguageRecorder is Accessibility
+    text reported = ""
+
+    action LanguageChanged(Item item)
+        if not reported:IsEmpty()
+            reported = reported + ", "
+        end
+        reported = reported + item:GetName()
+    end
+
+    /* Returns the names written down since the last call, and forgets them. */
+    action TakeReported returns text
+        text names = reported
+        reported = ""
+        return names
+    end
+
+    action NameChanged(Item item)
+    end
+
+    action DescriptionChanged(Item item)
+    end
+
+    action BoundsChanged(Item item)
+    end
+
+    action TextFieldUpdatePassword(TextField field)
+    end
+
+    action ProgressBarValueChanged(ProgressBarValueChangedEvent progress)
+    end
+
+    action TextSelectionChanged(TextBoxSelection selection)
+    end
+
+    action TextSelectionChanged(TextFieldSelection selection)
+    end
+
+    action Select(Item item) returns boolean
+        return false
+    end
+
+    action ButtonActivated(Button button)
+    end
+
+    action ToggleButtonToggled(ToggleButton button)
+    end
+
+    action FocusChanged(FocusEvent event)
+    end
+
+    action NativeAdd(Item item) returns boolean
+        return true
+    end
+
+    action NativeRemove(Item item) returns boolean
+        return true
+    end
+
+    action MenuChanged(MenuChangeEvent event)
+    end
+
+    action TreeChanged(TreeChangeEvent event)
+    end
+
+    action TreeTableChanged(TreeTableChangeEvent event)
+    end
+
+    action ControlActivated(ControlActivationEvent event)
+    end
+
+    action TextChanged(TextChangeEvent event)
+    end
+
+    action WindowFocusChanged(WindowFocusEvent event)
+    end
+
+    action Notify(Item item, text value)
+    end
+
+    action Notify(Item item, text value, integer notificationType)
+    end
+
+    action Shutdown
+    end
+
+    action IsScreenReaderListening returns boolean
+        return false
+    end
+end

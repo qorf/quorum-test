@@ -1,0 +1,46 @@
+use Libraries.Culture.Culture
+use Libraries.Culture.CultureManager
+use Libraries.Culture.Support.CultureSettings
+use Libraries.Containers.Array
+
+/*
+    Reading the languages chosen in the computer's own settings. They differ
+    from one machine to another, so only facts true everywhere are printed:
+    every culture read has a language, none repeats, and the CultureManager
+    uses them when the program hasn't set any.
+*/
+class Main
+    action Main
+        CultureSettings settings
+        Array<Culture> preferred = settings:GetPreferredCultures()
+
+        boolean everyOneHasALanguage = true
+        boolean noneRepeats = true
+        integer index = 0
+        repeat while index < preferred:GetSize()
+            if preferred:Get(index):GetLanguage():IsEmpty()
+                everyOneHasALanguage = false
+            end
+            integer other = index + 1
+            repeat while other < preferred:GetSize()
+                if preferred:Get(index):Equals(preferred:Get(other))
+                    noneRepeats = false
+                end
+                other = other + 1
+            end
+            index = index + 1
+        end
+        output "Every computer preference has a language: " + everyOneHasALanguage
+        output "No computer preference repeats: " + noneRepeats
+
+        CultureManager manager
+        Array<Culture> fromManager = manager:GetPreferredCultures()
+        output "The manager uses the computer's preferences: " + (fromManager:GetSize() = preferred:GetSize())
+
+        if preferred:IsEmpty()
+            output "The manager's culture is the first preference: true"
+        else
+            output "The manager's culture is the first preference: " + manager:GetCulture():Equals(preferred:Get(0))
+        end
+    end
+end

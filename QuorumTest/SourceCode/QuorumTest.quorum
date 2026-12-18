@@ -169,6 +169,7 @@ class QuorumTest is ProcessListener
     ObjReaderTester objReaderChecks
     FontFileTester fontFileChecks
     TextShapingTester textShapingChecks
+    CultureTester cultureChecks
     DateTimeTester dateTimeChecks
     SystemClassesTester systemClassesChecks
     XmlTester xmlChecks
@@ -239,6 +240,7 @@ class QuorumTest is ProcessListener
         objReaderChecks:SetCompilerTestSuite(me)
         fontFileChecks:SetCompilerTestSuite(me)
         textShapingChecks:SetCompilerTestSuite(me)
+        cultureChecks:SetCompilerTestSuite(me)
         dateTimeChecks:SetCompilerTestSuite(me)
         systemClassesChecks:SetCompilerTestSuite(me)
         xmlChecks:SetCompilerTestSuite(me)
@@ -691,6 +693,10 @@ class QuorumTest is ProcessListener
         if StartTester("TextShaping")
             textShapingChecks:Test()
             FinishTester(textShapingChecks:GetName())
+        end
+        if StartTester("Culture")
+            cultureChecks:Test()
+            FinishTester(cultureChecks:GetName())
         end
         if StartTester("Compute")
             computeChecks:Test()

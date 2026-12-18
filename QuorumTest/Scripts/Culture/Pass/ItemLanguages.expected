@@ -1,0 +1,12 @@
+Nothing set, computer prefers fr: []
+Dialog set to ar-EG, button two levels in: [ar-EG]
+Button's own culture is undefined: true
+Button set to es: [es]
+Group still: [ar-EG]
+Button set back to undefined: [ar-EG]
+Changing a culture after setting it, group: [hi-IN]
+Changing a fetched culture, group: [hi-IN]
+Item3D container set to ko-KR: [ko-KR]
+Program chose de-DE: [de-DE]
+Program chose de-DE, button set to es: [es]
+After the program's choice is reset: []

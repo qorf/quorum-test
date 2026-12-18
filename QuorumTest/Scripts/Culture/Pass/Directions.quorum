@@ -1,0 +1,51 @@
+use Libraries.Culture.Culture
+use Libraries.Culture.Languages
+use Libraries.Culture.Regions
+use Libraries.Culture.WritingSystems
+
+/*
+    The writing system a culture fills in by itself, and the direction its
+    text is read in. Persian and Urdu are written in the Arabic alphabet,
+    and Yiddish in the Hebrew one, so they read from right to left too.
+*/
+class Main
+    action Main
+        Languages languages
+        Regions regions
+        WritingSystems writingSystems
+
+        Describe(languages:ENGLISH, regions:NO_REGION)
+        Describe(languages:ARABIC, regions:EGYPT)
+        Describe(languages:HEBREW, regions:NO_REGION)
+        Describe(languages:PERSIAN, regions:IRAN)
+        Describe(languages:URDU, regions:PAKISTAN)
+        Describe(languages:YIDDISH, regions:NO_REGION)
+        Describe(languages:HINDI, regions:INDIA)
+        Describe(languages:THAI, regions:NO_REGION)
+        Describe(languages:JAPANESE, regions:NO_REGION)
+        Describe(languages:KOREAN, regions:SOUTH_KOREA)
+        Describe(languages:CHINESE, regions:NO_REGION)
+        Describe(languages:CHINESE, regions:CHINA)
+        Describe(languages:CHINESE, regions:TAIWAN)
+
+        Culture chosen
+        chosen:SetLanguage(languages:CHINESE)
+        chosen:SetWritingSystem(writingSystems:TRADITIONAL_CHINESE)
+        output "Chinese, traditional chosen: " + chosen:GetWritingSystem()
+
+        Culture unknown
+        unknown:SetFromStandardTag("xx")
+        output "An unknown language: [" + unknown:GetWritingSystem() + "], right to left " + unknown:IsRightToLeft()
+    end
+
+    action Describe(text language, text region)
+        Culture culture
+        culture:SetLanguage(language)
+        culture:SetRegion(region)
+        text direction = "left to right"
+        if culture:IsRightToLeft()
+            direction = "right to left"
+        end
+        output culture:GetNameInEnglish() + ": " + culture:GetWritingSystem() + ", " + direction
+    end
+end

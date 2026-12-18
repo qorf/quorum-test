@@ -1,0 +1,46 @@
+use Libraries.Culture.Culture
+use Libraries.Culture.Languages
+use Libraries.Culture.Regions
+use Libraries.Culture.WritingSystems
+
+/*
+    Copying cultures and comparing them. A copy has the same language,
+    region and chosen writing system, and changing it leaves the original
+    alone. Equals compares the language, the region and the writing system,
+    counting one the culture works out by itself the same as one chosen.
+*/
+class Main
+    Languages languages
+    Regions regions
+    WritingSystems writingSystems
+
+    action Main
+        Culture taiwan = Make(languages:CHINESE, regions:TAIWAN)
+        Culture chosen = Make(languages:CHINESE, regions:TAIWAN)
+        chosen:SetWritingSystem(writingSystems:TRADITIONAL_CHINESE)
+        output "Copy of zh-Hant-TW: [" + chosen:Copy():GetStandardTag() + "]"
+        output "Copy of zh-TW: [" + taiwan:Copy():GetStandardTag() + "]"
+
+        Culture original = Make(languages:ARABIC, regions:EGYPT)
+        Culture copy = original:Copy()
+        copy:SetRegion(regions:MOROCCO)
+        output "Changing a copy of ar-EG to ar-MA, original: [" + original:GetStandardTag() + "]"
+
+        output "ar-EG equals a copy of itself: " + original:Equals(original:Copy())
+        output "ar-EG equals ar-MA: " + original:Equals(copy)
+        output "zh-TW equals zh-Hant-TW: " + taiwan:Equals(chosen)
+        Culture simplified = Make(languages:CHINESE, regions:TAIWAN)
+        simplified:SetWritingSystem(writingSystems:SIMPLIFIED_CHINESE)
+        output "zh-TW equals zh-Hans-TW: " + taiwan:Equals(simplified)
+        output "en equals en-US: " + Make(languages:ENGLISH, regions:NO_REGION):Equals(Make(languages:ENGLISH, regions:UNITED_STATES))
+        Object notACulture
+        output "en equals an object that isn't a culture: " + Make(languages:ENGLISH, regions:NO_REGION):Equals(notACulture)
+    end
+
+    action Make(text language, text region) returns Culture
+        Culture culture
+        culture:SetLanguage(language)
+        culture:SetRegion(region)
+        return culture
+    end
+end

@@ -1,0 +1,96 @@
+use Libraries.Culture.Culture
+use Libraries.Culture.CultureManager
+use Libraries.Culture.Languages
+use Libraries.Culture.Regions
+use Libraries.Culture.WritingSystems
+use Libraries.Containers.Array
+
+/*
+    The program's culture, the person's preferences, and choosing the best
+    of the cultures a program has. Every CultureManager is the same one.
+    The preferences are always set here, since the computer's own setting
+    differs from one machine to another.
+*/
+class Main
+    Languages languages
+    Regions regions
+    WritingSystems writingSystems
+
+    action Main
+        CultureManager manager
+        Array<Culture> noPreferences
+        manager:SetPreferredCultures(noPreferences)
+        output "Nothing known: " + manager:GetCulture():GetStandardTag()
+        output "Chosen a culture at the start: " + manager:HasChosenCulture()
+
+        Array<Culture> preferences
+        preferences:Add(Make(languages:FRENCH, regions:NO_REGION))
+        preferences:Add(Make(languages:ENGLISH, regions:UNITED_KINGDOM))
+        manager:SetPreferredCultures(preferences)
+        output "With preferences: " + manager:GetCulture():GetStandardTag()
+
+        Culture arabic = Make(languages:ARABIC, regions:EGYPT)
+        manager:SetCulture(arabic)
+        CultureManager another
+        output "Chosen, seen from another manager: " + another:GetCulture():GetStandardTag()
+        output "Chosen a culture, seen from another manager: " + another:HasChosenCulture()
+
+        arabic:SetRegion(regions:SAUDI_ARABIA)
+        output "Changing the culture afterward changes nothing: " + manager:GetCulture():GetStandardTag()
+
+        Culture fetched = manager:GetCulture()
+        fetched:SetLanguage(languages:HEBREW)
+        output "Changing a fetched culture changes nothing: " + manager:GetCulture():GetStandardTag()
+
+        manager:ResetCulture()
+        output "After reset: " + manager:GetCulture():GetStandardTag()
+        output "Chosen a culture after reset: " + manager:HasChosenCulture()
+
+        Array<Culture> available
+        available:Add(Make(languages:ENGLISH, regions:UNITED_STATES))
+        available:Add(Make(languages:FRENCH, regions:FRANCE))
+        available:Add(Make(languages:SPANISH, regions:MEXICO))
+        output "French first, available en-US fr-FR es-MX: " + manager:FindBestMatch(available):GetStandardTag()
+
+        Array<Culture> englishOnly
+        englishOnly:Add(Make(languages:SPANISH, regions:SPAIN))
+        englishOnly:Add(Make(languages:ENGLISH, regions:UNITED_STATES))
+        englishOnly:Add(Make(languages:ENGLISH, regions:UNITED_KINGDOM))
+        output "No French, available es-ES en-US en-GB: " + manager:FindBestMatch(englishOnly):GetStandardTag()
+
+        manager:SetCulture(Make(languages:SPANISH, regions:MEXICO))
+        output "Program chose es-MX, same list: " + manager:FindBestMatch(englishOnly):GetStandardTag()
+        manager:ResetCulture()
+
+        Array<Culture> nothingMatches
+        nothingMatches:Add(Make(languages:JAPANESE, regions:JAPAN))
+        nothingMatches:Add(Make(languages:KOREAN, regions:SOUTH_KOREA))
+        output "Nothing matches, available ja-JP ko-KR: " + manager:FindBestMatch(nothingMatches):GetStandardTag()
+
+        Array<Culture> traditional
+        traditional:Add(Make(languages:CHINESE, regions:TAIWAN))
+        manager:SetPreferredCultures(traditional)
+        Array<Culture> chineseKinds
+        chineseKinds:Add(Make(languages:CHINESE, regions:CHINA))
+        chineseKinds:Add(Make(languages:ENGLISH, regions:UNITED_STATES))
+        Culture hongKongStyle
+        hongKongStyle:SetLanguage(languages:CHINESE)
+        hongKongStyle:SetWritingSystem(writingSystems:TRADITIONAL_CHINESE)
+        chineseKinds:Add(hongKongStyle)
+        output "Prefers zh-TW, available zh-CN en-US zh-Hant: " + manager:FindBestMatch(chineseKinds):GetStandardTag()
+
+        Array<Culture> none
+        output "Nothing available: " + (manager:FindBestMatch(none) = undefined)
+
+        manager:ResetPreferredCultures()
+        manager:SetPreferredCultures(noPreferences)
+        output "Set again after a reset: " + manager:GetCulture():GetStandardTag()
+    end
+
+    action Make(text language, text region) returns Culture
+        Culture culture
+        culture:SetLanguage(language)
+        culture:SetRegion(region)
+        return culture
+    end
+end

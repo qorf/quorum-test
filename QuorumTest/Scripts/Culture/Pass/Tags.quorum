@@ -1,0 +1,68 @@
+use Libraries.Culture.Culture
+use Libraries.Culture.Languages
+use Libraries.Culture.Regions
+use Libraries.Culture.WritingSystems
+
+/*
+    Reading and writing a culture's standard tag, including the forms
+    computers write. Brackets show the whole tag, so an empty one shows.
+*/
+class Main
+    action Main
+        Languages languages
+        Regions regions
+        WritingSystems writingSystems
+
+        Culture culture
+        output "A new culture: [" + culture:GetStandardTag() + "]"
+
+        culture:SetLanguage(languages:ARABIC)
+        culture:SetRegion(regions:EGYPT)
+        output "Arabic in Egypt: [" + culture:GetStandardTag() + "]"
+
+        Culture chinese
+        chinese:SetLanguage(languages:CHINESE)
+        chinese:SetWritingSystem(writingSystems:TRADITIONAL_CHINESE)
+        chinese:SetRegion(regions:TAIWAN)
+        output "Traditional Chinese in Taiwan: [" + chinese:GetStandardTag() + "]"
+
+        Culture latinAmerican
+        latinAmerican:SetLanguage(languages:SPANISH)
+        latinAmerican:SetRegion(regions:LATIN_AMERICA)
+        output "Spanish in Latin America: [" + latinAmerican:GetStandardTag() + "]"
+
+        ReadTag("ar-EG")
+        ReadTag("ar_eg")
+        ReadTag("AR-eg")
+        ReadTag("de_DE.UTF-8")
+        ReadTag("sr_RS@latin")
+        ReadTag("zh-hant-tw")
+        ReadTag("ZH_HANT")
+        ReadTag("es-419")
+        ReadTag("iw")
+        ReadTag("iw_IL")
+        ReadTag("in-ID")
+        ReadTag("en-US-u-nu-arab")
+        ReadTag("en-US-posix")
+        ReadTag("")
+        ReadTag("12")
+        ReadTag("-US")
+        ReadTag("english")
+
+        Culture kept
+        kept:SetLanguage(languages:HINDI)
+        kept:SetRegion(regions:INDIA)
+        boolean read = kept:SetFromStandardTag("12")
+        output "A tag that can't be read changes nothing: " + read + ", [" + kept:GetStandardTag() + "]"
+    end
+
+    action ReadTag(text tag)
+        Culture culture
+        boolean read = culture:SetFromStandardTag(tag)
+        if read
+            output "[" + tag + "] reads as [" + culture:GetStandardTag() + "]"
+        else
+            output "[" + tag + "] can't be read"
+        end
+    end
+end

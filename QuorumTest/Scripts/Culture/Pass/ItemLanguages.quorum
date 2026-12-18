@@ -1,0 +1,78 @@
+use Libraries.Interface.Item2D
+use Libraries.Interface.Item3D
+use Libraries.Culture.Culture
+use Libraries.Culture.CultureManager
+use Libraries.Culture.Languages
+use Libraries.Culture.Regions
+use Libraries.Containers.Array
+
+/*
+    The language screen readers are told an item's text is in
+    (Item:GetAccessibilityLanguage): the item's own culture, else the
+    culture of the item it is in, at any depth, else the culture the
+    program chose with CultureManager's SetCulture, else nothing, so the
+    screen reader uses the person's own language. The computer's preferred
+    language is never reported, since it describes the person, not the
+    program's text.
+*/
+class Main
+    Languages languages
+    Regions regions
+
+    action Main
+        CultureManager manager
+        Array<Culture> preferences
+        preferences:Add(Make(languages:FRENCH, regions:NO_REGION))
+        manager:SetPreferredCultures(preferences)
+
+        Item2D dialog
+        Item2D group
+        Item2D button
+        dialog:Add(group)
+        group:Add(button)
+        output "Nothing set, computer prefers fr: [" + button:GetAccessibilityLanguage() + "]"
+
+        dialog:SetCulture(Make(languages:ARABIC, regions:EGYPT))
+        output "Dialog set to ar-EG, button two levels in: [" + button:GetAccessibilityLanguage() + "]"
+        output "Button's own culture is undefined: " + (button:GetCulture() = undefined)
+
+        button:SetCulture(Make(languages:SPANISH, regions:NO_REGION))
+        output "Button set to es: [" + button:GetAccessibilityLanguage() + "]"
+        output "Group still: [" + group:GetAccessibilityLanguage() + "]"
+
+        button:SetCulture(undefined)
+        output "Button set back to undefined: [" + button:GetAccessibilityLanguage() + "]"
+
+        Culture hindi = Make(languages:HINDI, regions:INDIA)
+        group:SetCulture(hindi)
+        hindi:SetRegion(regions:NO_REGION)
+        output "Changing a culture after setting it, group: [" + group:GetAccessibilityLanguage() + "]"
+        Culture fetched = group:GetCulture()
+        fetched:SetLanguage(languages:JAPANESE)
+        output "Changing a fetched culture, group: [" + group:GetAccessibilityLanguage() + "]"
+
+        Item3D scene
+        Item3D model
+        scene:Add(model)
+        scene:SetCulture(Make(languages:KOREAN, regions:SOUTH_KOREA))
+        output "Item3D container set to ko-KR: [" + model:GetAccessibilityLanguage() + "]"
+
+        dialog:SetCulture(undefined)
+        group:SetCulture(undefined)
+        manager:SetCulture(Make(languages:GERMAN, regions:GERMANY))
+        output "Program chose de-DE: [" + button:GetAccessibilityLanguage() + "]"
+        button:SetCulture(Make(languages:SPANISH, regions:NO_REGION))
+        output "Program chose de-DE, button set to es: [" + button:GetAccessibilityLanguage() + "]"
+
+        button:SetCulture(undefined)
+        manager:ResetCulture()
+        output "After the program's choice is reset: [" + button:GetAccessibilityLanguage() + "]"
+    end
+
+    action Make(text language, text region) returns Culture
+        Culture culture
+        culture:SetLanguage(language)
+        culture:SetRegion(region)
+        return culture
+    end
+end

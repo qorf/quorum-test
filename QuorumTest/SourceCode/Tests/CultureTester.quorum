@@ -1,0 +1,52 @@
+package Libraries.Language.Compile.Test
+
+use Libraries.Testing.QuorumTest
+use Libraries.Testing.ScriptCheck
+use Libraries.Containers.Array
+
+/*
+Tests Libraries.Culture: reading and writing standard tags, the writing
+system and direction a culture works out by itself, a culture's names in
+English and in its own language, copying and comparing cultures, how
+CultureManager chooses a culture, reading the languages chosen in the
+computer's settings, and the language screen readers are told an item's
+text is in.
+
+Back ends: most scripts run on bytecode, JavaScript and Python. The Culture
+classes are pure Quorum except CultureSettings, which has a plugin
+for each back end. ItemLanguages uses items, which need no window, so it
+runs on bytecode and JavaScript; Python has no interface classes.
+LanguageChangedReports swaps a Game's accessibility for a recorder, so it
+opens a window briefly (CheckWindow), bytecode only.
+*/
+class CultureTester
+    QuorumTest suite = undefined
+    ScriptCheck scripts
+    text path = "Scripts/Culture/Pass/"
+    Array<text> recorder
+
+    action Test
+        scripts:SetSuite(suite)
+        scripts:CheckEverywhere(path + "Tags")
+        scripts:CheckEverywhere(path + "Directions")
+        scripts:CheckEverywhere(path + "Names")
+        scripts:CheckEverywhere(path + "Comparing")
+        scripts:CheckEverywhere(path + "Choosing")
+        scripts:CheckEverywhere(path + "CultureSettings")
+        scripts:Check(path + "ItemLanguages", true, false)
+        recorder:Add("Scripts/Culture/Support/LanguageRecorder.quorum")
+        scripts:CheckWindow(path + "LanguageChangedReports", recorder)
+    end
+
+    action GetName returns text
+        return "Culture Tests"
+    end
+
+    action GetCompilerTestSuite returns QuorumTest
+        return suite
+    end
+
+    action SetCompilerTestSuite(QuorumTest suite)
+        me:suite = suite
+    end
+end

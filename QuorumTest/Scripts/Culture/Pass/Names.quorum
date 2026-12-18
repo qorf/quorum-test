@@ -1,0 +1,46 @@
+use Libraries.Culture.Culture
+use Libraries.Culture.Languages
+use Libraries.Culture.Regions
+use Libraries.Culture.WritingSystems
+
+/*
+    A culture's name in English and in its own language. A region is named
+    in the culture's language only where Unicode's CLDR has data for that
+    language there; Hebrew in Japan isn't one, so Japan is named in
+    English.
+*/
+class Main
+    action Main
+        Languages languages
+        Regions regions
+        WritingSystems writingSystems
+
+        Describe(languages:ENGLISH, regions:NO_REGION)
+        Describe(languages:ENGLISH, regions:UNITED_STATES)
+        Describe(languages:ARABIC, regions:EGYPT)
+        Describe(languages:HEBREW, regions:ISRAEL)
+        Describe(languages:HINDI, regions:INDIA)
+        Describe(languages:JAPANESE, regions:JAPAN)
+        Describe(languages:SPANISH, regions:MEXICO)
+        Describe(languages:SPANISH, regions:LATIN_AMERICA)
+        Describe(languages:PERSIAN, regions:NO_REGION)
+        Describe(languages:HEBREW, regions:JAPAN)
+
+        Culture chinese
+        chinese:SetLanguage(languages:CHINESE)
+        chinese:SetWritingSystem(writingSystems:TRADITIONAL_CHINESE)
+        chinese:SetRegion(regions:TAIWAN)
+        output chinese:GetNameInEnglish()
+
+        Culture unknown
+        unknown:SetFromStandardTag("xx-YY")
+        output unknown:GetNameInEnglish() + " / " + unknown:GetNameInOwnLanguage()
+    end
+
+    action Describe(text language, text region)
+        Culture culture
+        culture:SetLanguage(language)
+        culture:SetRegion(region)
+        output culture:GetNameInEnglish() + " / " + culture:GetNameInOwnLanguage()
+    end
+end

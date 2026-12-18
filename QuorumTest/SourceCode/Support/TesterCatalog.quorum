@@ -111,6 +111,8 @@ class TesterCatalog
         Add("FontFile", "Font files", GAME, 4)
         // Added 2026-12-17: WritingSystemFinder on three back ends, five window scripts.
         Add("TextShaping", "Text shaping", GAME, 8)
+        // Added 2026-12-18: Libraries.Culture, 8 scripts, most on 3 back ends.
+        Add("Culture", "Culture", LIBRARY_EDGES, 22)
         Add("Compute", "Compute", COMPUTE, 5)
         Add("GraphicsCard", "Graphics card compute", COMPUTE, 13)
         Add("Statistics", "Statistics", SCIENCE, 31)

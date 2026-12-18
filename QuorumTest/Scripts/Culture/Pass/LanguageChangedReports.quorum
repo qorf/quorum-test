@@ -1,0 +1,89 @@
+use Libraries.Game.Game
+use Libraries.Interface.Accessibility
+use Libraries.Interface.Item2D
+use Libraries.Culture.Culture
+use Libraries.Culture.Languages
+use Libraries.Culture.Regions
+
+/*
+    Setting an item's culture tells accessibility that the language of the
+    item changed, and of everything inside it that uses its language. Items
+    with a culture of their own, and everything inside them, keep their
+    language, so they aren't reported. With no accessibility, setting a
+    culture reports nothing and doesn't fail.
+
+    The game's accessibility is swapped for a LanguageRecorder (in
+    Scripts/Culture/Support), which writes down the names of the items it
+    is told about. The items are never added to the game, so no screen
+    reader is involved.
+*/
+class Main is Game
+    Languages languages
+    Regions regions
+
+    action Main
+        StartGame()
+    end
+
+    action CreateGame
+        Accessibility original = GetAccessibility()
+        LanguageRecorder recorder
+        SetAccessibility(recorder)
+        check
+            Report(recorder)
+        detect e
+            output "Report unexpected error: " + e:GetErrorMessage()
+        end
+
+        SetAccessibility(undefined)
+        check
+            Item2D alone
+            alone:SetCulture(Make(languages:FRENCH))
+            output "Set with no accessibility: [" + alone:GetAccessibilityLanguage() + "]"
+        detect e
+            output "Set with no accessibility unexpected error: " + e:GetErrorMessage()
+        end
+
+        SetAccessibility(original)
+        Exit()
+    end
+
+    action Report(LanguageRecorder recorder)
+        Item2D dialog = Named("Dialog")
+        Item2D group = Named("Group")
+        Item2D button = Named("Button")
+        Item2D spanishChoice = Named("Spanish choice")
+        Item2D spanishLabel = Named("Spanish label")
+        dialog:Add(group)
+        group:Add(button)
+        dialog:Add(spanishChoice)
+        spanishChoice:Add(spanishLabel)
+
+        spanishChoice:SetCulture(Make(languages:SPANISH))
+        output "Spanish choice set to es: " + recorder:TakeReported()
+
+        dialog:SetCulture(Make(languages:ARABIC))
+        output "Dialog set to ar: " + recorder:TakeReported()
+
+        button:SetCulture(Make(languages:HINDI))
+        output "Button set to hi: " + recorder:TakeReported()
+
+        group:SetCulture(Make(languages:JAPANESE))
+        output "Group set to ja, button has its own: " + recorder:TakeReported()
+
+        spanishChoice:SetCulture(undefined)
+        output "Spanish choice set back to undefined: " + recorder:TakeReported()
+    end
+
+    action Named(text name) returns Item2D
+        Item2D item
+        item:SetName(name)
+        return item
+    end
+
+    action Make(text language) returns Culture
+        Culture culture
+        culture:SetLanguage(language)
+        return culture
+    end
+end

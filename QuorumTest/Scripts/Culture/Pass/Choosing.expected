@@ -1,0 +1,16 @@
+Nothing known: en
+Chosen a culture at the start: false
+With preferences: fr
+Chosen, seen from another manager: ar-EG
+Chosen a culture, seen from another manager: true
+Changing the culture afterward changes nothing: ar-EG
+Changing a fetched culture changes nothing: ar-EG
+After reset: fr
+Chosen a culture after reset: false
+French first, available en-US fr-FR es-MX: fr-FR
+No French, available es-ES en-US en-GB: en-GB
+Program chose es-MX, same list: es-ES
+Nothing matches, available ja-JP ko-KR: ja-JP
+Prefers zh-TW, available zh-CN en-US zh-Hant: zh-Hant
+Nothing available: true
+Set again after a reset: en

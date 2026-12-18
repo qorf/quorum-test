@@ -1,0 +1,9 @@
+Copy of zh-Hant-TW: [zh-Hant-TW]
+Copy of zh-TW: [zh-TW]
+Changing a copy of ar-EG to ar-MA, original: [ar-EG]
+ar-EG equals a copy of itself: true
+ar-EG equals ar-MA: false
+zh-TW equals zh-Hant-TW: true
+zh-TW equals zh-Hans-TW: false
+en equals en-US: false
+en equals an object that isn't a culture: false

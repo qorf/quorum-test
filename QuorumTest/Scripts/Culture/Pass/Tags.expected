@@ -1,0 +1,22 @@
+A new culture: [en]
+Arabic in Egypt: [ar-EG]
+Traditional Chinese in Taiwan: [zh-Hant-TW]
+Spanish in Latin America: [es-419]
+[ar-EG] reads as [ar-EG]
+[ar_eg] reads as [ar-EG]
+[AR-eg] reads as [ar-EG]
+[de_DE.UTF-8] reads as [de-DE]
+[sr_RS@latin] reads as [sr-RS]
+[zh-hant-tw] reads as [zh-Hant-TW]
+[ZH_HANT] reads as [zh-Hant]
+[es-419] reads as [es-419]
+[iw] reads as [he]
+[iw_IL] reads as [he-IL]
+[in-ID] reads as [id-ID]
+[en-US-u-nu-arab] reads as [en-US]
+[en-US-posix] reads as [en-US]
+[] can't be read
+[12] can't be read
+[-US] can't be read
+[english] can't be read
+A tag that can't be read changes nothing: false, [hi-IN]
