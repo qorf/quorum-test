@@ -1,0 +1,73 @@
+use Libraries.Containers.Array
+
+/*
+    The documented examples of Text:Split(delimiter, include),
+    Text:Split(delimiter) and Text:Join(pieces), run as written, then the
+    same calls on a text primitive. A call on a text primitive isn't a call
+    on an object, so the compiler sends it to the plugin's forwarding
+    function for that action (PrimitiveJoin and PrimitiveSplit in Java, the
+    String.prototype functions in JavaScript), which hands it to a Text.
+    Every Join on a text here goes through PrimitiveJoin. Then Split and
+    Join together: joining
+    the pieces Split gives, with the same delimiter, gives back the text,
+    except for the empty pieces Split(delimiter) leaves off the end.
+*/
+class Main
+    action Main
+        // Split(delimiter, include), as documented.
+        Text a
+        a:SetValue("a,b,,")
+        Array<text> all = a:Split(",", true)
+        Array<text> some = a:Split(",", false)
+        output all:GetSize() + " " + some:GetSize()
+
+        // Split(delimiter), as documented.
+        Text b
+        b:SetValue("hello world")
+        Array<text> values = b:Split("l")
+        output Pieces(values)
+
+        // Join(pieces), as documented: separator is a text primitive, so
+        // this calls the plugin's PrimitiveJoin.
+        Array<text> fruits
+        fruits:Add("apple")
+        fruits:Add("pear")
+        fruits:Add("plum")
+        text separator = ", "
+        output separator:Join(fruits)
+
+        // Split on a text primitive, through PrimitiveSplit, and Join on a
+        // Text object, which calls Text:Join directly.
+        text primitive = "a,b,,"
+        output primitive:Split(",", true):GetSize() + " " + primitive:Split(",", false):GetSize()
+        text hello = "hello world"
+        output Pieces(hello:Split("l"))
+        Text separatorObject
+        separatorObject:SetValue(", ")
+        output separatorObject:Join(fruits)
+
+        // Split, then Join with the same delimiter.
+        RoundTrip("apple, pear, plum", ", ")
+        RoundTrip("a,b,,", ",")
+        RoundTrip(",a,,b", ",")
+        RoundTrip("hello world", "l")
+        RoundTrip("", ",")
+        RoundTrip("no delimiter here", "|")
+    end
+
+    action RoundTrip(text value, text delimiter)
+        text kept = delimiter:Join(value:Split(delimiter, true))
+        text trimmed = delimiter:Join(value:Split(delimiter))
+        output "[" + value + "] on [" + delimiter + "]: include true gives [" + kept + "], same " + (kept = value) + "; Split(delimiter) gives [" + trimmed + "]"
+    end
+
+    action Pieces(Array<text> pieces) returns text
+        text result = "" + pieces:GetSize() + " pieces "
+        integer i = 0
+        repeat while i < pieces:GetSize()
+            result = result + "[" + pieces:Get(i) + "]"
+            i = i + 1
+        end
+        return result
+    end
+end

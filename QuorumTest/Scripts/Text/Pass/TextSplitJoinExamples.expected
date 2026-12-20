@@ -1,0 +1,12 @@
+4 2
+4 pieces [he][][o wor][d]
+apple, pear, plum
+4 2
+4 pieces [he][][o wor][d]
+apple, pear, plum
+[apple, pear, plum] on [, ]: include true gives [apple, pear, plum], same true; Split(delimiter) gives [apple, pear, plum]
+[a,b,,] on [,]: include true gives [a,b,,], same true; Split(delimiter) gives [a,b]
+[,a,,b] on [,]: include true gives [,a,,b], same true; Split(delimiter) gives [,a,,b]
+[hello world] on [l]: include true gives [hello world], same true; Split(delimiter) gives [hello world]
+[] on [,]: include true gives [], same true; Split(delimiter) gives []
+[no delimiter here] on [|]: include true gives [no delimiter here], same true; Split(delimiter) gives [no delimiter here]

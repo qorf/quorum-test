@@ -1,0 +1,60 @@
+use Libraries.Containers.Array
+
+/*
+    separator:Join(pieces) puts the separator between each piece and the
+    next. No pieces give "", one piece gives itself, and empty pieces are
+    kept. Joining what Split(delimiter, true) gave, with the same
+    delimiter, gives back the text. Undefined pieces, or an undefined
+    array, stop with an error. A call on a text primitive, such as
+    comma:Join(pieces), goes through the plugin's forwarding function
+    (PrimitiveJoin), so it is tested separately from Text:Join on an object.
+    Each case runs on a text primitive and on a Text object.
+*/
+class Main
+    action Main
+        Show(", ", Make("apple", "pear", "plum"))
+        Show(", ", Make("apple", "", ""))
+        Show("", Make("a", "b", "c"))
+        Show("--", Make("", "b", ""))
+        Array<text> one
+        one:Add("alone")
+        Show(", ", one)
+        Array<text> none
+        Show(", ", none)
+
+        text line = "a,b,,c,"
+        text comma = ","
+        output "Join(Split([" + line + "] on [,], include true)) = [" + comma:Join(line:Split(",", true)) + "]"
+
+        Array<text> nothing = undefined
+        check
+            output comma:Join(nothing)
+        detect e
+            output "Undefined pieces: " + e:GetErrorMessage()
+        end
+        Array<text> gap
+        gap:Add("a")
+        text missing = undefined
+        gap:Add(missing)
+        check
+            output comma:Join(gap)
+        detect e
+            output "An undefined piece: " + e:GetErrorMessage()
+        end
+    end
+
+    action Show(text separator, Array<text> pieces)
+        output "Join on [" + separator + "] = [" + separator:Join(pieces) + "]"
+        Text object
+        object:SetValue(separator)
+        output "Text Join on [" + separator + "] = [" + object:Join(pieces) + "]"
+    end
+
+    action Make(text first, text second, text third) returns Array<text>
+        Array<text> pieces
+        pieces:Add(first)
+        pieces:Add(second)
+        pieces:Add(third)
+        return pieces
+    end
+end

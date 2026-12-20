@@ -1,0 +1,15 @@
+Join on [, ] = [apple, pear, plum]
+Text Join on [, ] = [apple, pear, plum]
+Join on [, ] = [apple, , ]
+Text Join on [, ] = [apple, , ]
+Join on [] = [abc]
+Text Join on [] = [abc]
+Join on [--] = [--b--]
+Text Join on [--] = [--b--]
+Join on [, ] = [alone]
+Text Join on [, ] = [alone]
+Join on [, ] = []
+Text Join on [, ] = []
+Join(Split([a,b,,c,] on [,], include true)) = [a,b,,c,]
+Undefined pieces: Join needs pieces to join, but they were undefined.
+An undefined piece: Join can't join piece 1, because it was undefined.
