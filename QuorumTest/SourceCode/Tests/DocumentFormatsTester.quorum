@@ -11,7 +11,8 @@ pages and their Quorum source, Word, Pages and PDF files, editing PDFs,
 and charts written as tagged drawings and read back.
 
 The PDF writer's default fonts are the Mac's own (Arial and others), so
-PortableDocumentTests and the PDF known bugs depend on them.
+PortableDocumentTests, PortableDocumentPagingTests and the PDF known bugs
+depend on them.
 
 PagesWriterTests writes documents with PagesDocumentWriter and reads them
 back; its template fixture, Data/Documents/Fixtures/Pages/writer-template.pages,
@@ -63,6 +64,10 @@ tree's role map only for elements with no namespace, and that Artifact,
 DocumentFragment and Aside elements are read as PDF 2.0 defines them. It
 was written before the reader did these.
 
+PortableDocumentPagingTests writes documents with page numbers and with
+table header rows repeated on each page, then reads the files back to
+check where both are drawn, and that screen readers skip them.
+
 BlockFormatWritingTests writes a document with paragraph formats (alignment,
 line spacing, space before and after, first-line and left indents) and
 small capitals to Word, a web page and PDF, checks the markup each
@@ -111,6 +116,7 @@ class DocumentFormatsTester
         scripts:Check(path + "PortableDocumentPlacementReadingTests", helpers, false, false)
         scripts:Check(path + "PortableDocumentLineReadingTests", helpers, false, false)
         scripts:Check(path + "PortableDocumentNamespaceReadingTests", helpers, false, false)
+        scripts:Check(path + "PortableDocumentPagingTests", helpers, false, false)
         scripts:Check(path + "BlockFormatWritingTests", helpers, false, false)
         scripts:Check(path + "ChartDrawingTests", helpers, false, false)
         scripts:Check(path + "ChartStructureTests", helpers, false, false)

@@ -51,3 +51,4 @@ QuorumTest/Selections.json.tmp
 
 # DesignAgainstReferencesTest writes a report per route here on each run
 QuorumTest/Data/ModelDesign/DesignTests/Quorum/*.csv
+/QuorumTest/SourceCode/.DS_Store

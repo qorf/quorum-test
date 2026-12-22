@@ -1,0 +1,580 @@
+/*
+    Page numbers (SetPageNumbers) and table header rows repeated on every
+    page a table goes on to (SetRepeatsTableHeaders). Each check writes a
+    document to PDF, reads the file back and looks at what is drawn on each
+    page, or at the document a screen reader would get.
+
+    ISO 32000-1, 14.8.2.2: page numbers and repeated header rows are there
+    only because the document is split into pages, so they are pagination
+    artifacts, not part of the document's structure.
+
+    The writer's fonts are the Mac's own, as in PortableDocumentTests. A page
+    number's place is worked out from Arial's glyph widths, in thousandths of
+    the font's size: P 667; a, g, e, o and each digit 556; f and space 278.
+
+    Positions are given as GetDrawing gives them: x from the page's left
+    edge, and y down from the page's top.
+*/
+use Libraries.Containers.Array
+use Libraries.Containers.ByteArray
+use Libraries.Data.Documents.all
+use Libraries.Data.Formats.PortableDocument.PortableDocumentContentReader
+use Libraries.Data.Formats.PortableDocument.PortableDocumentDocumentReader
+use Libraries.Data.Formats.PortableDocument.PortableDocumentReader
+use Libraries.Data.Formats.PortableDocument.PortableDocumentStructureReader
+use Libraries.Data.Formats.PortableDocument.PortableDocumentWriter
+use Libraries.Data.Formats.Vector.VectorDrawing
+use Libraries.Data.Formats.Vector.VectorItem
+use Libraries.Data.Formats.Vector.VectorText
+
+class Main
+    // US Letter with one-inch margins, in points.
+    constant number PAGE_WIDTH = 612
+    constant number PAGE_HEIGHT = 792
+    constant number MARGIN = 72
+    constant number TEXT_SIZE = 10
+    // Enough rows for a table to need at least three pages.
+    constant integer MANY_ROWS = 100
+    // A page so short that a few lines fill it.
+    constant number SHORT_PAGE_HEIGHT = 200
+    constant number SHORT_PAGE_MARGIN = 20
+    // The most lines one row can have and still fit on a short page.
+    constant integer MOST_LINES = 10
+
+    TestResults results
+    // What the last file written draws on each page, and all of its text.
+    Array<VectorDrawing> pages
+    text written = ""
+    // The text on its pages that is neither tagged nor a pagination artifact.
+    text untagged = ""
+    // The size and margin of its pages, for IsInsideMargins and the like.
+    number pageHeight = 0
+    number margin = 0
+
+    action Main
+        results:Begin("PDF page numbers and repeated table headers")
+        Run(1)
+        Run(2)
+        Run(3)
+        Run(4)
+        Run(5)
+        Run(6)
+        Run(7)
+        Run(8)
+        Run(9)
+        Run(10)
+        results:Report()
+    end
+
+    // Runs one group of checks, so an error in it doesn't stop the rest.
+    action Run(integer group)
+        check
+            if group = 1
+                TestDefaults()
+            elseif group = 2
+                TestPageNumbers()
+            elseif group = 3
+                TestOnePage()
+            elseif group = 4
+                TestRepeatedHeader()
+            elseif group = 5
+                TestTwoHeaderRows()
+            elseif group = 6
+                TestOtherHeaderRows()
+            elseif group = 7
+                TestTwoTables()
+            elseif group = 8
+                TestTallRows()
+            elseif group = 9
+                TestStructure()
+            elseif group = 10
+                TestSameWriter()
+            end
+        detect failure
+            output "group " + group + " unexpected error: " + failure:GetErrorMessage()
+        end
+    end
+
+    action TestDefaults
+        Document document = NewDocument()
+        document:AddBlock(NewTable("Paid", 1, MANY_ROWS))
+        Write(document, NewWriter())
+        results:Check("by default: the table needs at least three pages", pages:GetSize() >= 3)
+        results:CheckText("by default: pages with the header", "1", PagesWith("Paid1"))
+        results:Check("by default: nothing is in the bottom margin", IsInsideMargins())
+    end
+
+    action TestPageNumbers
+        Document document = NewDocument()
+        document:Paragraph("First")
+        document:PageBreak()
+        document:Paragraph("Second")
+        document:PageBreak()
+        document:Paragraph("Third")
+        PortableDocumentWriter writer = NewWriter()
+        writer:SetPageNumbers("Page ", " of ")
+        Write(document, writer)
+        results:CheckInteger("SetPageNumbers(Page , of ), three pages: pages", 3, pages:GetSize())
+        integer i = 0
+        repeat while i < pages:GetSize()
+            results:CheckText("SetPageNumbers(Page , of ): bottom of page " + (i + 1), "Page " + (i + 1) + " of 3", TextInBottomMargin(i))
+            i = i + 1
+        end
+        // 5.115 wide at size 1, and 9 points high: 0.9 of the body's 10.
+        results:CheckText("page number x: centered, 306 - 5.115 * 9 / 2", "282.98", Format(FirstInBottomMargin(0):GetX()))
+        results:CheckText("page number y: halfway up the bottom margin, 792 - 36", "756.00", Format(FirstInBottomMargin(0):GetY()))
+
+        PortableDocumentWriter spanish = NewWriter()
+        spanish:SetPageNumbers("Página ", " de ")
+        Write(document, spanish)
+        results:CheckText("SetPageNumbers(Página , de ): bottom of page 2", "Página 2 de 3", TextInBottomMargin(1))
+    end
+
+    action TestOnePage
+        Document document = NewDocument()
+        document:Paragraph("Only")
+        PortableDocumentWriter writer = NewWriter()
+        writer:SetPageNumbers("Page ", " of ")
+        Write(document, writer)
+        results:CheckText("one page: its number", "Page 1 of 1", TextInBottomMargin(0))
+
+        Document empty = NewDocument()
+        Write(empty, writer)
+        results:CheckText("an empty document: its page's number", "Page 1 of 1", TextInBottomMargin(0))
+    end
+
+    action TestRepeatedHeader
+        Document document = NewDocument()
+        document:Paragraph("Before")
+        document:AddBlock(NewTable("Paid", 1, MANY_ROWS))
+        document:PageBreak()
+        document:Paragraph("After")
+        PortableDocumentWriter writer = NewWriter()
+        writer:SetRepeatsTableHeaders(true)
+        Write(document, writer)
+        integer last = pages:GetSize() - 1
+        boolean once = true
+        boolean above = true
+        boolean atTop = true
+        integer i = 0
+        repeat while i < last
+            if Count(i, "Paid1") not= 1
+                once = false
+            elseif pages:Get(i):FindText("Paid1"):GetY() >= FirstRow(i):GetY()
+                above = false
+            end
+            if i > 1 and pages:Get(i):FindText("Paid1") not= undefined and Format(pages:Get(i):FindText("Paid1"):GetY()) not= Format(pages:Get(1):FindText("Paid1"):GetY())
+                atTop = false
+            end
+            i = i + 1
+        end
+        results:Check("repeating: the table needs at least three pages", last >= 3)
+        results:Check("repeating: the header is once on every page of the table", once)
+        results:Check("repeating: the header is above the page's first row", above)
+        results:Check("repeating: the header is at the same height on later pages", atTop)
+        results:Check("repeating: the header starts at the top margin", pages:Get(1):FindText("Paid1"):GetY() > MARGIN and pages:Get(1):FindText("Paid1"):GetY() < MARGIN + 2 * TEXT_SIZE)
+        results:Check("repeating: every row is drawn once, in order", AreRowsInOrder(MANY_ROWS))
+        results:Check("repeating: nothing is below the bottom margin", IsInsideMargins())
+        results:CheckInteger("repeating: headers on the page after the table", 0, Count(last, "Paid1"))
+    end
+
+    action TestTwoHeaderRows
+        Document document = NewDocument()
+        document:AddBlock(NewTable("Paid", 2, MANY_ROWS))
+        PortableDocumentWriter writer = NewWriter()
+        writer:SetRepeatsTableHeaders(true)
+        Write(document, writer)
+        results:CheckText("two header rows: pages with the first", EveryPage(), PagesWith("Paid1"))
+        results:CheckText("two header rows: pages with the second", EveryPage(), PagesWith("Paid2"))
+        results:Check("two header rows: in order on page 2", pages:Get(1):FindText("Paid1"):GetY() < pages:Get(1):FindText("Paid2"):GetY())
+        results:Check("two header rows: every row is drawn once, in order", AreRowsInOrder(MANY_ROWS))
+        results:Check("two header rows: nothing is below the bottom margin", IsInsideMargins())
+    end
+
+    action TestOtherHeaderRows
+        Document document = NewDocument()
+        document:AddBlock(NewTable("Paid", 0, MANY_ROWS))
+        PortableDocumentWriter writer = NewWriter()
+        writer:SetRepeatsTableHeaders(true)
+        Write(document, writer)
+        results:Check("no header row: every row is drawn once, in order", AreRowsInOrder(MANY_ROWS))
+
+        // A header row after ordinary rows isn't the table's header.
+        Table table = NewTable("Paid", 1, MANY_ROWS)
+        table:Add(NewRow("Middle", true))
+        AddRows(table, MANY_ROWS, MANY_ROWS)
+        Document second = NewDocument()
+        second:AddBlock(table)
+        Write(second, writer)
+        integer drawn = 0
+        integer i = 0
+        repeat while i < pages:GetSize()
+            drawn = drawn + Count(i, "Middle")
+            i = i + 1
+        end
+        results:CheckInteger("a header row in the middle: times drawn", 1, drawn)
+        results:CheckText("a header row in the middle: pages with the top one", EveryPage(), PagesWith("Paid1"))
+        results:Check("a header row in the middle: every row is drawn once, in order", AreRowsInOrder(2 * MANY_ROWS))
+    end
+
+    action TestTwoTables
+        Document document = NewDocument()
+        document:AddBlock(NewTable("Paid", 1, 1))
+        document:Paragraph("Between")
+        document:AddBlock(NewTable("Owed", 1, MANY_ROWS))
+        PortableDocumentWriter writer = NewWriter()
+        writer:SetRepeatsTableHeaders(true)
+        Write(document, writer)
+        results:CheckText("two tables: pages with the first's header", "1", PagesWith("Paid1"))
+        results:CheckText("two tables: pages with the second's header", EveryPage(), PagesWith("Owed1"))
+
+        Document touching = NewDocument()
+        touching:AddBlock(NewTable("Paid", 1, 1))
+        touching:AddBlock(NewTable("Owed", 1, MANY_ROWS))
+        Write(touching, writer)
+        results:CheckText("two tables with nothing between: pages with the first's header", "1", PagesWith("Paid1"))
+        results:CheckText("two tables with nothing between: pages with the second's header", EveryPage(), PagesWith("Owed1"))
+    end
+
+    /*
+        On a short page, one row and then a taller and taller one, which goes
+        on to page 2. It gets the header if both fit, and goes without if it
+        fits only alone. Either way, nothing may run into the margin.
+    */
+    action TestTallRows
+        PortableDocumentWriter writer = NewWriter()
+        SetPage(writer, SHORT_PAGE_HEIGHT, SHORT_PAGE_MARGIN)
+        writer:SetRepeatsTableHeaders(true)
+        boolean inside = true
+        boolean withoutHeader = false
+        boolean withHeader = false
+        boolean mixed = false
+        integer lines = 1
+        repeat while lines <= MOST_LINES
+            Table table = NewTable("Paid", 1, 0)
+            AddTallRow(table, lines)
+            AddTallRow(table, MOST_LINES + 1 - lines)
+            AddTallRow(table, lines)
+            Document document = NewDocument()
+            document:AddBlock(table)
+            Write(document, writer)
+            if not IsInsideMargins()
+                inside = false
+                output "  " + lines + " lines: something is below the bottom margin"
+            end
+            integer i = 1
+            repeat while i < pages:GetSize()
+                if Count(i, "Paid1") = 1
+                    withHeader = true
+                elseif Count(i, "Paid1") = 0
+                    withoutHeader = true
+                else
+                    mixed = true
+                end
+                i = i + 1
+            end
+            lines = lines + 1
+        end
+        results:Check("tall rows: nothing is below the bottom margin", inside)
+        results:Check("tall rows: the header is repeated where it fits", withHeader)
+        results:Check("tall rows: a row that fits only alone goes without it", withoutHeader)
+        results:Check("tall rows: the header is never drawn twice on a page", not mixed)
+    end
+
+    action TestStructure
+        Document document = NewDocument()
+        Table table = NewTable("Paid", 1, 0)
+        // A link in a header row: drawn on every page, a link only once.
+        TableRow row = NewRow("Total", true)
+        Paragraph paragraph
+        DocumentText words
+        words:SetTarget(paragraph, undefined)
+        words:Link("Help", "https://quorumlanguage.com/")
+        TableCell cell
+        cell:SetHeader(true)
+        cell:Add(paragraph)
+        row:Add(cell)
+        table:Add(row)
+        AddRows(table, 0, MANY_ROWS)
+        document:AddBlock(table)
+        Write(document, NewWriter())
+        text plainTree = ReadBack(document, NewWriter())
+        integer rowsBefore = CountIn(written, "/S /TR")
+        integer linksBefore = CountIn(written, "/Subtype /Link")
+
+        PortableDocumentWriter writer = NewWriter()
+        writer:SetPageNumbers("Page ", " of ")
+        writer:SetRepeatsTableHeaders(true)
+        text tree = ReadBack(document, writer)
+        Write(document, writer)
+        results:CheckText("structure: pages the header's link is drawn on", EveryPage(), PagesWith("Help"))
+        results:CheckInteger("structure: links by default", 1, linksBefore)
+        results:CheckInteger("structure: links with both settings", 1, CountIn(written, "/Subtype /Link"))
+        results:CheckInteger("structure: table rows by default", MANY_ROWS + 2, rowsBefore)
+        results:CheckInteger("structure: table rows with both settings", MANY_ROWS + 2, CountIn(written, "/S /TR"))
+        results:Check("structure: the document reads back the same with both settings", plainTree = tree and tree:Contains("row1"))
+        results:Check("structure: page numbers aren't read back", not tree:Contains("Page 1 of"))
+        results:CheckText("structure: text that is neither tagged nor an artifact", "", untagged)
+    end
+
+    action TestSameWriter
+        Document document = NewDocument()
+        document:AddBlock(NewTable("Paid", 1, MANY_ROWS))
+        PortableDocumentWriter fresh = NewWriter()
+        fresh:SetRepeatsTableHeaders(true)
+        text first = fresh:Write(document)
+        results:Check("one writer: the same document twice gives the same file", first = fresh:Write(document))
+        fresh:SetRepeatsTableHeaders(false)
+        PortableDocumentWriter plain = NewWriter()
+        results:Check("one writer: turned off again gives the same file as by default", plain:Write(document) = fresh:Write(document))
+    end
+
+    /* ----- Making documents ----- */
+
+    action NewDocument returns Document
+        Document document
+        document:SetTitle("Paging")
+        document:SetLanguage("en-US")
+        return document
+    end
+
+    action NewWriter returns PortableDocumentWriter
+        PortableDocumentWriter writer
+        SetPage(writer, PAGE_HEIGHT, MARGIN)
+        writer:SetBaseSize(TEXT_SIZE)
+        return writer
+    end
+
+    // Gives a writer's pages a height and margin, and keeps them for the checks.
+    action SetPage(PortableDocumentWriter writer, number height, number newMargin)
+        writer:SetPageSize(PAGE_WIDTH, height)
+        writer:SetMargin(newMargin)
+        pageHeight = height
+        margin = newMargin
+    end
+
+    // A table with header rows such as Paid1 and Paid2, then row1, row2...
+    action NewTable(text name, integer headers, integer rows) returns Table
+        Table table
+        integer i = 1
+        repeat while i <= headers
+            table:Add(NewRow(name + i, true))
+            i = i + 1
+        end
+        AddRows(table, 0, rows)
+        return table
+    end
+
+    // Adds rows named row1, row2... after the first ones already there.
+    action AddRows(Table table, integer already, integer count)
+        integer i = 1
+        repeat while i <= count
+            table:Add(NewRow("row" + (already + i), false))
+            i = i + 1
+        end
+    end
+
+    action NewRow(text words, boolean isHeader) returns TableRow
+        TableRow row
+        row:SetHeader(isHeader)
+        TableCell cell
+        cell:SetHeader(isHeader)
+        Paragraph paragraph
+        PlainText plain
+        plain:SetValue(words)
+        paragraph:Add(plain)
+        cell:Add(paragraph)
+        row:Add(cell)
+        return row
+    end
+
+    action AddTallRow(Table table, integer lines)
+        TableRow row
+        TableCell cell
+        Paragraph paragraph
+        DocumentText words
+        words:SetTarget(paragraph, undefined)
+        integer i = 1
+        repeat while i <= lines
+            words:Text("line")
+            if i < lines
+                words:LineBreak()
+            end
+            i = i + 1
+        end
+        cell:Add(paragraph)
+        row:Add(cell)
+        table:Add(row)
+    end
+
+    /* ----- Reading them back ----- */
+
+    // Writes a document, then keeps what each page draws.
+    action Write(Document document, PortableDocumentWriter writer)
+        pages:Empty()
+        written = writer:Write(document)
+        PortableDocumentReader reader
+        boolean isRead = reader:Read(writer:GetBytes(document))
+        PortableDocumentStructureReader structure
+        structure:SetContentRead(false)
+        structure:Read(reader)
+        untagged = ""
+        integer i = 1
+        repeat while i <= structure:GetPageCount()
+            PortableDocumentContentReader content
+            content:Read(reader, structure:GetPage(i))
+            pages:Add(content:GetDrawing(0, 0, PAGE_WIDTH, pageHeight))
+            untagged = untagged + content:GetUntaggedText()
+            i = i + 1
+        end
+    end
+
+    // The document a screen reader would get, as text.
+    action ReadBack(Document document, PortableDocumentWriter writer) returns text
+        PortableDocumentDocumentReader reader
+        reader:SetFontsChecked(false)
+        return reader:Read(writer:GetBytes(document)):ToDebugText()
+    end
+
+    /* ----- Looking at pages ----- */
+
+    action Count(integer page, text value) returns integer
+        integer count = 0
+        integer i = 0
+        repeat while i < pages:Get(page):GetItemCount()
+            VectorItem item = pages:Get(page):GetItem(i)
+            if item is VectorText
+                VectorText words = cast(VectorText, item)
+                if words:GetValue() = value
+                    count = count + 1
+                end
+            end
+            i = i + 1
+        end
+        return count
+    end
+
+    // The numbers of the pages that draw a text, such as "1 2 3".
+    action PagesWith(text value) returns text
+        text found = ""
+        integer i = 0
+        repeat while i < pages:GetSize()
+            if Count(i, value) > 0
+                found = found + " " + (i + 1)
+            end
+            i = i + 1
+        end
+        return found:Trim()
+    end
+
+    action EveryPage returns text
+        text all = ""
+        integer i = 1
+        repeat while i <= pages:GetSize()
+            all = all + " " + i
+            i = i + 1
+        end
+        return all:Trim()
+    end
+
+    action FirstRow(integer page) returns VectorText
+        integer i = 0
+        repeat while i < pages:Get(page):GetItemCount()
+            VectorItem item = pages:Get(page):GetItem(i)
+            if item is VectorText
+                VectorText words = cast(VectorText, item)
+                if words:GetValue():StartsWith("row")
+                    return words
+                end
+            end
+            i = i + 1
+        end
+        return undefined
+    end
+
+    // Whether row1, row2 and so on are each drawn once, down each page.
+    action AreRowsInOrder(integer rows) returns boolean
+        integer next = 1
+        integer page = 0
+        repeat while page < pages:GetSize()
+            number above = 0
+            integer i = 0
+            repeat while i < pages:Get(page):GetItemCount()
+                VectorItem item = pages:Get(page):GetItem(i)
+                if item is VectorText
+                    VectorText words = cast(VectorText, item)
+                    if words:GetValue():StartsWith("row")
+                        if words:GetValue() not= "row" + next or words:GetY() <= above
+                            return false
+                        end
+                        above = words:GetY()
+                        next = next + 1
+                    end
+                end
+                i = i + 1
+            end
+            page = page + 1
+        end
+        return next = rows + 1
+    end
+
+    // Whether every text is above the bottom margin.
+    action IsInsideMargins returns boolean
+        integer i = 0
+        repeat while i < pages:GetSize()
+            if FirstInBottomMargin(i) not= undefined
+                return false
+            end
+            i = i + 1
+        end
+        return true
+    end
+
+    // The first text in a page's bottom margin, or undefined.
+    action FirstInBottomMargin(integer page) returns VectorText
+        integer i = 0
+        repeat while i < pages:Get(page):GetItemCount()
+            VectorItem item = pages:Get(page):GetItem(i)
+            if item is VectorText
+                VectorText words = cast(VectorText, item)
+                if words:GetY() > pageHeight - margin
+                    return words
+                end
+            end
+            i = i + 1
+        end
+        return undefined
+    end
+
+    // Everything in a page's bottom margin, in the order it was drawn.
+    action TextInBottomMargin(integer page) returns text
+        text found = ""
+        integer i = 0
+        repeat while i < pages:Get(page):GetItemCount()
+            VectorItem item = pages:Get(page):GetItem(i)
+            if item is VectorText
+                VectorText words = cast(VectorText, item)
+                if words:GetY() > pageHeight - margin
+                    found = found + words:GetValue()
+                end
+            end
+            i = i + 1
+        end
+        return found
+    end
+
+    action CountIn(text whole, text part) returns integer
+        return whole:Split(part):GetSize() - 1
+    end
+
+    // A positive number rounded to two decimal places, as in 115.00.
+    action Format(number value) returns text
+        integer hundredths = cast(integer, value * 100 + 0.5)
+        integer part = hundredths mod 100
+        text digits = "" + part
+        if part < 10
+            digits = "0" + digits
+        end
+        return "" + (hundredths - part) / 100 + "." + digits
+    end
+end
