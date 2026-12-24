@@ -1,0 +1,16 @@
+== Header cells of drawn tables
+a new element: names = [neither]
+SetColumnHeader(): names = [column]
+then SetRowHeader(): names = [row]
+then SetColumnHeader(): names = [column]
+not marked: header cells = 3
+not marked: scopes = 0
+marked: header cells = 3
+marked: header cells that name a column = 2
+marked: header cells that name a row = 1
+marked: ordinary cells = 1
+marked: ordinary cells with a scope = 0
+marked: scopes in the whole file = 3
+marked, with a box: header cells that name a column = 2
+marked, with a box: header cells that name a row = 1
+marked, with a box: header cells with a box = 3

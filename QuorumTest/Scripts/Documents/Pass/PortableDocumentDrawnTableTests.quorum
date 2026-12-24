@@ -1,0 +1,171 @@
+/*
+    The header cells of a table that a program draws itself: SetColumnHeader
+    and SetRowHeader on a VectorStructureElement. Each check writes a
+    drawing to PDF and looks at what the file says about its header cells.
+
+    ISO 32000-1, 14.8.5.7: a header cell's Scope attribute, owned by Table,
+    says whether it names its Column or its Row. A screen reader uses it to
+    say the names that go with each cell.
+*/
+use Libraries.Containers.Array
+use Libraries.Data.Documents.all
+use Libraries.Data.Formats.PortableDocument.PortableDocumentWriter
+use Libraries.Data.Formats.Vector.VectorDrawing
+use Libraries.Data.Formats.Vector.VectorStructureElement
+use Libraries.Data.Formats.Vector.VectorText
+
+class Main
+    constant number WIDTH = 200
+    constant number HEIGHT = 100
+    constant number TEXT_SIZE = 10
+    // How a PDF file says each thing.
+    constant text COLUMN_SCOPE = "/O /Table /Scope /Column"
+    constant text ROW_SCOPE = "/O /Table /Scope /Row"
+    constant text ANY_SCOPE = "/Scope"
+    constant text HEADER_CELL = "/S /TH"
+    constant text ORDINARY_CELL = "/S /TD"
+    constant text BOUNDING_BOX = "/BBox"
+
+    TestResults results
+
+    action Main
+        results:Begin("Header cells of drawn tables")
+        Run(1)
+        Run(2)
+        Run(3)
+        Run(4)
+        results:Report()
+    end
+
+    // Runs one group of checks, so an error in it doesn't stop the rest.
+    action Run(integer group)
+        check
+            if group = 1
+                TestWhatItNames()
+            elseif group = 2
+                TestUnmarked()
+            elseif group = 3
+                TestMarked()
+            elseif group = 4
+                TestWithBox()
+            end
+        detect failure
+            output "group " + group + " unexpected error: " + failure:GetErrorMessage()
+        end
+    end
+
+    action TestWhatItNames
+        VectorStructureElement cell
+        results:CheckText("a new element: names", "neither", Names(cell))
+        cell:SetColumnHeader()
+        results:CheckText("SetColumnHeader(): names", "column", Names(cell))
+        cell:SetRowHeader()
+        results:CheckText("then SetRowHeader(): names", "row", Names(cell))
+        cell:SetColumnHeader()
+        results:CheckText("then SetColumnHeader(): names", "column", Names(cell))
+    end
+
+    action TestUnmarked
+        text file = Write(false, false)
+        results:CheckInteger("not marked: header cells", 3, CountIn(file, HEADER_CELL))
+        results:CheckInteger("not marked: scopes", 0, CountIn(file, ANY_SCOPE))
+    end
+
+    action TestMarked
+        text file = Write(true, false)
+        results:CheckInteger("marked: header cells", 3, CountIn(file, HEADER_CELL))
+        results:CheckInteger("marked: header cells that name a column", 2, CountElements(file, HEADER_CELL, COLUMN_SCOPE))
+        results:CheckInteger("marked: header cells that name a row", 1, CountElements(file, HEADER_CELL, ROW_SCOPE))
+        results:CheckInteger("marked: ordinary cells", 1, CountIn(file, ORDINARY_CELL))
+        results:CheckInteger("marked: ordinary cells with a scope", 0, CountElements(file, ORDINARY_CELL, ANY_SCOPE))
+        results:CheckInteger("marked: scopes in the whole file", 3, CountIn(file, ANY_SCOPE))
+    end
+
+    // A cell can have a box as well, which is another attribute.
+    action TestWithBox
+        text file = Write(true, true)
+        results:CheckInteger("marked, with a box: header cells that name a column", 2, CountElements(file, HEADER_CELL, COLUMN_SCOPE))
+        results:CheckInteger("marked, with a box: header cells that name a row", 1, CountElements(file, HEADER_CELL, ROW_SCOPE))
+        results:CheckInteger("marked, with a box: header cells with a box", 3, CountElements(file, HEADER_CELL, BOUNDING_BOX))
+    end
+
+    /* ----- Making and reading files ----- */
+
+    /*
+        Writes a table with a row of column names, Item and Price, and a row
+        whose name is Pencil.
+    */
+    action Write(boolean isMarked, boolean hasBoxes) returns text
+        VectorDrawing drawing
+        drawing:SetSize(WIDTH, HEIGHT)
+        VectorStructureElement table = drawing:GetStructure():AddElement("Table")
+        VectorStructureElement names = table:AddElement("TR")
+        VectorStructureElement goods = names:AddElement("TH")
+        VectorStructureElement price = names:AddElement("TH")
+        VectorStructureElement row = table:AddElement("TR")
+        VectorStructureElement pencil = row:AddElement("TH")
+        VectorStructureElement cents = row:AddElement("TD")
+        if isMarked
+            goods:SetColumnHeader()
+            price:SetColumnHeader()
+            pencil:SetRowHeader()
+        end
+        if hasBoxes
+            goods:SetBox(10, 10, 80, 20)
+            price:SetBox(100, 10, 80, 20)
+            pencil:SetBox(10, 40, 80, 20)
+        end
+        AddWords(drawing, "Item", 10, 25, goods)
+        AddWords(drawing, "Price", 100, 25, price)
+        AddWords(drawing, "Pencil", 10, 55, pencil)
+        AddWords(drawing, "35", 100, 55, cents)
+
+        Document document
+        document:SetTitle("Prices")
+        document:SetLanguage("en-US")
+        Image picture = document:Image("", "Prices")
+        picture:SetWidth(WIDTH)
+        picture:SetHeight(HEIGHT)
+        PortableDocumentWriter writer
+        writer:SetDrawing(picture, drawing)
+        return writer:Write(document)
+    end
+
+    action AddWords(VectorDrawing drawing, text value, number x, number y, VectorStructureElement element)
+        VectorText words
+        words:SetValue(value)
+        words:SetPosition(x, y)
+        words:SetSize(TEXT_SIZE)
+        words:SetElement(element)
+        drawing:Add(words)
+    end
+
+    action Names(VectorStructureElement cell) returns text
+        if cell:IsColumnHeader() and cell:IsRowHeader()
+            return "both"
+        elseif cell:IsColumnHeader()
+            return "column"
+        elseif cell:IsRowHeader()
+            return "row"
+        end
+        return "neither"
+    end
+
+    // How many of the file's objects say both things.
+    action CountElements(text file, text kind, text part) returns integer
+        Array<text> objects = file:Split("endobj")
+        integer count = 0
+        integer i = 0
+        repeat while i < objects:GetSize()
+            if objects:Get(i):Contains(kind) and objects:Get(i):Contains(part)
+                count = count + 1
+            end
+            i = i + 1
+        end
+        return count
+    end
+
+    action CountIn(text whole, text part) returns integer
+        return whole:Split(part):GetSize() - 1
+    end
+end
