@@ -68,6 +68,9 @@ PortableDocumentPagingTests writes documents with page numbers and with
 table header rows repeated on each page, then reads the files back to
 check where both are drawn, and that screen readers skip them.
 
+PortableDocumentDrawnTableTests draws a table and writes it to PDF, then
+checks that each header cell says whether it names its column or its row.
+
 BlockFormatWritingTests writes a document with paragraph formats (alignment,
 line spacing, space before and after, first-line and left indents) and
 small capitals to Word, a web page and PDF, checks the markup each
@@ -117,6 +120,7 @@ class DocumentFormatsTester
         scripts:Check(path + "PortableDocumentLineReadingTests", helpers, false, false)
         scripts:Check(path + "PortableDocumentNamespaceReadingTests", helpers, false, false)
         scripts:Check(path + "PortableDocumentPagingTests", helpers, false, false)
+        scripts:Check(path + "PortableDocumentDrawnTableTests", helpers, false, false)
         scripts:Check(path + "BlockFormatWritingTests", helpers, false, false)
         scripts:Check(path + "ChartDrawingTests", helpers, false, false)
         scripts:Check(path + "ChartStructureTests", helpers, false, false)
