@@ -1,0 +1,7 @@
+/*
+    As PrimitiveFieldThenAction, but the integer is the result of an action
+    instead of a variable. Integers have no variable named "digits", so this
+    must be a compile error, not a crash.
+*/
+text name = "Ada"
+output name:GetSize():digits:GetText()

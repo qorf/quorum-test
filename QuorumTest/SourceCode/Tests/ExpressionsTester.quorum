@@ -141,6 +141,9 @@ class ExpressionsTester
         NotIsObject()
         NoVariable()
         NoVariable2()
+        PrimitiveField()
+        PrimitiveFieldThenAction()
+        PrimitiveResultFieldThenAction()
         
 StrangeParentParserBug()
         SelfInitialize()
@@ -1821,6 +1824,36 @@ action StrangeParentParserBug
         Array<File> files
         File main
         main:SetPath(path + "WeirdText.quorum")
+        files:Add(main)
+        suite:TestFail(files)
+        suite:TestJavaScriptFail(files)
+        suite:TestPythonFail(files)
+    end
+
+    action PrimitiveField
+        Array<File> files
+        File main
+        main:SetPath(path + "PrimitiveField.quorum")
+        files:Add(main)
+        suite:TestFail(files)
+        suite:TestJavaScriptFail(files)
+        suite:TestPythonFail(files)
+    end
+
+    action PrimitiveFieldThenAction
+        Array<File> files
+        File main
+        main:SetPath(path + "PrimitiveFieldThenAction.quorum")
+        files:Add(main)
+        suite:TestFail(files)
+        suite:TestJavaScriptFail(files)
+        suite:TestPythonFail(files)
+    end
+
+    action PrimitiveResultFieldThenAction
+        Array<File> files
+        File main
+        main:SetPath(path + "PrimitiveResultFieldThenAction.quorum")
         files:Add(main)
         suite:TestFail(files)
         suite:TestJavaScriptFail(files)

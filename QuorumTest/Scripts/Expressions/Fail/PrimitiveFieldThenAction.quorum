@@ -1,0 +1,7 @@
+/*
+    Text has no variable named "letters", so this must be a compile error.
+    The compiler gave no error for it, then crashed on the action called on it
+    with "The object being referenced is undefined."
+*/
+text name = "Ada"
+output name:letters:GetSize()

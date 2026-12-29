@@ -1,0 +1,7 @@
+/*
+    As PrimitiveFieldThenAction, but with no action called afterward. Integers
+    have no variable named "digits", so this must be a compile error. The
+    compiler gave no error and left the output statement out of the program.
+*/
+integer count = 5
+output count:digits
