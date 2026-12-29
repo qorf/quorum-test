@@ -1,0 +1,16 @@
+use DetectsWhenMade
+use InheritsDetectsWhenMade
+
+/*
+    Detect blocks in the on create of a parent and of its child. Making the
+    child runs the parent's on create first, once.
+*/
+class Main
+    action Main
+        DetectsWhenMade alone
+        output "alone: detected = " + alone:GetDetected()
+
+        InheritsDetectsWhenMade child
+        output "child: detected = " + child:GetDetected()
+    end
+end

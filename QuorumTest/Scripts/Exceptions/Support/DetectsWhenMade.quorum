@@ -1,0 +1,19 @@
+/*
+    A class with a detect block in its on create (see OnCreateDetectInherited).
+*/
+class DetectsWhenMade
+    integer detected = 0
+
+    action GetDetected returns integer
+        return detected
+    end
+
+    on create
+        check
+            alert("parent problem")
+        detect e
+            detected = detected + 1
+            output "parent detected: " + e:GetErrorMessage()
+        end
+    end
+end

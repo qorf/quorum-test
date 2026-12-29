@@ -1,0 +1,58 @@
+use Libraries.Language.Errors.CastError
+
+/*
+    The kinds of statements a detect block in an on create can hold: if,
+    repeat, variables, fields, action calls and another check. The last check
+    has two detect blocks, one for a particular error.
+*/
+class Main
+    integer count = 0
+    text message = ""
+
+    action AddTwo(integer value) returns integer
+        return value + 2
+    end
+
+    on create
+        check
+            alert("outer")
+        detect e
+            text found = e:GetErrorMessage()
+            if found = "outer"
+                message = "found " + found
+            else
+                message = "found the wrong error"
+            end
+
+            integer i = 0
+            repeat while i < 3
+                count = AddTwo(count)
+                i = i + 1
+            end
+            repeat 2 times
+                count = count + 1
+            end
+
+            check
+                alert("inner")
+            detect inside
+                message = message + " and " + inside:GetErrorMessage()
+            end
+        end
+
+        text value = "invalid"
+        check
+            integer number1 = cast(integer, value)
+            output "the cast did not fail, but it should"
+        detect e is CastError
+            output "cast error detected"
+        detect e
+            output "the wrong detect block ran"
+        end
+    end
+
+    action Main
+        output "count = " + count
+        output "message = " + message
+    end
+end

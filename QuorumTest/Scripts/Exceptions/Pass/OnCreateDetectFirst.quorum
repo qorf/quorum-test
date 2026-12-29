@@ -1,0 +1,17 @@
+/*
+    A detect block in an on create that comes before every action. The
+    compiler crashed on this ("The object being referenced is undefined").
+*/
+class Main
+    on create
+        check
+            alert("problem")
+        detect e
+            output "on create detected: " + e:GetErrorMessage()
+        end
+    end
+
+    action Main
+        output "Main ran"
+    end
+end

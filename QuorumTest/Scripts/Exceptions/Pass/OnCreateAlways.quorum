@@ -1,0 +1,35 @@
+/*
+    Always blocks in an on create: with no error, with a detect block, and
+    with no detect block of their own, inside a check that has one.
+*/
+class Main
+    on create
+        check
+            output "first check"
+        always
+            output "first always"
+        end
+
+        check
+            alert("second")
+        detect e
+            output "second detected: " + e:GetErrorMessage()
+        always
+            output "second always"
+        end
+
+        check
+            check
+                alert("third")
+            always
+                output "third always"
+            end
+        detect e
+            output "third detected: " + e:GetErrorMessage()
+        end
+    end
+
+    action Main
+        output "Main ran"
+    end
+end

@@ -41,6 +41,13 @@ class TextTester
         scripts:CheckEverywhere(path + "TextSplitJoinExamples")
         scripts:CheckEverywhere(path + "TextChainHelpers")
         scripts:CheckEverywhere(path + "TextValue")
+
+        // Texts in quotes around and past the 65535 bytes Java can keep as
+        // one constant. JavaScript and Python have no such limit.
+        scripts:CheckEverywhere(path + "TextLiteralAtLimit")
+        scripts:CheckEverywhere(path + "TextLiteralPastLimit")
+        scripts:CheckEverywhere(path + "TextLiteralVeryLong")
+        scripts:CheckEverywhere(path + "TextLiteralLongAccents")
     end
 
     action GetName returns text

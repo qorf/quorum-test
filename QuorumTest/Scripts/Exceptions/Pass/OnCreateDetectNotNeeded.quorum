@@ -1,0 +1,23 @@
+/*
+    A detect block in an on create whose check has no error, so the detect
+    block must never run. The action before the on create is called, because
+    the compiler wrote the detect block's code into that action.
+*/
+class Main
+    action Greet
+        output "Greet ran"
+    end
+
+    on create
+        check
+            output "on create checked"
+        detect e
+            output "the detect block ran, but it should not"
+        end
+    end
+
+    action Main
+        output "Main ran"
+        Greet()
+    end
+end

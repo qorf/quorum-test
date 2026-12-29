@@ -1,0 +1,19 @@
+/*
+    A return now inside a detect block in an on create. It leaves the on
+    create, so the line after the check must not run.
+*/
+class Main
+    on create
+        check
+            alert("problem")
+        detect e
+            output "on create detected: " + e:GetErrorMessage()
+            return now
+        end
+        output "the line after the check ran, but it should not"
+    end
+
+    action Main
+        output "Main ran"
+    end
+end

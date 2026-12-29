@@ -1,0 +1,14 @@
+use DetectsWhenMade
+
+/*
+    Its own on create has a detect block, and so does its parent's.
+*/
+class InheritsDetectsWhenMade is DetectsWhenMade
+    on create
+        check
+            alert("child problem")
+        detect e
+            output "child detected: " + e:GetErrorMessage()
+        end
+    end
+end

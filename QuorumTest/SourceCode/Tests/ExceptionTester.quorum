@@ -2,6 +2,7 @@ package Libraries.Language.Compile.Test
 
 use Libraries.Language.Compile.all
 use Libraries.Testing.QuorumTest
+use Libraries.Testing.ScriptCheck
 use Libraries.Containers.HashTable
 use Libraries.Containers.Array
 use Libraries.Language.Compile.Parser
@@ -13,6 +14,7 @@ use Libraries.Language.Errors.OutOfBoundsError
 
 class ExceptionTester 
     QuorumTest suite = undefined
+    ScriptCheck scripts
     text path = "Scripts/Exceptions/"
     text passPath = path + "Pass/"
     text failPath = path + "Fail/"
@@ -123,6 +125,11 @@ class ExceptionTester
         NestedCheckAlwaysReturn()
         ReturnInAlwaysInsideCheck()
 
+        //Detect and always blocks inside on create. On bytecode, their code
+        //was written into the action before the on create, and the compiler
+        //crashed if there was none.
+        OnCreateDetects()
+
 ////FAIL TESTS
         path = failPath
 
@@ -147,6 +154,21 @@ class ExceptionTester
         //UncaughtSimpleAlertException()
         //missingParameters()
         //missingParameters2()
+    end
+
+    private action OnCreateDetects
+        scripts:SetSuite(suite)
+        scripts:CheckEverywhere(path + "OnCreateDetectFirst")
+        scripts:CheckEverywhere(path + "OnCreateDetectAfterAction")
+        scripts:CheckEverywhere(path + "OnCreateDetectNotNeeded")
+        scripts:CheckEverywhere(path + "OnCreateAlways")
+        scripts:CheckEverywhere(path + "OnCreateDetectStatements")
+        scripts:CheckEverywhere(path + "OnCreateDetectReturnNow")
+
+        Array<text> helpers
+        helpers:Add("Scripts/Exceptions/Support/DetectsWhenMade.quorum")
+        helpers:Add("Scripts/Exceptions/Support/InheritsDetectsWhenMade.quorum")
+        scripts:Check(path + "OnCreateDetectInherited", helpers, true, true)
     end
 
     action GetName returns text

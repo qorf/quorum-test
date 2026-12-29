@@ -1,0 +1,22 @@
+/*
+    A detect block in an on create that comes after an action. Its code must
+    run in the on create, and not in the action before it.
+*/
+class Main
+    action Greet
+        output "Greet ran"
+    end
+
+    on create
+        check
+            alert("problem")
+        detect e
+            output "on create detected: " + e:GetErrorMessage()
+        end
+    end
+
+    action Main
+        output "Main ran"
+        Greet()
+    end
+end
