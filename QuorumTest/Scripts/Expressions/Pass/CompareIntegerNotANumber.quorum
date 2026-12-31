@@ -1,0 +1,78 @@
+/*
+Compares an integer with a number, in both orders, including a number that is
+NaN. Every comparison with NaN is false, except not=, which is true.
+*/
+class Main
+    action Main
+        number notANumber = 0.0 / 0.0
+        CompareAll(1, notANumber, "NaN")
+        CompareAll(1, 0.5, "0.5")
+        CompareAll(1, 1.0, "1.0")
+        CompareAll(1, 2.5, "2.5")
+    end
+
+    action CompareAll(integer whole, number decimal, text name)
+        output whole + " < " + name + " = " + (whole < decimal)
+        output whole + " <= " + name + " = " + (whole <= decimal)
+        output whole + " > " + name + " = " + (whole > decimal)
+        output whole + " >= " + name + " = " + (whole >= decimal)
+        output whole + " = " + name + " = " + (whole = decimal)
+        output whole + " not= " + name + " = " + (whole not= decimal)
+
+        output name + " < " + whole + " = " + (decimal < whole)
+        output name + " <= " + whole + " = " + (decimal <= whole)
+        output name + " > " + whole + " = " + (decimal > whole)
+        output name + " >= " + whole + " = " + (decimal >= whole)
+        output name + " = " + whole + " = " + (decimal = whole)
+        output name + " not= " + whole + " = " + (decimal not= whole)
+
+        output "if " + whole + " < " + name + ": " + IfLess(whole, decimal)
+        output "if " + whole + " <= " + name + ": " + IfLessOrEqual(whole, decimal)
+        output "if " + name + " < " + whole + ": " + IfLess(decimal, whole)
+        output "if " + name + " <= " + whole + ": " + IfLessOrEqual(decimal, whole)
+        output "repeat while " + whole + " < " + name + ": " + WhileLess(whole, decimal)
+        output "repeat until " + whole + " < " + name + ": " + UntilLess(whole, decimal)
+    end
+
+    action IfLess(integer left, number right) returns text
+        if left < right
+            return "runs"
+        end
+        return "skipped"
+    end
+
+    action IfLess(number left, integer right) returns text
+        if left < right
+            return "runs"
+        end
+        return "skipped"
+    end
+
+    action IfLessOrEqual(integer left, number right) returns text
+        if left <= right
+            return "runs"
+        end
+        return "skipped"
+    end
+
+    action IfLessOrEqual(number left, integer right) returns text
+        if left <= right
+            return "runs"
+        end
+        return "skipped"
+    end
+
+    action WhileLess(integer left, number right) returns text
+        repeat while left < right
+            return "runs"
+        end
+        return "skipped"
+    end
+
+    action UntilLess(integer left, number right) returns text
+        repeat until left < right
+            return "runs"
+        end
+        return "skipped"
+    end
+end

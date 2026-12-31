@@ -1,0 +1,186 @@
+package Libraries.Testing
+
+use Libraries.Containers.Array
+use Libraries.System.File
+use Libraries.System.Process
+use Libraries.System.ProcessEvent
+use Libraries.System.ProcessListener
+use Libraries.System.Properties
+
+/*
+    AssemblyBuilder turns the assembly language that the compiler writes into
+    a program that runs on this computer, for testing the assembly target. It
+    uses LLVM and Quorum's runtime from quorum-llvm, which sits next to
+    quorum-test. So far, it only works on a Mac.
+
+    Attribute: Example
+    use Libraries.Testing.AssemblyBuilder
+    use Libraries.System.File
+    AssemblyBuilder builder
+    if builder:SetUp("Output")
+        File program = builder:Build("define i32 @main() { ret i32 0 }")
+    else
+        output builder:GetMessage()
+    end
+*/
+class AssemblyBuilder is ProcessListener
+    constant text LLVM = "../../quorum-llvm/LLVM/Downloads/llvm/bin/clang"
+    constant text RUNTIME = "../../quorum-llvm/LLVM/Runtime/Runtime.c"
+    /* Xcode's tool that finds its other tools, such as the one that links. */
+    constant text XCODE = "/usr/bin/xcrun"
+    /* LLVM's name for a Mac with an Arm processor. */
+    constant text TARGET = "--target=arm64-apple-macos11.0"
+    constant text PROGRAM_FOLDER = "Assembly"
+
+    text folder = ""
+    text message = ""
+    text toolOutput = ""
+    integer exitCode = -1
+
+    /*
+        Checks that the tools are here, and builds the runtime that every
+        program uses.
+
+        Attribute: Parameter outputFolder The run's output folder.
+        Attribute: Returns True if programs can be built. If not, GetMessage
+        says why.
+    */
+    action SetUp(text outputFolder) returns boolean
+        Properties properties
+        if not properties:IsMac()
+            message = "Assembly can only be tested on a Mac so far."
+            return false
+        end
+        File llvm
+        llvm:SetPath(LLVM)
+        if not llvm:Exists()
+            message = "Cannot find " + LLVM + ". Run quorum-llvm's Main once, which downloads it."
+            return false
+        end
+
+        folder = outputFolder + "/" + PROGRAM_FOLDER
+        File programs
+        programs:SetPath(folder)
+        programs:CreateDirectories()
+        File runtime
+        runtime:SetPath(RUNTIME)
+        return WriteMachineCode(runtime, GetFile("Runtime.o"))
+    end
+
+    /*
+        Builds a program.
+
+        Attribute: Parameter assembly The assembly language.
+        Attribute: Returns The program, or undefined if it couldn't be built.
+        GetMessage then says why.
+    */
+    action Build(text assembly) returns File
+        File source = GetFile("Result.ll")
+        File machineCode = GetFile("Result.o")
+        File program = GetFile("Result")
+        //so a build that fails can't leave the last test's program behind
+        if program:Exists()
+            program:Delete()
+        end
+        source:Write(assembly)
+        if WriteMachineCode(source, machineCode) and Link(machineCode, program)
+            return program
+        end
+        return undefined
+    end
+
+    /*
+        Attribute: Returns Why the last SetUp or Build failed.
+    */
+    action GetMessage returns text
+        return message
+    end
+
+    /*
+        Finds a file in the folder that programs are built in.
+
+        Attribute: Parameter name The file's name.
+        Attribute: Returns The file, which may not exist yet.
+    */
+    private action GetFile(text name) returns File
+        File file
+        file:SetPath(folder + "/" + name)
+        return file
+    end
+
+    /*
+        Turns assembly language or C into machine code.
+
+        Attribute: Parameter source The .ll or .c file.
+        Attribute: Parameter machineCode Where the machine code goes.
+        Attribute: Returns True if it worked.
+    */
+    private action WriteMachineCode(File source, File machineCode) returns boolean
+        File llvm
+        llvm:SetPath(LLVM)
+        Array<text> flags
+        flags:Add(TARGET)
+        flags:Add("-O2")
+        //the .ll file doesn't name a platform, so LLVM needn't warn about it
+        flags:Add("-Wno-override-module")
+        flags:Add("-c")
+        flags:Add(source:GetAbsolutePath())
+        flags:Add("-o")
+        flags:Add(machineCode:GetAbsolutePath())
+        return RunTool("LLVM", llvm:GetAbsolutePath(), flags)
+    end
+
+    /*
+        Joins a program's machine code with the runtime.
+
+        Attribute: Parameter machineCode The program's machine code.
+        Attribute: Parameter program Where the program goes.
+        Attribute: Returns True if it worked.
+    */
+    private action Link(File machineCode, File program) returns boolean
+        File runtime = GetFile("Runtime.o")
+        Array<text> flags
+        flags:Add("clang")
+        flags:Add(TARGET)
+        flags:Add(machineCode:GetAbsolutePath())
+        flags:Add(runtime:GetAbsolutePath())
+        flags:Add("-o")
+        flags:Add(program:GetAbsolutePath())
+        return RunTool("Linking", XCODE, flags)
+    end
+
+    /*
+        Runs a tool and waits for it to end.
+
+        Attribute: Parameter step What it does, for GetMessage.
+        Attribute: Parameter tool The tool's path.
+        Attribute: Parameter flags What to pass to it.
+        Attribute: Returns True if it ended without an error.
+    */
+    private action RunTool(text step, text tool, Array<text> flags) returns boolean
+        exitCode = -1
+        toolOutput = ""
+        Process process
+        process:SetName(tool)
+        process:SetParameters(flags)
+        process:AddListener(me)
+        process:Run()
+        if exitCode = 0
+            return true
+        end
+        message = step + " failed with exit code " + exitCode + ":" + toolOutput
+        return false
+    end
+
+    action Output(ProcessEvent event)
+        toolOutput = toolOutput + toolOutput:GetLineFeed() + event:GetOutput()
+    end
+
+    action Error(ProcessEvent event)
+        toolOutput = toolOutput + toolOutput:GetLineFeed() + event:GetOutput()
+    end
+
+    action ProcessStopped(ProcessEvent event)
+        exitCode = event:GetExit()
+    end
+end

@@ -1,0 +1,72 @@
+1 < NaN = false
+1 <= NaN = false
+1 > NaN = false
+1 >= NaN = false
+1 = NaN = false
+1 not= NaN = true
+NaN < 1 = false
+NaN <= 1 = false
+NaN > 1 = false
+NaN >= 1 = false
+NaN = 1 = false
+NaN not= 1 = true
+if 1 < NaN: skipped
+if 1 <= NaN: skipped
+if NaN < 1: skipped
+if NaN <= 1: skipped
+repeat while 1 < NaN: skipped
+repeat until 1 < NaN: runs
+1 < 0.5 = false
+1 <= 0.5 = false
+1 > 0.5 = true
+1 >= 0.5 = true
+1 = 0.5 = false
+1 not= 0.5 = true
+0.5 < 1 = true
+0.5 <= 1 = true
+0.5 > 1 = false
+0.5 >= 1 = false
+0.5 = 1 = false
+0.5 not= 1 = true
+if 1 < 0.5: skipped
+if 1 <= 0.5: skipped
+if 0.5 < 1: runs
+if 0.5 <= 1: runs
+repeat while 1 < 0.5: skipped
+repeat until 1 < 0.5: runs
+1 < 1.0 = false
+1 <= 1.0 = true
+1 > 1.0 = false
+1 >= 1.0 = true
+1 = 1.0 = true
+1 not= 1.0 = false
+1.0 < 1 = false
+1.0 <= 1 = true
+1.0 > 1 = false
+1.0 >= 1 = true
+1.0 = 1 = true
+1.0 not= 1 = false
+if 1 < 1.0: skipped
+if 1 <= 1.0: runs
+if 1.0 < 1: skipped
+if 1.0 <= 1: runs
+repeat while 1 < 1.0: skipped
+repeat until 1 < 1.0: runs
+1 < 2.5 = true
+1 <= 2.5 = true
+1 > 2.5 = false
+1 >= 2.5 = false
+1 = 2.5 = false
+1 not= 2.5 = true
+2.5 < 1 = false
+2.5 <= 1 = false
+2.5 > 1 = true
+2.5 >= 1 = true
+2.5 = 1 = false
+2.5 not= 1 = true
+if 1 < 2.5: runs
+if 1 <= 2.5: runs
+if 2.5 < 1: skipped
+if 2.5 <= 1: skipped
+repeat while 1 < 2.5: runs
+repeat until 1 < 2.5: skipped

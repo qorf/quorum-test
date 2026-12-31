@@ -54,6 +54,7 @@ class Main is Form
     Checkbox bytecodeBox = undefined
     Checkbox javaScriptBox = undefined
     Checkbox pythonBox = undefined
+    Checkbox assemblyBox = undefined
     Checkbox matrixPythonBox = undefined
     /* One checkbox per tester, in the catalog's order. */
     Array<Checkbox> testerBoxes
@@ -162,6 +163,13 @@ class Main is Form
         javaScriptBox:SetToggleState(true)
         pythonBox = backEndRow:AddCheckbox("Python")
         pythonBox:SetToggleState(true)
+
+        //off by default: much of the language can't be written in assembly yet
+        Grouping assemblyRow = backEnds:AddGrouping("Assembly")
+        assemblyBox = assemblyRow:AddCheckbox("Assembly (Mac only)")
+        assemblyBox:SetToggleState(false)
+        assemblyRow:AddLabel("")
+        assemblyRow:AddLabel("")
 
         //off by default: with Python each Matrix test compiles most of the
         //library, so it takes as long as every other tester together
@@ -403,7 +411,8 @@ class Main is Form
         boolean bytecode = bytecodeBox:GetToggleState()
         boolean javaScript = javaScriptBox:GetToggleState()
         boolean python = pythonBox:GetToggleState()
-        if not bytecode and not javaScript and not python
+        boolean assembly = assemblyBox:GetToggleState()
+        if not bytecode and not javaScript and not python and not assembly
             statusLabel:SetText("Choose at least one back end.")
             return now
         end
@@ -411,7 +420,7 @@ class Main is Form
         WriteSelections()
         ParallelRun newRun
         run = newRun
-        run:Start(chosen, bytecode, javaScript, python, matrixPythonBox:GetToggleState(), cast(integer, processSlider:GetValue()))
+        run:Start(chosen, bytecode, javaScript, python, assembly, matrixPythonBox:GetToggleState(), cast(integer, processSlider:GetValue()))
         running = true
         sincePoll = 0
         progress:SetMaximum(chosen:GetSize())
@@ -423,6 +432,9 @@ class Main is Form
             chosenBackEnds = chosenBackEnds + 1
         end
         if python
+            chosenBackEnds = chosenBackEnds + 1
+        end
+        if assembly
             chosenBackEnds = chosenBackEnds + 1
         end
         UpdateProcessLabel()
@@ -451,6 +463,7 @@ class Main is Form
             ReadSelection(backEnds, "bytecode", bytecodeBox)
             ReadSelection(backEnds, "javascript", javaScriptBox)
             ReadSelection(backEnds, "python", pythonBox)
+            ReadSelection(backEnds, "assembly", assemblyBox)
             ReadSelection(backEnds, "matrixPython", matrixPythonBox)
         end
         if values:HasValue("testers")
@@ -475,6 +488,7 @@ class Main is Form
         text backEnds = "{" + json:Pair("bytecode", "" + bytecodeBox:GetToggleState()) + ", " +
             json:Pair("javascript", "" + javaScriptBox:GetToggleState()) + ", " +
             json:Pair("python", "" + pythonBox:GetToggleState()) + ", " +
+            json:Pair("assembly", "" + assemblyBox:GetToggleState()) + ", " +
             json:Pair("matrixPython", "" + matrixPythonBox:GetToggleState()) + "}"
         TextBuilder testers
         testers:Append("{")
@@ -784,6 +798,7 @@ class Main is Form
 
         text backEnds = GetFlag(flags, "-backends")
         suite:SetBackEnds(backEnds:Contains("bytecode"), backEnds:Contains("javascript"), backEnds:Contains("python"))
+        suite:SetTestAssembly(backEnds:Contains("assembly"))
         suite:SetMatrixOnPython(flags:HasKey("-matrixpython"))
         if GetFlag(flags, "-java") not= ""
             suite:SetJavaLocation(GetFlag(flags, "-java"))

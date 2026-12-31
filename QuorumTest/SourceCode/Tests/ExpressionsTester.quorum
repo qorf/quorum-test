@@ -2,6 +2,7 @@ package Libraries.Language.Compile.Test
 
 use Libraries.Language.Compile.all
 use Libraries.Testing.QuorumTest
+use Libraries.Testing.ScriptCheck
 use Libraries.Containers.HashTable
 use Libraries.Containers.Array
 use Libraries.Language.Compile.Parser
@@ -12,6 +13,7 @@ use Libraries.System.StackTraceItem
 
 class ExpressionsTester 
     QuorumTest suite = undefined
+    ScriptCheck scripts
     text path = "Scripts/Expressions/"
     text passPath = path + "Pass/"
     text failPath = path + "Fail/"
@@ -114,6 +116,9 @@ class ExpressionsTester
         SubDoubleInt()
         SubIntDouble()
         SubIntInt()
+        scripts:SetSuite(suite)
+        scripts:CheckEverywhere(path + "LTIntNaN")
+        scripts:CheckEverywhere(path + "CompareIntegerNotANumber")
 
 // FAIL TESTS
         path = failPath

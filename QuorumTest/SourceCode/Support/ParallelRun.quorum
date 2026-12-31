@@ -31,6 +31,7 @@ class ParallelRun
     boolean testBytecode = true
     boolean testJavaScript = true
     boolean testPython = true
+    boolean testAssembly = false
     boolean testMatrixOnPython = false
     number startTime = 0
     number endTime = 0
@@ -54,11 +55,12 @@ class ParallelRun
         Clears Results/, splits the chosen testers over at most the given
         number of processes, and starts the preparing step.
     */
-    action Start(Array<text> chosenTesters, boolean bytecode, boolean javaScript, boolean python, boolean matrixOnPython, integer processes)
+    action Start(Array<text> chosenTesters, boolean bytecode, boolean javaScript, boolean python, boolean assembly, boolean matrixOnPython, integer processes)
         chosen = chosenTesters
         testBytecode = bytecode
         testJavaScript = javaScript
         testPython = python
+        testAssembly = assembly
         testMatrixOnPython = matrixOnPython
         DateTime clock
         startTime = clock:GetEpochTime()
@@ -122,6 +124,12 @@ class ParallelRun
                 value = value + ","
             end
             value = value + "python"
+        end
+        if testAssembly
+            if value not= ""
+                value = value + ","
+            end
+            value = value + "assembly"
         end
         return value
     end

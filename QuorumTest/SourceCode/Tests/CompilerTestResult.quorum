@@ -18,6 +18,7 @@ class CompilerTestResult is Test
     public boolean isBytecodeTest = false
     public boolean isJavaScriptTest = false
     public boolean isPythonTest = false
+    public boolean isAssemblyTest = false
 
     action Run
     end

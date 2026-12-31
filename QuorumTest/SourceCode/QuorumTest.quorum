@@ -37,6 +37,10 @@ class QuorumTest is ProcessListener
     boolean testBytecode = true
     boolean testJavaScript = true
     boolean testPython = true
+    boolean testAssembly = false
+    AssemblyBuilder assemblyBuilder
+    /* How the compiler's error starts when assembly can't do something yet. */
+    constant text ASSEMBLY_UNSUPPORTED = "I cannot compile this to assembly yet"
     /*
         Whether the Matrix tester runs on Python. With Python, each Matrix test
         compiles most of the library (Matrix keeps its numbers in a DataFrame,
@@ -343,6 +347,10 @@ class QuorumTest is ProcessListener
             Log("Cannot find Node.js. Turning off JavaScript testing.")
             testJavaScript = false
         end
+        if testAssembly and not assemblyBuilder:SetUp(outputFolder)
+            Log(assemblyBuilder:GetMessage() + " Turning off assembly testing.")
+            testAssembly = false
+        end
         Log("Loading Complete")
         Log("")
     end
@@ -396,6 +404,11 @@ class QuorumTest is ProcessListener
         testBytecode = bytecode
         testJavaScript = javaScript
         testPython = python
+    end
+
+    /* Whether to test the assembly target too. */
+    action SetTestAssembly(boolean value)
+        testAssembly = value
     end
 
     /* Whether the Matrix tester runs on Python too. */
@@ -918,6 +931,13 @@ class QuorumTest is ProcessListener
     end
 
     private action GetBackEnd(CompilerTestResult result) returns text
+        if result:isAssemblyTest
+            text reason = result:errorMessage
+            if reason:Contains(ASSEMBLY_UNSUPPORTED)
+                return "Assembly, not supported yet"
+            end
+            return "Assembly"
+        end
         if result:isPythonTest
             return "Python"
         elseif result:isBytecodeTest
@@ -998,6 +1018,7 @@ class QuorumTest is ProcessListener
 
 
     action Test(Array<File> files, Array<text> reply)
+        TestAssembly(files, reply)
         if IsStopRequested()
             return now
         end
@@ -1551,6 +1572,7 @@ Start();
     end
 
     action TestFail(Array<File> files)
+        TestAssemblyFail(files)
         if IsStopRequested()
             return now
         end
@@ -1670,6 +1692,112 @@ Start();
         end
         Add(result)
         tester:Add(result)
+    end
+
+    /*
+        Runs a program on the assembly target, and compares its output with
+        the lines expected of bytecode. Test calls this, so every bytecode
+        test also runs here when assembly is chosen.
+    */
+    private action TestAssembly(Array<File> files, Array<text> reply)
+        if not testAssembly or IsStopRequested()
+            return now
+        end
+        CompilerTestResult result
+        check
+            result = RunAssemblyTestFile(files)
+            TestResult(result, reply)
+        detect e
+            File failedFile = files:Get(0)
+            result:SetName(failedFile:GetPath())
+            AddReason(result, "Stopped with an error: " + e:GetErrorMessage())
+            result:stackTrace = e:GetStackTrace()
+            result:passed = false
+            result:SetPassed(false)
+        end
+        result:isAssemblyTest = true
+        Add(result)
+        tester:Add(result)
+    end
+
+    /*
+        Checks that a program with a mistake in it doesn't compile to
+        assembly. An error that only says assembly can't do something yet
+        doesn't count, since the compiler then missed the mistake.
+    */
+    private action TestAssemblyFail(Array<File> files)
+        if not testAssembly or IsStopRequested()
+            return now
+        end
+        CompilerResult compilerResult = CompileToAssembly(files)
+        CompilerErrorManager manager = compilerResult:compilerErrorManager
+        CompilerTestResult result
+        File testFile = files:Get(0)
+        result:SetName(testFile:GetPath())
+        result:isAssemblyTest = true
+
+        text errors = manager:GetCompilerErrorsAsText()
+        if manager:IsCompilationErrorFree()
+            result:errorMessage = "Compilation was error free"
+        elseif errors:Contains(ASSEMBLY_UNSUPPORTED)
+            result:errorMessage = errors
+        else
+            result:passed = true
+        end
+        result:SetPassed(result:passed)
+        Add(result)
+        tester:Add(result)
+    end
+
+    private action CompileToAssembly(Array<File> files) returns CompilerResult
+        Compiler compiler = GetDefaultCompiler()
+        CompilerRequest request
+        request:main = files:Get(0)
+        request:isWebRequest = false
+        request:library = library
+        request:SetOutputType(request:ASSEMBLY)
+        request:files = files
+        CompilerResult compilerResult = compiler:Compile(request)
+        summaryProfiler:Add(compiler:GetCompilerProfiler())
+        return compilerResult
+    end
+
+    /* Compiles a program to assembly, builds it with LLVM and runs it. */
+    private action RunAssemblyTestFile(Array<File> files) returns CompilerTestResult
+        CompilerTestResult result
+        File testFile = files:Get(0)
+        result:SetName(testFile:GetPath())
+
+        CompilerResult compilerResult = CompileToAssembly(files)
+        CompilerErrorManager manager = compilerResult:compilerErrorManager
+        if not manager:IsCompilationErrorFree()
+            result:errorMessage = "Compilation had errors:" + JAVASCRIPT_DELIMITER:GetLineFeed() + manager:GetCompilerErrorsAsText()
+            return result
+        end
+
+        File program = assemblyBuilder:Build(compilerResult:convertedAssembly)
+        if program = undefined
+            result:errorMessage = assemblyBuilder:GetMessage()
+            return result
+        end
+
+        Process process
+        process:SetName(program:GetAbsolutePath())
+        process:SetDirectory(GetProgramDirectory(program:GetParentDirectory()))
+        process:AddListener(me)
+        process:Run()
+
+        Array<text> lines = javascriptOutput:Split(JAVASCRIPT_DELIMITER)
+        if lines not= undefined
+            result:lines = lines
+        end
+        result:returnCode = javascriptExitCode
+        if javascriptExitCode not= 0
+            result:errorMessage = "The program ended with exit code " + javascriptExitCode + "."
+        elseif not javascriptError
+            result:ranWithoutError = true
+        end
+        return result
     end
 
     /*
