@@ -1,6 +1,7 @@
 package Libraries.Testing
 
 use Libraries.Containers.Array
+use Libraries.Containers.HashTable
 use Libraries.System.File
 use Libraries.System.Process
 use Libraries.System.ProcessEvent
@@ -10,22 +11,28 @@ use Libraries.System.Properties
 /*
     AssemblyBuilder turns the assembly language that the compiler writes into
     a program that runs on this computer, for testing the assembly target. It
-    uses LLVM and Quorum's runtime from quorum-llvm, which sits next to
-    quorum-test. So far, it only works on a Mac.
+    uses LLVM from quorum-llvm, and Quorum's runtime from the standard library
+    in quorum-language. Both sit next to quorum-test. So far, it only works on
+    a Mac.
 
     Attribute: Example
     use Libraries.Testing.AssemblyBuilder
+    use Libraries.Containers.Array
     use Libraries.System.File
     AssemblyBuilder builder
+    Array<File> libraryFiles
     if builder:SetUp("Output")
-        File program = builder:Build("define i32 @main() { ret i32 0 }")
+        File program = builder:Build("define i32 @main() { ret i32 0 }", libraryFiles)
     else
         output builder:GetMessage()
     end
 */
 class AssemblyBuilder is ProcessListener
     constant text LLVM = "../../quorum-llvm/LLVM/Downloads/llvm/bin/clang"
-    constant text RUNTIME = "../../quorum-llvm/LLVM/Runtime/Runtime.c"
+    constant text RUNTIME_FOLDER = "../../quorum-language/Quorum/Library/Standard/Plugins/assembly/Runtime"
+    constant text RUNTIME = RUNTIME_FOLDER + "/Runtime.c"
+    /* The library's C headers, which the compiler writes. */
+    constant text HEADER_FOLDER = "../../quorum-language/Quorum/Library/Compiled/Run/assembly"
     /* Xcode's tool that finds its other tools, such as the one that links. */
     constant text XCODE = "/usr/bin/xcrun"
     /* LLVM's name for a Mac with an Arm processor. */
@@ -36,6 +43,8 @@ class AssemblyBuilder is ProcessListener
     text message = ""
     text toolOutput = ""
     integer exitCode = -1
+    /* The machine code of each library file built so far, by its path. */
+    HashTable<text, File> libraryMachineCode
 
     /*
         Checks that the tools are here, and builds the runtime that every
@@ -71,10 +80,12 @@ class AssemblyBuilder is ProcessListener
         Builds a program.
 
         Attribute: Parameter assembly The assembly language.
+        Attribute: Parameter libraryFiles The library's .ll and C files that it
+        needs.
         Attribute: Returns The program, or undefined if it couldn't be built.
         GetMessage then says why.
     */
-    action Build(text assembly) returns File
+    action Build(text assembly, Array<File> libraryFiles) returns File
         File source = GetFile("Result.ll")
         File machineCode = GetFile("Result.o")
         File program = GetFile("Result")
@@ -83,7 +94,8 @@ class AssemblyBuilder is ProcessListener
             program:Delete()
         end
         source:Write(assembly)
-        if WriteMachineCode(source, machineCode) and Link(machineCode, program)
+        if WriteMachineCode(source, machineCode) and BuildLibraryFiles(libraryFiles)
+            and Link(machineCode, libraryFiles, program)
             return program
         end
         return undefined
@@ -123,6 +135,14 @@ class AssemblyBuilder is ProcessListener
         flags:Add("-O2")
         //the .ll file doesn't name a platform, so LLVM needn't warn about it
         flags:Add("-Wno-override-module")
+        //where C files find SystemActions.h
+        File runtimeFolder
+        runtimeFolder:SetPath(RUNTIME_FOLDER)
+        flags:Add("-I" + runtimeFolder:GetAbsolutePath())
+        File headerFolder
+        headerFolder:SetPath(HEADER_FOLDER)
+        flags:Add("-iquote")
+        flags:Add(headerFolder:GetAbsolutePath())
         flags:Add("-c")
         flags:Add(source:GetAbsolutePath())
         flags:Add("-o")
@@ -131,19 +151,54 @@ class AssemblyBuilder is ProcessListener
     end
 
     /*
+        Turns library files into machine code. Each is only built once, since
+        every program uses the same ones.
+
+        Attribute: Parameter files The .ll and C files.
+        Attribute: Returns True if it worked.
+    */
+    private action BuildLibraryFiles(Array<File> files) returns boolean
+        integer i = 0
+        repeat while i < files:GetSize()
+            File next = files:Get(i)
+            text path = next:GetAbsolutePath()
+            if not libraryMachineCode:HasKey(path)
+                File machineCode = GetFile("Library" + libraryMachineCode:GetSize() + ".o")
+                if not WriteMachineCode(next, machineCode)
+                    return false
+                end
+                libraryMachineCode:Add(path, machineCode)
+            end
+            i = i + 1
+        end
+        return true
+    end
+
+    /*
         Joins a program's machine code with the runtime.
 
         Attribute: Parameter machineCode The program's machine code.
+        Attribute: Parameter libraryFiles The library's .ll and C files that it
+        needs.
         Attribute: Parameter program Where the program goes.
         Attribute: Returns True if it worked.
     */
-    private action Link(File machineCode, File program) returns boolean
+    private action Link(File machineCode, Array<File> libraryFiles, File program) returns boolean
         File runtime = GetFile("Runtime.o")
         Array<text> flags
         flags:Add("clang")
         flags:Add(TARGET)
+        //leaves out the code that the program doesn't use
+        flags:Add("-Wl,-dead_strip")
         flags:Add(machineCode:GetAbsolutePath())
         flags:Add(runtime:GetAbsolutePath())
+        integer i = 0
+        repeat while i < libraryFiles:GetSize()
+            File source = libraryFiles:Get(i)
+            File library = libraryMachineCode:GetValue(source:GetAbsolutePath())
+            flags:Add(library:GetAbsolutePath())
+            i = i + 1
+        end
         flags:Add("-o")
         flags:Add(program:GetAbsolutePath())
         return RunTool("Linking", XCODE, flags)

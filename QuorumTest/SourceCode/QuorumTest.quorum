@@ -1775,7 +1775,7 @@ Start();
             return result
         end
 
-        File program = assemblyBuilder:Build(compilerResult:convertedAssembly)
+        File program = assemblyBuilder:Build(compilerResult:convertedAssembly, compilerResult:assemblyLibraryFiles)
         if program = undefined
             result:errorMessage = assemblyBuilder:GetMessage()
             return result
