@@ -1756,6 +1756,8 @@ Start();
         request:isWebRequest = false
         request:library = library
         request:SetOutputType(request:ASSEMBLY)
+        //assemblyBuilder has the library's machine code
+        request:allowsStandardPlaces = true
         request:files = files
         CompilerResult compilerResult = compiler:Compile(request)
         summaryProfiler:Add(compiler:GetCompilerProfiler())
@@ -1775,7 +1777,7 @@ Start();
             return result
         end
 
-        File program = assemblyBuilder:Build(compilerResult:convertedAssembly, compilerResult:assemblyLibraryFiles)
+        File program = assemblyBuilder:Build(compilerResult:convertedAssembly, compilerResult:usesStandardPlaces)
         if program = undefined
             result:errorMessage = assemblyBuilder:GetMessage()
             return result

@@ -1,7 +1,7 @@
 package Libraries.Testing
 
 use Libraries.Containers.Array
-use Libraries.Containers.HashTable
+use Libraries.System.DateTime
 use Libraries.System.File
 use Libraries.System.Process
 use Libraries.System.ProcessEvent
@@ -11,29 +11,34 @@ use Libraries.System.Properties
 /*
     AssemblyBuilder turns the assembly language that the compiler writes into
     a program that runs on this computer, for testing the assembly target. It
-    uses LLVM from quorum-llvm, and Quorum's runtime from the standard library
-    in quorum-language. Both sit next to quorum-test. So far, it only works on
-    a Mac.
+    uses LLVM from quorum-llvm, and the standard library's machine code from
+    quorum-language, which its RunAssemblyLibrary builds. Both sit next to
+    quorum-test. So far, it only works on a Mac.
 
     Attribute: Example
     use Libraries.Testing.AssemblyBuilder
-    use Libraries.Containers.Array
     use Libraries.System.File
     AssemblyBuilder builder
-    Array<File> libraryFiles
     if builder:SetUp("Output")
-        File program = builder:Build("define i32 @main() { ret i32 0 }", libraryFiles)
+        File program = builder:Build("define i32 @main() { ret i32 0 }", false)
     else
         output builder:GetMessage()
     end
 */
 class AssemblyBuilder is ProcessListener
     constant text LLVM = "../../quorum-llvm/LLVM/Downloads/llvm/bin/clang"
-    constant text RUNTIME_FOLDER = "../../quorum-language/Quorum/Library/Standard/Plugins/assembly/Runtime"
-    constant text RUNTIME = RUNTIME_FOLDER + "/Runtime.c"
-    /* The library's C headers, which the compiler writes. */
-    constant text HEADER_FOLDER = "../../quorum-language/Quorum/Library/Compiled/Run/assembly"
-    /* Xcode's tool that finds its other tools, such as the one that links. */
+    /* LLVM's linker, from quorum-llvm's other LLVM, as the first one doesn't
+       have it for Macs. Apple's takes ten times as much of the processor. */
+    constant text LINKER = "../../quorum-llvm/LLVM/Downloads/wasi-sdk/bin/ld64.lld"
+    /* Where quorum-language puts what it builds for the assembly target. */
+    constant text LIBRARY_FOLDER = "../../quorum-language/Quorum/Library/Compiled/Assembly/"
+    /* The library's machine code for a Mac. */
+    constant text LIBRARY = "Mac/Quorum.a"
+    /* The same for its standard places, which not every program uses. */
+    constant text PLACES_LIBRARY = "Mac/QuorumStandardPlaces.a"
+    /* What RunLibrary writes, and both of those are built from. */
+    constant text PLACES_ASSEMBLY = "StandardPlaces.ll"
+    /* Xcode's tool that finds its other tools and the Mac's own libraries. */
     constant text XCODE = "/usr/bin/xcrun"
     /* LLVM's name for a Mac with an Arm processor. */
     constant text TARGET = "--target=arm64-apple-macos11.0"
@@ -43,12 +48,10 @@ class AssemblyBuilder is ProcessListener
     text message = ""
     text toolOutput = ""
     integer exitCode = -1
-    /* The machine code of each library file built so far, by its path. */
-    HashTable<text, File> libraryMachineCode
 
     /*
-        Checks that the tools are here, and builds the runtime that every
-        program uses.
+        Checks that the tools are here, and that the library's machine code is
+        here and was built after the library was last compiled.
 
         Attribute: Parameter outputFolder The run's output folder.
         Attribute: Returns True if programs can be built. If not, GetMessage
@@ -66,26 +69,44 @@ class AssemblyBuilder is ProcessListener
             message = "Cannot find " + LLVM + ". Run quorum-llvm's Main once, which downloads it."
             return false
         end
+        File linker
+        linker:SetPath(LINKER)
+        if not linker:Exists()
+            message = "Cannot find " + LINKER + ". Run quorum-llvm's Main once, which downloads it."
+            return false
+        end
+
+        File library = GetLibraryFile(LIBRARY)
+        File placesLibrary = GetLibraryFile(PLACES_LIBRARY)
+        File places = GetLibraryFile(PLACES_ASSEMBLY)
+        if not library:Exists() or not placesLibrary:Exists() or not places:Exists()
+            message = "The library's machine code isn't built. Run RunLibrary and then RunAssemblyLibrary in quorum-language."
+            return false
+        end
+        DateTime built = placesLibrary:GetLastModifiedDate()
+        DateTime compiled = places:GetLastModifiedDate()
+        if built:GetEpochTime() < compiled:GetEpochTime()
+            message = "The library's machine code is older than the library. Run RunAssemblyLibrary in quorum-language."
+            return false
+        end
 
         folder = outputFolder + "/" + PROGRAM_FOLDER
         File programs
         programs:SetPath(folder)
         programs:CreateDirectories()
-        File runtime
-        runtime:SetPath(RUNTIME)
-        return WriteMachineCode(runtime, GetFile("Runtime.o"))
+        return true
     end
 
     /*
         Builds a program.
 
         Attribute: Parameter assembly The assembly language.
-        Attribute: Parameter libraryFiles The library's .ll and C files that it
-        needs.
+        Attribute: Parameter usesStandardPlaces Whether it uses the library's
+        standard places, which the compiler's result says.
         Attribute: Returns The program, or undefined if it couldn't be built.
         GetMessage then says why.
     */
-    action Build(text assembly, Array<File> libraryFiles) returns File
+    action Build(text assembly, boolean usesStandardPlaces) returns File
         File source = GetFile("Result.ll")
         File machineCode = GetFile("Result.o")
         File program = GetFile("Result")
@@ -94,8 +115,7 @@ class AssemblyBuilder is ProcessListener
             program:Delete()
         end
         source:Write(assembly)
-        if WriteMachineCode(source, machineCode) and BuildLibraryFiles(libraryFiles)
-            and Link(machineCode, libraryFiles, program)
+        if WriteMachineCode(source, machineCode) and Link(machineCode, usesStandardPlaces, program)
             return program
         end
         return undefined
@@ -121,9 +141,21 @@ class AssemblyBuilder is ProcessListener
     end
 
     /*
-        Turns assembly language or C into machine code.
+        Finds one of the files that quorum-language builds.
 
-        Attribute: Parameter source The .ll or .c file.
+        Attribute: Parameter path Its path in LIBRARY_FOLDER.
+        Attribute: Returns The file, which may not exist.
+    */
+    private action GetLibraryFile(text path) returns File
+        File file
+        file:SetPath(LIBRARY_FOLDER + path)
+        return file
+    end
+
+    /*
+        Turns assembly language into machine code.
+
+        Attribute: Parameter source The .ll file.
         Attribute: Parameter machineCode Where the machine code goes.
         Attribute: Returns True if it worked.
     */
@@ -135,14 +167,6 @@ class AssemblyBuilder is ProcessListener
         flags:Add("-O2")
         //the .ll file doesn't name a platform, so LLVM needn't warn about it
         flags:Add("-Wno-override-module")
-        //where C files find SystemActions.h
-        File runtimeFolder
-        runtimeFolder:SetPath(RUNTIME_FOLDER)
-        flags:Add("-I" + runtimeFolder:GetAbsolutePath())
-        File headerFolder
-        headerFolder:SetPath(HEADER_FOLDER)
-        flags:Add("-iquote")
-        flags:Add(headerFolder:GetAbsolutePath())
         flags:Add("-c")
         flags:Add(source:GetAbsolutePath())
         flags:Add("-o")
@@ -151,54 +175,28 @@ class AssemblyBuilder is ProcessListener
     end
 
     /*
-        Turns library files into machine code. Each is only built once, since
-        every program uses the same ones.
-
-        Attribute: Parameter files The .ll and C files.
-        Attribute: Returns True if it worked.
-    */
-    private action BuildLibraryFiles(Array<File> files) returns boolean
-        integer i = 0
-        repeat while i < files:GetSize()
-            File next = files:Get(i)
-            text path = next:GetAbsolutePath()
-            if not libraryMachineCode:HasKey(path)
-                File machineCode = GetFile("Library" + libraryMachineCode:GetSize() + ".o")
-                if not WriteMachineCode(next, machineCode)
-                    return false
-                end
-                libraryMachineCode:Add(path, machineCode)
-            end
-            i = i + 1
-        end
-        return true
-    end
-
-    /*
-        Joins a program's machine code with the runtime.
+        Joins a program's machine code with the library's.
 
         Attribute: Parameter machineCode The program's machine code.
-        Attribute: Parameter libraryFiles The library's .ll and C files that it
-        needs.
+        Attribute: Parameter usesStandardPlaces Whether the program uses the
+        library's standard places.
         Attribute: Parameter program Where the program goes.
         Attribute: Returns True if it worked.
     */
-    private action Link(File machineCode, Array<File> libraryFiles, File program) returns boolean
-        File runtime = GetFile("Runtime.o")
+    private action Link(File machineCode, boolean usesStandardPlaces, File program) returns boolean
         Array<text> flags
+        File linker
+        linker:SetPath(LINKER)
         flags:Add("clang")
         flags:Add(TARGET)
+        flags:Add("-fuse-ld=" + linker:GetAbsolutePath())
         //leaves out the code that the program doesn't use
         flags:Add("-Wl,-dead_strip")
         flags:Add(machineCode:GetAbsolutePath())
-        flags:Add(runtime:GetAbsolutePath())
-        integer i = 0
-        repeat while i < libraryFiles:GetSize()
-            File source = libraryFiles:Get(i)
-            File library = libraryMachineCode:GetValue(source:GetAbsolutePath())
-            flags:Add(library:GetAbsolutePath())
-            i = i + 1
+        if usesStandardPlaces
+            flags:Add(GetLibraryFile(PLACES_LIBRARY):GetAbsolutePath())
         end
+        flags:Add(GetLibraryFile(LIBRARY):GetAbsolutePath())
         flags:Add("-o")
         flags:Add(program:GetAbsolutePath())
         return RunTool("Linking", XCODE, flags)
