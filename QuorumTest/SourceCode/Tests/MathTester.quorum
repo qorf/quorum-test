@@ -1948,7 +1948,7 @@ class MathTester
         File main
         main:SetPath(path + "QuaternionExponent.quorum")
         files:Add(main)
-        results:Add("The quaternion is [0.2069174106130627, 0.4138348212261254, 0.6207522318391882, -0.6329238442281923]")
+        results:Add("The quaternion is [0.206917410613, 0.413834821226, 0.620752231839, -0.632923844228]")
         suite:Test(files, results)
         suite:TestJavaScript(files, results)
 

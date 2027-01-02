@@ -1,17 +1,25 @@
+use Libraries.Compute.Math
 use Libraries.Compute.Quaternion
 
+/*
+Tests Quaternion:Exponent. Each target can calculate the last digit or two
+differently, so the values are rounded to 12 decimal places.
+*/
 class QuaternionExponent 
+    constant integer DECIMAL_PLACES = 12
+
     action Main
+        Math math
         Quaternion quaternion
 
         quaternion:Set(1, 2, 3, 4)
 
         quaternion:Exponent(3)
 
-        number x = quaternion:GetX()
-        number y = quaternion:GetY()
-        number z = quaternion:GetZ()
-        number w = quaternion:GetW()
+        number x = math:Round(quaternion:GetX(), DECIMAL_PLACES)
+        number y = math:Round(quaternion:GetY(), DECIMAL_PLACES)
+        number z = math:Round(quaternion:GetZ(), DECIMAL_PLACES)
+        number w = math:Round(quaternion:GetW(), DECIMAL_PLACES)
 
         output "The quaternion is [" + x + ", " + y + ", " + z + ", " + w + "]"        
     end

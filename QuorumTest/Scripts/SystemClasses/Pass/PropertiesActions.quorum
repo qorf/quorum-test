@@ -11,7 +11,8 @@ are never printed: only whether they are empty, and facts true on any
 desktop computer (it is one of Windows, Mac or Linux, and not a phone or a
 web browser). A missing property or environment variable is an empty text,
 as GetProperty and GetEnvironmentVariable return. The program runs from a
-jar, so GetRunLocation is a file ending in .jar.
+jar, or from its own file on the assembly target, so GetRunLocation is a
+file.
 */
 class Main
     action Main
@@ -82,7 +83,7 @@ class Main
         check
             File location = props:GetRunLocation()
             output "GetRunLocation() is defined = " + (location not= undefined)
-            output "GetRunLocation() is a .jar file = " + (location:GetFileExtension() = "jar" and location:IsFile())
+            output "GetRunLocation() is a file = " + location:IsFile()
         detect e
             output "GetRunLocation() unexpected error: " + e:GetErrorMessage()
         end
